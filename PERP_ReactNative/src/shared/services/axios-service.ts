@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react';
+import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
+import { zustandMMKVStorage } from "@/shared/utils/storage.ts";
+import { API_METHOD_ENUM } from '../enum/api-method.enum';
+
+type RequestPayload = {
+    url: string,
+    method: 'get' | 'post' | 'delete' | 'put',
+    params?: any,
+    headers?: Record<string, string> | null;
+    formData?: FormData;
+}
+
+export const useApiHook = <T>({ url, method, params = null, headers = null, formData }: RequestPayload) => {
+    const [data, setData] = useState<T | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+
+        // Refresh Token
+        const refreshToken = async () => {
+            try {
+                const response = await axios[API_METHOD_ENUM.POST]('URL Refresh Token', {
+                    param: zustandMMKVStorage.getItem('refreshToken')
+                })
+
+                const newToken = response?.data.token;
+                if (newToken) {
+                    zustandMMKVStorage.setItem('token', newToken);
+                    return newToken;
+                } else {
+                    throw new Error('Failed to retrieve new access token')
+                }
+            } catch (error) {
+                if (axios.isAxiosError(error)) {
+                    setError(error.response?.data?.message || 'An error occurred while refreshing token');
+                } else {
+                    setError('An unexpected error occurred while refreshing token');
+                }
+
+                throw error
+            }
+        }
+
+        // Config Headers
+        const createAxiosConfig = (token?: string): AxiosRequestConfig => ({
+            headers: {
+                ...headers,
+                'Content-Type': formData ? 'multipart/form-data' : 'application/json',
+                'Authorization': token ? `Bearer ${token}` : '',
+            },
+        })
+
+
+        // Handle When Err
+        const handleErr = async (err: unknown) => {
+            if (axios.isAxiosError(err)) {
+                if (err.response?.status === 401) {
+                    try {
+                        const newToken = await refreshToken();
+                        const config = token ? createAxiosConfig(newToken.toString()) : createAxiosConfig()
+                        await fetchData(config);
+                    } catch (error) {
+                        setError('Token refresh failed. Please log in again.');
+                    }
+                }
+                else {
+                    setError(err.response?.data?.message || 'An error occurred');
+                }
+            } else {
+                setError('An unexpected error occurred');
+            }
+        }
+
+
+        // Fetch Data 
+        const fetchData = async (config: AxiosRequestConfig = {}) => {
+            try {
+                setLoading(true);
+                let response: AxiosResponse<T>;
+                if (formData) {
+                    response = await axios[method.toLowerCase()](url, formData, config);
+                } else if (method.toLowerCase() === 'get' || method.toLowerCase() === 'delete') {
+                    response = await axios[method.toLowerCase()](url, { ...config, params });
+                } else {
+                    response = await axios[method.toLowerCase()](url, params, config);
+                }
+
+                setData(response.data);
+                setError(null);
+            } catch (error) {
+                handleErr(error)
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        const token = zustandMMKVStorage.getItem('token');
+        const config = token ? createAxiosConfig(token.toString()) : createAxiosConfig()
+        fetchData(config)
+
+
+
+    }, [url, method, params, headers, formData]);
+
+    return { data, loading, error };
+};
+
+export default useApiHook;
