@@ -10,20 +10,15 @@ import { Dropdown } from 'react-native-element-dropdown';
 
 function CCustomDrawerContent(props) {
 	const data = [
-		{ label: 'Item 1', value: '1' },
-		{ label: 'Item 2', value: '2' },
-		{ label: 'Item 3', value: '3' },
-		{ label: 'Item 4', value: '4' },
-		{ label: 'Item 5', value: '5' },
-		{ label: 'Item 6', value: '6' },
-		{ label: 'Item 7', value: '7' },
-		{ label: 'Item 8', value: '8' },
+		{ label: 'Việt Hạ Chí', value: '1' },
+		{ label: 'Nông Lâm', value: '2' },
+		{ label: 'Văn Lang', value: '3' },
 	  ];
 	return (
 	  <View style={styles.container}>
 		<View style={styles.headDrawer}>
 			<Image style={styles.avatar} source={{uri: 'https://t4.ftcdn.net/jpg/05/49/98/39/360_F_549983970_bRCkYfk0P6PP5fKbMhZMIb07mCJ6esXL.jpg'}}/>
-			{/* <Dropdown 
+			<Dropdown 
 				style={styles.dropdown}
 				data={data}
 				search
@@ -34,7 +29,7 @@ function CCustomDrawerContent(props) {
 					// setValue(item.value);
 					// setIsFocus(false);
 				  }}
-			/> */}
+			/>
 		</View>
 		{/* {ScreenList.map((screen, index) => (
 			screen.isDrawerShow && ( // Kiểm tra điều kiện để quyết định xem có render item không
@@ -94,8 +89,12 @@ const styles = StyleSheet.create({
 	},
 
 	dropdown:{
-		height: 50,
-		// width: '100%' - 10
+		height: 35,
+		width: '75%',
+		backgroundColor:'white',
+		padding: 10,
+		borderRadius: 5,
+		color: 'black'
 	},
 
 	bodyDrawer:{

@@ -29,12 +29,17 @@ const PFunctionDashboardList = (props) => {
             {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
             {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
             {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
+            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
+            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
+            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
+            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
+            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
+            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
 
     ]
 
 
     return (
-        <ScrollView>
             <SafeAreaView style={styles.safeContainer}>
             <FlatList
                 style={styles.rowContainer}
@@ -50,15 +55,16 @@ const PFunctionDashboardList = (props) => {
                 )}
             />
         </SafeAreaView>
-        </ScrollView>
-        
+    
     );
 }
 
 const styles = StyleSheet.create({
     safeContainer: {
-        flex: 1,
-        backgroundColor: 'white',     
+        // flex: 1,
+        backgroundColor: 'white',   
+        height: '100%' ,
+        paddingTop: 20 
     },
     container: {
         width: '100%',

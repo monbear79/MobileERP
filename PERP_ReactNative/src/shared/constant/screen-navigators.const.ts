@@ -1,5 +1,5 @@
 import { MScreenModel } from "@/shared/models/M-Screen.model.ts";
-import { EndShiftScreen, HomeScreen } from "@/screens";
+import { DashboardScreen, EndShiftScreen, HomeScreen } from "@/screens";
 import { ProductDetailScreen } from "@/screens/Product";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 
@@ -24,5 +24,13 @@ export const ScreenList: MScreenModel[] = [
         children: [],
         isDrawerShow: true
     },
+
+    {
+        name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
+        component: DashboardScreen,
+        children: [],
+        isDrawerShow: true
+    },
+
 
 ]
