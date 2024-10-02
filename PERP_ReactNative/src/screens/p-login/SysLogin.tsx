@@ -74,7 +74,7 @@ const SysLogin: React.FC = (props: any) => {
           <TouchableOpacity style={styles.settingsIcon} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.CONFIG_SCREEN)}>
             <FontAwesomeIcon icon={faCog} size={20} color="gray" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.loginButton} >
+          <TouchableOpacity style={styles.loginButton} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DASHBORAD_SCREEN)}>
             <Text style={styles.loginButtonText}>ĐĂNG NHẬP</Text>
           </TouchableOpacity>
         </View>

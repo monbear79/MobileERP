@@ -6,7 +6,7 @@ export type ApplicationStackParamList = {
 	Home: undefined,
 	Menu: undefined,
 	ProductDetail: undefined,
-	CardProduct: undefined
+	CardProduct: undefined,
 };
 
 export type ApplicationScreenProps<T extends keyof ApplicationStackParamList> =

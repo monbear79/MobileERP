@@ -8,6 +8,7 @@ export const palette = {
     Green_500: '#8BC53F',
     Lightgreen_400: '#BEDB49',
     Darkgreen_50: '#F1F9F2',
+    DarkGreen: '#1a6634',
 
     // Neutral green gray
     Green_gray_5: '#F1F9F2',

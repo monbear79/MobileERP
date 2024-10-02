@@ -1,4 +1,4 @@
-import { ScrollView, Text, View } from "react-native";
+import { SafeAreaView, ScrollView, Text, View } from "react-native";
 import CSectionTitle from "@/shared/components/C-SectionTitle/C-SectionTitle.tsx";
 import { useTheme } from "@/theme";
 import * as React from 'react';
@@ -10,6 +10,8 @@ import { CardProductList } from "../Product";
 import { API_LIST } from "@/shared/constant/api-list.const.ts";
 import { API_METHOD_ENUM } from "@/shared/enum/api-method.enum.ts";
 import { zustandMMKVStorage } from "@/shared/utils/storage.ts";
+import PFunctionDashboardItem from "./shared/components/P-FunctionDashboardItem.tsx";
+import PFunctionDashboardList from "./shared/components/P-FunctionDashboardList.tsx";
 
 
 
@@ -68,8 +70,10 @@ const ScrHome: React.FC = (() => {
                 </View>
 
             </ScrollView>
-
         </View>
+        // <SafeAreaView>
+        //     <PFunctionDashboardList/>
+        // </SafeAreaView>
     )
 
 })
