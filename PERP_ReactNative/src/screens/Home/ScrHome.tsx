@@ -59,7 +59,7 @@ const ScrHome: React.FC = (() => {
     //#endregion
     return (
         <View style={[layout.flex_1, backgrounds.white]}>
-            <Text>{user.data ? user.data.fullName : user.error}</Text>
+            {/* <Text>{user.data ? user.data.fullName : user.error}</Text> */}
             <ScrollView style={[gutters.paddingHorizontal_14, layout.flex_1,]}>
                 <Text style={[fonts.family_medium, fonts.size_8]}></Text>
                 <View style={[gutters.marginTop_14]}>
