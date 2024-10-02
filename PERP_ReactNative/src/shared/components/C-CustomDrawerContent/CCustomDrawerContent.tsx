@@ -44,6 +44,7 @@ function CCustomDrawerContent(props) {
 			<View style={styles.bodyDrawer}>
 				<View>
 					<View style={styles.btnNavigate}>
+						<Image style={styles.icon} source={require('../../../assets/images/icon_home.png')} />
 						<Text style={styles.textBtnNavigate}>Màn hình chính</Text>
 					</View>
 				</View>
@@ -52,14 +53,17 @@ function CCustomDrawerContent(props) {
 
 				<View>
 					<View style={styles.headline}>
+
 						<Text style={styles.title}>Hồ sơ Người dùng</Text>
 					</View>
-				
+
 					<View>
 						<View style={styles.btnNavigate}>
+							<Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
 							<Text style={styles.textBtnNavigate}>Đóng ca làm việc</Text>
 						</View>
 						<View style={styles.btnNavigate}>
+							<Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
 							<Text style={styles.textBtnNavigate}>Đăng xuất</Text>
 						</View>
 					</View>
@@ -107,6 +111,12 @@ const styles = StyleSheet.create({
 		width: '100%',
 		color:'white',
 		backgroundColor: palette.Gray_50
+	},
+
+	icon:{
+		height: 20,
+		width: 20,
+		marginRight: 10
 	},
 
 	btnNavigate:{

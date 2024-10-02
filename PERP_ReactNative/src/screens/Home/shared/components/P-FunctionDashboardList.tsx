@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
         // flex: 1,
         backgroundColor: 'white',   
         height: '100%' ,
-        paddingTop: 20 
+        paddingTop: 10 
     },
     container: {
         width: '100%',
