@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     },
     
     title:{
-        color: palette.Darkgreen_650,
+        color: palette.DarkGreen,
         fontSize: 16,
         marginBottom: 5,
         fontWeight: '600'

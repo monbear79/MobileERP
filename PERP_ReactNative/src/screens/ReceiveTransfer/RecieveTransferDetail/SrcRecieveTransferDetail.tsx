@@ -1,9 +1,10 @@
-import { Button, FlatList, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Button, FlatList, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcRecieveTransferDetailStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import { Dropdown } from "react-native-element-dropdown";
+
 
 const SrcRecieveTranferDetail: React.FC = (props: any) => {
   //Biến hiển thị màn hình trong nhận hàng điều chuyển 0 Quét nhận hàng , 1 SP đã nhận
@@ -13,8 +14,16 @@ const SrcRecieveTranferDetail: React.FC = (props: any) => {
   const changeTab = (status: number) => {
     setStatusActive(status)
   }
+  // const layout = useWindowDimensions();
+
+  // const [index, setIndex] = React.useState(0);
+  // const [routes] = React.useState([
+  //   { key: 'first', title: 'First' },
+  //   { key: 'second', title: 'Second' },
+  // ]);
 
   return (
+
     <View style={styles.container}>
       <View style={styles.tabBar}>
         <TouchableOpacity onPress={() => changeTab(0)} style={statusActive == 0 ? styles.btnTabBarActive: styles.btnTabBar}>

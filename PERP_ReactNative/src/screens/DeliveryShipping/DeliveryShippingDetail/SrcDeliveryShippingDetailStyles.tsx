@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
     },
     
     title:{
-        color: palette.Darkgreen_650,
+        color: palette.DarkGreen,
         fontSize: 16,
         marginBottom: 5,
         fontWeight: '600'
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     },
 
     orderListArea:{
-        height: getHeight() - 267 - 55
+        height: getHeight() - 267 - 58
     },
 
     btnArea:{

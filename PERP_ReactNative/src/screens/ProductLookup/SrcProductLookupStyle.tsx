@@ -19,8 +19,8 @@ const styles = StyleSheet.create({
     },
     
     title:{
-        color: palette.Darkgreen_650,
-        fontSize: 16,
+        color: palette.DarkGreen,
+        // fontSize: 16,
         marginBottom: 5,
         fontWeight: '600'
     },
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
         borderRadius: 5,
         borderColor: palette.DarkGreen,
         padding: 10,
-        fontSize: 16
+        // fontSize: 16
     },
     nameProduct:{
         fontSize: 16,
@@ -64,16 +64,16 @@ const styles = StyleSheet.create({
 
     noName:{
         color: '#95A1AB',
-        fontSize: 16,
+        // fontSize: 16,
     },
 
     textInfo:{
-        fontSize: 16
+        // fontSize: 16
     },
 
     price:{
         marginBottom: 5,
-        fontSize: 16
+        // fontSize: 16
     },
     priceRed:{
         color: palette.Red_500,
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     },
 
     listWareHouse:{
-        height: getHeight() - 493
+        // height: getHeight() - 493
     },
 
     itemWareHouse:{
@@ -105,12 +105,12 @@ const styles = StyleSheet.create({
 
     infoWareHouse:{
         flexDirection: 'row', 
-        gap: 10
+        gap: 5
     }, 
 
     nameWareHouse:{
         color: 'black',
-        fontSize: 16
+        // fontSize: 16
     },
 
     checkboxWareHouse:{
