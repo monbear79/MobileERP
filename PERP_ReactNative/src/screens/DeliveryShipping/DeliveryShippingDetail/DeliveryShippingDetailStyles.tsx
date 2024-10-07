@@ -10,7 +10,7 @@ const getHeight = () => {
 const styles = StyleSheet.create({
     container:{
         padding: 5,
-        height: getHeight() - 25
+        height: getHeight() - 25 - 55
     },
     area:{
         marginBottom: 15
@@ -32,7 +32,8 @@ const styles = StyleSheet.create({
         // width: '100%',
         flexDirection:"row",
         height: 45,
-        gap: 10
+        gap: 10,
+        justifyContent:'space-between'
  
     },
 
@@ -47,7 +48,7 @@ const styles = StyleSheet.create({
     },
 
     inputOrder:{
-        width: getWidth() - 75,
+        width: getWidth() - 65,
         borderWidth: 1.5,
         borderRadius: 5,
         borderColor: palette.DarkGreen,
@@ -56,7 +57,7 @@ const styles = StyleSheet.create({
     },
 
     orderListArea:{
-        height: getHeight() - 267
+        height: getHeight() - 267 - 55
     },
 
     btnArea:{
