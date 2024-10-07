@@ -10,25 +10,76 @@ export const ScreenList: MScreenModel[] = [
         name: ENUM_SCREEN_NAME.LOGIN_SCREEN,
         component: LoginScreen,
         children: [],
-        isDrawerShow: false
+        isDrawerShow: false,
+        nameDescription:'Đăng nhập',
     },
     {
         name: ENUM_SCREEN_NAME.CONFIG_SCREEN,
         component: ConfigScreen,
         children: [],
-        isDrawerShow: false
+        isDrawerShow: false,
+        nameDescription:'Cấu hình đăng nhập'
     },
     {
         name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
         component: DashboardScreen,
-        children: [],
-        isDrawerShow: true
-    },
+        children: [
+        {
+            name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
+            component: DashboardScreen,
+            children: [],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Nhận hàng điều chuyển',
+        },
+        {
+            name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
+            component: DashboardScreen,
+            children: [],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Hoàn tất đóng gói (online)',
+        },
+        {
+            name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
+            component: DashboardScreen,
+            children: [],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Giao hàng nhà v/chuyển (online)',
+        },
+        {
+            name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
+            component: DashboardScreen,
+            children: [],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Tra cứu hàng hóa',
+        },
+        {
+            name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
+            component: DashboardScreen,
+            children: [],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Kiểm kê hàng hóa',
+        },
+        {
+            name: ENUM_SCREEN_NAME.DASHBORAD_SCREEN,
+            component: DashboardScreen,
+            children: [],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'In tem sản phẩm',
+        },
+        {
+            name: ENUM_SCREEN_NAME.END_SHIFT_SCREEN,
+            component: DashboardScreen,
+            children: [],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Lập danh sách hàng hóa',
+        },],
+        nameDescription:'Dashboard',},
     {
         name: ENUM_SCREEN_NAME.END_SHIFT_SCREEN,
         component: EndShiftScreen,
         children: [],
-        isDrawerShow: true
+        nameDescription:'Đóng ca bán hàng',
+        subTitle:'Danh sách đơn hàng'
     },
 
     // {

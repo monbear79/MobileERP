@@ -2,13 +2,15 @@ import * as React from "react"
 import { useState } from "react"
 import { Dimensions, Image, StyleSheet, Text, TouchableWithoutFeedback, View } from "react-native"
 
-const PFunctionDashboardItem = (props) =>{
-    const {dataFunction} = props
+const PFunctionDashboardItem = ({ dataFunction, navigation })  =>{
+   
     const onPress = () => {
-        console.log(dataFunction);
+        if (dataFunction.screenName) {
+            navigation.navigate(dataFunction.screenName);
+        }
     }
-    return(
-        <TouchableWithoutFeedback onPress={()=> onPress()}>
+    return (
+        <TouchableWithoutFeedback onPress={onPress}>
             <View style={styleFunctionItem.card}>
                 <Image 
                     style={styleFunctionItem.imageFunction}
@@ -17,7 +19,7 @@ const PFunctionDashboardItem = (props) =>{
                     }}
                 />
                 <Text style={styleFunctionItem.nameFunction}>
-                    {dataFunction.text}
+                    {dataFunction.nameDescription}
                 </Text>
             </View>
         </TouchableWithoutFeedback>
@@ -25,18 +27,21 @@ const PFunctionDashboardItem = (props) =>{
 }
 
 const styleFunctionItem = StyleSheet.create({
-    card:{
-        width: 70,
-        maxWidth: 70
+    card: {
+        marginTop: 50,
+        alignItems: 'center',
     },
-    imageFunction:{
+    imageFunction: {
         height: 70,
-        width: 70
+        width: 70,
+        marginBottom: 5,
     },
-    nameFunction:{
+    nameFunction: {
         textAlign: 'center',
-        marginTop: 5,
-        color: 'black'
+        color: 'black',
+        fontSize: 12,
+        lineHeight: 16,
+        height: 32,
     }
 })
 

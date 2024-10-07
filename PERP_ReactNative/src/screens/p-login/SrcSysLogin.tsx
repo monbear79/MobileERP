@@ -13,7 +13,7 @@ import {
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 
-const SysLogin: React.FC = (props: any) => {
+const SrcSysLogin: React.FC = (props: any) => {
     const [email, setEmail] = useState('quoc.ct');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -81,4 +81,4 @@ const SysLogin: React.FC = (props: any) => {
       );
     };
 
-export default SysLogin
+export default SrcSysLogin
