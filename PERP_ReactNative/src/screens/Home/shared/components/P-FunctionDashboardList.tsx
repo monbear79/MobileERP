@@ -2,6 +2,10 @@ import * as React from "react";
 import { useState } from "react";
 import { Dimensions, FlatList, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import PFunctionDashboardItem from "./P-FunctionDashboardItem";
+import {ScreenList} from "@/shared/constant/screen-navigators.const.ts";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
+import { MScreenModel } from "@/shared/models/M-Screen.model";
+import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
 
 interface FunctionDashboardList {
     dataFunction: any[]
@@ -11,60 +15,45 @@ const getWidth = () => {
     return Dimensions.get('window').width;
 }
 
-const PFunctionDashboardList = (props) => {
-    const {dataFunction} = props
+const transformScreenList = (screenList) => {
+    const dashboardScreen = screenList.find(screen => screen.name === ENUM_SCREEN_NAME.DASHBORAD_SCREEN);
+    if (dashboardScreen && dashboardScreen.children && dashboardScreen.children.length > 0) {
+        return dashboardScreen.children.map((child : MScreenModel) => ({
+            icon: child.icon,
+            screenName: child.name,
+            nameDescription: child.nameDescription
+        }));
+    }
+    return [];
+}
+
+const PFunctionDashboardList = () => {
     const windowWidth = Dimensions.get('window').width - 42;
-    const data = [
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-            {icon: 'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png', text: 'Home'},
-            {icon: 'https://static-00.iconduck.com/assets.00/manchester-city-icon-2048x2048-awqaxps7.png', text: 'Man city'},
-
-    ]
-
-
+    const transformedData = React.useMemo(() => transformScreenList(ScreenList), []);
+    const navigation: NavigationProp<ParamListBase> = useNavigation();
     return (
-            <SafeAreaView style={styles.safeContainer}>
+        <SafeAreaView style={styles.safeContainer}>
             <FlatList
                 style={styles.rowContainer}
-                data={data}
+                data={transformedData}
                 numColumns={3}
                 contentContainerStyle={styles.container}
-                columnWrapperStyle = {styles.column}
+                columnWrapperStyle={styles.column}
                 keyExtractor={(item, index) => index.toString()}
                 renderItem={({ item }) => (
-                    <View style={[styles.item, { width: (windowWidth / 3)}]}>
-                        <PFunctionDashboardItem dataFunction={item} />
+                    <View style={[styles.item, { width: (windowWidth / 3) }]}>
+                        <PFunctionDashboardItem dataFunction={item} navigation={navigation}/>
                     </View>
                 )}
             />
         </SafeAreaView>
-    
     );
 }
 
 const styles = StyleSheet.create({
     safeContainer: {
-        // flex: 1,
         backgroundColor: 'white',   
-        height: '100%' ,
-        paddingTop: 10 
+        height: '100%',
     },
     container: {
         width: '100%',
@@ -72,20 +61,19 @@ const styles = StyleSheet.create({
         alignContent: 'flex-start'
     },
     rowContainer: {
-        width: (getWidth()),
+        width: getWidth(),
         gap: 10,
     },
-
-    column:{
+    column: {
         width: getWidth() + 20
     },
     item: {
-        height: 100,
-        marginBottom: 20, // Replace `gap` with margin for spacing
+        height: 110,
+        marginBottom: 20,
         marginHorizontal: 10,
         justifyContent: 'center',
         alignItems: 'center',
     },
 });
 
-export default PFunctionDashboardList
+export default PFunctionDashboardList;

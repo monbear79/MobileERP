@@ -3,6 +3,9 @@ import React from "react";
 export class MScreenModel {
     name: string = '';
     component: React.FC | null = null;
-    children: React.FC[] = [];
-    isDrawerShow: boolean = true
+    children: MScreenModel[] = [];
+    isDrawerShow?: boolean = true;
+    icon?: string = '';
+    nameDescription?: string ='';
+    subTitle?:string = ''
 }

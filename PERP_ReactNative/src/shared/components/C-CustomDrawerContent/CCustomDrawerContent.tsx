@@ -2,8 +2,8 @@ import { IconHome } from '@/assets/icons/IconHome';
 import { ScreenList } from '@/shared/constant/screen-navigators.const';
 import { palette } from '@/theme/themes';
 import type { ApplicationStackParamList } from '@/types/navigation';
-import React from 'react'
-import { View, Text, StyleSheet, Image } from 'react-native';
+import React, { useState } from 'react'
+import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { Dropdown } from 'react-native-element-dropdown';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
@@ -12,9 +12,11 @@ import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 function CCustomDrawerContent(props) {
 	const data = [
 		{ label: 'Việt Hạ Chí', value: '1' },
-		{ label: 'Nông Lâm', value: '2' },
-		{ label: 'Văn Lang', value: '3' },
+		{ label: 'Lập Sơn', value: '2' },
+		{ label: 'Kyn Trading', value: '3' },
 	  ];
+
+	const [selectedDropdownValue, setSelectedDropdownValue] = useState(data[0].value);
 	return (
 	  <View style={styles.container}>
 		<View style={styles.headDrawer}>
@@ -22,14 +24,16 @@ function CCustomDrawerContent(props) {
 			<Dropdown 
 				style={styles.dropdown}
 				data={data}
-				search
 				labelField="label"
 				valueField="value"
-				searchPlaceholder="Search..."
+				value={selectedDropdownValue}
+				activeColor="green"
 				onChange={item => {
-					// setValue(item.value);
-					// setIsFocus(false);
-				  }}
+					setSelectedDropdownValue(item.value);
+					props.setSelectedDropdownValue(item.label);
+					props.navigation.navigate(ENUM_SCREEN_NAME.DASHBORAD_SCREEN)
+				}}
+				  
 			/>
 		</View>
 		{/* {ScreenList.map((screen, index) => (
@@ -43,33 +47,42 @@ function CCustomDrawerContent(props) {
 			)
 			))} */}
 			<View style={styles.bodyDrawer}>
-				<View>
-					<View style={styles.btnNavigate}>
-						<Image style={styles.icon} source={require('../../../assets/images/icon_home.png')} />
-						<Text style={styles.textBtnNavigate}>Màn hình chính</Text>
-					</View>
-				</View>
+      <View>
+        <TouchableOpacity 
+          style={styles.btnNavigate}
+          onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DASHBORAD_SCREEN)}
+        >
+          <Image style={styles.icon} source={require('../../../assets/images/icon_home.png')} />
+          <Text style={styles.textBtnNavigate}>Màn hình chính</Text>
+        </TouchableOpacity>
+      </View>
 
-				<View style={styles.line}></View>
+      <View style={styles.line} />
 
-				<View>
-					<View style={styles.headline}>
+      <View>
+        <View style={styles.headline}>
+          <Text style={styles.title}>Hồ sơ Người dùng</Text>
+        </View>
 
-						<Text style={styles.title}>Hồ sơ Người dùng</Text>
-					</View>
-
-					<View>
-						<View style={styles.btnNavigate}>
-							<Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
-							<Text style={styles.textBtnNavigate}>Đóng ca làm việc</Text>
-						</View>
-						<View style={styles.btnNavigate}>
-							<Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
-							<Text style={styles.textBtnNavigate} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)}>Đăng xuất</Text>
-						</View>
-					</View>
-				</View>
-			</View>
+        <View>
+          <TouchableOpacity 
+            style={styles.btnNavigate}
+            onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.END_SHIFT_SCREEN)}
+          >
+            <Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
+            <Text style={styles.textBtnNavigate}>Đóng ca làm việc</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.btnNavigate}
+            onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)}
+          >
+            <Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
+            <Text style={styles.textBtnNavigate}>Đăng xuất</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
 		
 	  </View>
 	);
@@ -78,9 +91,8 @@ function CCustomDrawerContent(props) {
 const styles = StyleSheet.create({
 	container:{
 	},
-
 	headDrawer:{
-		padding: 10,
+		padding: 8,
 		flexDirection: 'row',
 		gap: 20,
 		alignItems:'center',
@@ -105,7 +117,7 @@ const styles = StyleSheet.create({
 	bodyDrawer:{
 		backgroundColor: '#73818f',
 		height: '100%',
-		color:'white'
+		color:'white',
 	},
 	line:{
 		height: 1, 

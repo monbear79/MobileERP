@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 
-const SysConfig: React.FC = (props: any) => {
+const SrcSysConfig: React.FC = (props: any) => {
   const [serverWeb, setServerWeb] = useState('http://172.16.10.86:71/');
   const [serverStore, setServerStore] = useState('http://172.16.10.86:71/pos/onl/');
   const [imeCode, setImeCode] = useState('946122029688289');
@@ -74,4 +74,4 @@ const SysConfig: React.FC = (props: any) => {
   );
 };
 
-export default SysConfig;
+export default SrcSysConfig;

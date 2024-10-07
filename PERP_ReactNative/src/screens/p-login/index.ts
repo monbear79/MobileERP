@@ -1,1 +1,1 @@
-export { default as ConfigScreen} from './SysConfig';
+export { default as ConfigScreen} from './SrcSysConfig';
