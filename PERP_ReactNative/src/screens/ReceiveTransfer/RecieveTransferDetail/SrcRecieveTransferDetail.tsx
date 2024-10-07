@@ -1,11 +1,11 @@
 import { Button, FlatList, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
-import styles from "./RecieveTransferDetailStyles";
+import styles from "./SrcRecieveTransferDetailStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import { Dropdown } from "react-native-element-dropdown";
 
-const RecieveTranferDetail: React.FC = (props: any) => {
+const SrcRecieveTranferDetail: React.FC = (props: any) => {
   //Biến hiển thị màn hình trong nhận hàng điều chuyển 0 Quét nhận hàng , 1 SP đã nhận
   const [statusActive, setStatusActive] = React.useState(0)
 
@@ -15,7 +15,7 @@ const RecieveTranferDetail: React.FC = (props: any) => {
   }
 
   return (
-    <View>
+    <View style={styles.container}>
       <View style={styles.tabBar}>
         <TouchableOpacity onPress={() => changeTab(0)} style={statusActive == 0 ? styles.btnTabBarActive: styles.btnTabBar}>
           <Text style={statusActive == 0 ? styles.textBtnTabBarActive: styles.textBtnTabBar}>QUÉT NHẬN HÀNG</Text>
@@ -201,4 +201,4 @@ const ListProductReceived = () => {
   )
 }
 
-export default RecieveTranferDetail
+export default SrcRecieveTranferDetail

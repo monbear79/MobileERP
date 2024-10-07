@@ -1,0 +1,156 @@
+import { palette } from "@/theme/themes";
+import { Dimensions, StyleSheet } from "react-native";
+const getWidth = () => {
+    return Dimensions.get('window').width;
+}
+
+const getHeight = () => {
+    return Dimensions.get('window').height;
+}
+
+const styles = StyleSheet.create({
+    container:{
+        padding: 5,
+        backgroundColor:'white'
+    },
+
+    area:{
+        marginBottom: 15
+    },
+    
+    title:{
+        color: palette.Darkgreen_650,
+        fontSize: 16,
+        marginBottom: 5,
+        fontWeight: '600'
+    },
+
+    textShipping:{
+        color: palette.Gray_600,
+        fontSize: 18
+    },
+
+    orderArea:{
+        // width: '100%',
+        flexDirection:"row",
+        height: 45,
+        gap: 10,
+        justifyContent:'space-between'
+ 
+    },
+
+    iconOrderArea:{
+        height: 45,
+        width:45,
+        backgroundColor: palette.DarkGreen, 
+        borderRadius: 5,
+        flexDirection:'row',
+        alignItems:'center',
+        justifyContent:'center'
+    },
+
+    inputOrder:{
+        width: getWidth() - 65,
+        borderWidth: 1.5,
+        borderRadius: 5,
+        borderColor: palette.DarkGreen,
+        padding: 10,
+        fontSize: 16
+    },
+    nameProduct:{
+        fontSize: 16,
+        color: 'black'
+    },
+
+    noName:{
+        color: '#95A1AB',
+        fontSize: 16,
+    },
+
+    textInfo:{
+        fontSize: 16
+    },
+
+    price:{
+        marginBottom: 5,
+        fontSize: 16
+    },
+    priceRed:{
+        color: palette.Red_500,
+        textDecorationLine: 'line-through'
+    },
+    priceGreen:{
+        color: palette.DarkGreen
+    },
+
+    headList:{
+        flexDirection:'row',
+        justifyContent: 'space-between'
+    },
+
+    bodyList:{
+
+    },
+
+    listWareHouse:{
+        height: getHeight() - 493
+    },
+
+    itemWareHouse:{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        height: 40,
+        alignItems:'center'
+    },
+
+    infoWareHouse:{
+        flexDirection: 'row', 
+        gap: 10
+    }, 
+
+    nameWareHouse:{
+        color: 'black',
+        fontSize: 16
+    },
+
+    checkboxWareHouse:{
+
+    },
+    quantityProduct:{
+
+    },
+
+    textQuantity:{
+        fontSize: 16
+    },
+    btnArea:{
+        width: '100%',
+        backgroundColor: 'white',
+        flexDirection:'row',
+        justifyContent: 'space-between',
+        alignItems:'center',
+    },
+    btnAction:{
+        backgroundColor:palette.DarkGreen,
+        height: 40,
+        flexDirection:'row',
+        alignItems:'center',
+        borderRadius: 5,
+        
+    },
+
+    textBtn:{
+        color: 'white',
+        fontWeight: 'bold',
+        fontSize: 12,
+        
+    },
+
+    btnBack:{
+        width: '50%',
+        flexDirection:'row',
+        justifyContent:'center'
+    },
+})
+
+export default styles

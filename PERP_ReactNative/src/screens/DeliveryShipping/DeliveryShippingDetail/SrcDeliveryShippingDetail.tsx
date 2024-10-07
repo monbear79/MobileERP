@@ -2,13 +2,13 @@ import { Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacit
 import * as React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
 import { faQrcode } from '@fortawesome/free-solid-svg-icons';
-import styles from "./DeliveryShippingDetailStyles";
+import styles from "./SrcDeliveryShippingDetailStyles";
 import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
 
 
 
 
-const DeliveryShippingDetail: React.FC = (props: any) => {
+const SrcDeliveryShippingDetail: React.FC = (props: any) => {
     const data = [
         { text: "Khám phá những bí ẩn của vũ trụ và những hành tinh xa xôi", value: 1 },
         { text: "Hành trình tìm hiểu lịch sử nhân loại qua các thời kỳ", value: 2 },
@@ -76,4 +76,4 @@ const DeliveryShippingDetail: React.FC = (props: any) => {
     )
 }
 
-export default DeliveryShippingDetail
+export default SrcDeliveryShippingDetail

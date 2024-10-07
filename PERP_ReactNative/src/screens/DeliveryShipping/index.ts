@@ -1,2 +1,2 @@
-export {default as DeliveryShippingDetailScreen} from '@/screens/DeliveryShipping/DeliveryShippingDetail/DeliveryShippingDetail.tsx'
-export {default as DeliveryShippingListScreen} from '@/screens/DeliveryShipping//DeliveryShippingList/DeliveryShippingList.tsx'
+export {default as DeliveryShippingDetailScreen} from '@/screens/DeliveryShipping/DeliveryShippingDetail/SrcDeliveryShippingDetail'
+export {default as DeliveryShippingListScreen} from '@/screens/DeliveryShipping/DeliveryShippingList/SrcDeliveryShippingList'

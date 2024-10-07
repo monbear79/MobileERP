@@ -9,6 +9,10 @@ const getHeight = () => {
 }
 
 const styles = StyleSheet.create({
+    container:{
+        backgroundColor:'white'
+    },
+
     tabBar: {
         height: 70,
         width: '100%',

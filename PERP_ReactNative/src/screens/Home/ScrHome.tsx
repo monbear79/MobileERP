@@ -60,20 +60,20 @@ const ScrHome: React.FC = (() => {
 
     //#endregion
     return (
-        <View style={[layout.flex_1, backgrounds.white]}>
-            {/* <Text>{user.data ? user.data.fullName : user.error}</Text> */}
-            <ScrollView style={[gutters.paddingHorizontal_14, layout.flex_1,]}>
-                <Text style={[fonts.family_medium, fonts.size_8]}></Text>
-                <View style={[gutters.marginTop_14]}>
-                    <CSectionTitle title='Sản phẩm đã xem' suffixIcon={IconSeeMore} />
-                    <View style={[gutters.marginTop_14]}><CardProductList dataProduct={productMockData} /></View>
-                </View>
+        // <View style={[layout.flex_1, backgrounds.white]}>
+        //     {/* <Text>{user.data ? user.data.fullName : user.error}</Text> */}
+        //     <ScrollView style={[gutters.paddingHorizontal_14, layout.flex_1,]}>
+        //         <Text style={[fonts.family_medium, fonts.size_8]}></Text>
+        //         <View style={[gutters.marginTop_14]}>
+        //             <CSectionTitle title='Sản phẩm đã xem' suffixIcon={IconSeeMore} />
+        //             <View style={[gutters.marginTop_14]}><CardProductList dataProduct={productMockData} /></View>
+        //         </View>
 
-            </ScrollView>
-        </View>
-        // <SafeAreaView>
-        //     <PFunctionDashboardList/>
-        // </SafeAreaView>
+        //     </ScrollView>
+        // </View>
+        <SafeAreaView>
+            <PFunctionDashboardList/>
+        </SafeAreaView>
     )
 
 })

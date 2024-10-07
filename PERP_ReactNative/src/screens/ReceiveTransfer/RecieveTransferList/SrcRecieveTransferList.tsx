@@ -2,7 +2,7 @@ import {Button, Text, View} from "react-native"
 import * as React from 'react';
 import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
 
-const RecieveTranferList: React.FC = (props: any) => {
+const SrcRecieveTranferList: React.FC = (props: any) => {
      const data = [
         { text: "Khám phá những bí ẩn của vũ trụ và những hành tinh xa xôi", value: 1 },
         { text: "Hành trình tìm hiểu lịch sử nhân loại qua các thời kỳ", value: 2 },
@@ -29,4 +29,4 @@ const RecieveTranferList: React.FC = (props: any) => {
   )
 }
 
-export default RecieveTranferList
+export default SrcRecieveTranferList
