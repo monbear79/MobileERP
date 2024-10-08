@@ -1,4 +1,4 @@
-import {Button, Text, View} from "react-native"
+import {Button, StyleSheet, Text, View} from "react-native"
 import * as React from 'react';
 import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
 
@@ -22,11 +22,17 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
       ];
 
   return (
-    <View>
-       <CCustomList data={data} />
+    <View style={styles.container}>
+      <CCustomList data={data} type={0} />
     </View>
 
   )
 }
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 5
+  }
+})
 
 export default SrcRecieveTranferList

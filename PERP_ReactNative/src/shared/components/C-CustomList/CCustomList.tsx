@@ -1,15 +1,25 @@
+import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
+import { NavigationProp, useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, Image, FlatList, TouchableOpacity } from 'react-native';
 
-export function CCustomList({data}){
+export function CCustomList({data, type}){
     const [listData, setListData] = useState()
+    const [typeData, setTypeData] = useState()
+    const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
 
     useEffect(() => {
         setListData(data)
+        setTypeData(type)
     },[data])
 
     const handleItemClick = (item) => {
-        console.log(item);
+        console.log(typeData);
+        if(typeData == 0){
+            navigation.navigate(ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN)
+        }else if(typeData == 1){
+            navigation.navigate(ENUM_SCREEN_NAME.DELIVERY_SHIPPING_DETAIL_SREEN)
+        }
     }
       
     return(

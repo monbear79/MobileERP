@@ -1,4 +1,4 @@
-import {Button, Text, View} from "react-native"
+import {Button, StyleSheet, Text, View} from "react-native"
 import * as React from 'react';
 import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
 
@@ -21,11 +21,16 @@ const SrcDeliveryShippingList: React.FC = (props: any) => {
         { text: "Bí mật của các nền văn minh cổ đại và các di tích lịch sử", value: 15 }
       ];
   return (
-    <View>
-        <CCustomList data={data}/>
+    <View style={styles.container}>
+        <CCustomList data={data} type={1}/>
     </View>
 
   )
 }
 
+const styles = StyleSheet.create({
+  container:{
+    padding:5
+  }
+})
 export default SrcDeliveryShippingList

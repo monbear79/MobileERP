@@ -4,9 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
 import { faQrcode } from '@fortawesome/free-solid-svg-icons';
 import styles from "./SrcDeliveryShippingDetailStyles";
 import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
-
-
-
+import { useNavigation } from "@react-navigation/native";
 
 const SrcDeliveryShippingDetail: React.FC = (props: any) => {
     const data = [
@@ -26,6 +24,11 @@ const SrcDeliveryShippingDetail: React.FC = (props: any) => {
         { text: "Sự thay đổi của các thành phố thông minh và cuộc sống đô thị", value: 14 },
         { text: "Bí mật của các nền văn minh cổ đại và các di tích lịch sử", value: 15 }
     ];
+    const navigation = useNavigation()
+
+    const handleBack = () => {
+    navigation.goBack()
+    }
     return (
         <View style={styles.container}>
             {/* Đơn vị vận chuyển */}
@@ -55,13 +58,13 @@ const SrcDeliveryShippingDetail: React.FC = (props: any) => {
             <View style={styles.area}>
                 <Text style={styles.title}>Danh sách đơn hàng cần giao</Text>
                 <View style={styles.orderListArea}>
-                    <CCustomList data={data} />
+                    <CCustomList data={data} type={100}/>
                 </View>
             </View>
 
             {/* Các nút Action */}
             <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnBack]}>
+                <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
                     <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>

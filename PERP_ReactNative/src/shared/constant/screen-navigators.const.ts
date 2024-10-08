@@ -4,6 +4,9 @@ import { ConfigScreen } from "@/screens/p-login";
 import { DashboardScreen, EndShiftScreen, HomeScreen } from "@/screens";
 import { ProductDetailScreen } from "@/screens/Product";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
+import { RecieveTranferDetailScreen, RecieveTranferListScreen } from "@/screens/ReceiveTransfer";
+import { ProductLookupScreen } from "@/screens/ProductLookup";
+import { DeliveryShippingDetailScreen, DeliveryShippingListScreen } from "@/screens/DeliveryShipping";
 
 export const ScreenList: MScreenModel[] = [
     {
@@ -25,8 +28,8 @@ export const ScreenList: MScreenModel[] = [
         component: DashboardScreen,
         children: [
         {
-            name: "asdsa",
-            component: DashboardScreen,
+            name: ENUM_SCREEN_NAME.RECIEVE_TRANFER_LIST_SCREEN,
+            component: RecieveTranferListScreen,
             children: [],
             icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
             nameDescription:'Nhận hàng điều chuyển',
@@ -40,15 +43,15 @@ export const ScreenList: MScreenModel[] = [
             nameDescription:'Hoàn tất đóng gói (online)',
         },
         {
-            name: 'asd1',
-            component: DashboardScreen,
+            name: ENUM_SCREEN_NAME.DELIVERY_SHIPPING_LIST_SREEN,
+            component: DeliveryShippingListScreen,
             children: [],
             icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
             nameDescription:'Giao hàng nhà v/chuyển (online)',
         },
         {
-            name: 'asd2',
-            component: DashboardScreen,
+            name: ENUM_SCREEN_NAME.PRODUCT_LOOKUP_SCREEN,
+            component: ProductLookupScreen,
             children: [],
             icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
             nameDescription:'Tra cứu hàng hóa',
@@ -73,7 +76,28 @@ export const ScreenList: MScreenModel[] = [
             children: [],
             icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
             nameDescription:'Lập danh sách hàng hóa',
-        },],
+        },
+        {
+            name: ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN,
+            component: RecieveTranferDetailScreen,
+            children: [
+                
+            ],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Nhận hàng điều chuyển',
+            subTitle:'asdasd'
+        },
+        {
+            name: ENUM_SCREEN_NAME.DELIVERY_SHIPPING_DETAIL_SREEN,
+            component: DeliveryShippingDetailScreen,
+            children: [
+                
+            ],
+            icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+            nameDescription:'Giao hàng nhà v/chuyển (online)',
+            subTitle:'asdasd'
+        },
+    ],
         nameDescription:'Dashboard',
     },
     {
