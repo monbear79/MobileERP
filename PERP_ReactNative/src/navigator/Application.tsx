@@ -6,12 +6,14 @@ import CCustomDrawerContent from '@/shared/components/C-CustomDrawerContent/CCus
 import { StyleSheet, Text, View } from 'react-native';
 import { palette } from '@/theme/themes';
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
-import { title } from 'process';
-import { s } from '@/shared/utils/responsive';
+import { createStackNavigator } from '@react-navigation/stack';
+import { MScreenModel } from '@/shared/models/M-Screen.model';
+
 
 
 
 const Drawer = createDrawerNavigator();
+const Stack = createStackNavigator();
 // function ApplicationNavigator() {
 // 	//TODO: Default theme - currently not use
 // 	// enum { variant, navigationTheme } = useTheme();
@@ -35,44 +37,16 @@ const Drawer = createDrawerNavigator();
 
 
 
-
-// Định nghĩa các màn hình có drawer
-// const DrawerScreens = () => (
-// 	<Drawer.Navigator
-// 	  screenOptions={{
-// 		headerStyle: styles.headerStyle,
-// 		headerTintColor: 'white',
-// 	  }}
-// 	  drawerContent={CCustomDrawerContent}
-// 	>
-// 	  {ScreenList.filter(screen => screen.isDrawerShow == true).map((screen, index) => (
-// 		<Drawer.Screen
-// 		  key={index}
-// 		  name={screen.name}
-// 		  getComponent={() => screen.component}
-// 		/>
-// 	  ))}
-// 	</Drawer.Navigator>
-//   );
-  
-//   function ApplicationNavigator() {
-// 	return (
-// 	  <NavigationContainer>
-// 		<Stack.Navigator
-// 		  screenOptions={{
-// 			headerShown: false,
-// 		  }}
-// 		  initialRouteName={ENUM_SCREEN_NAME.LOGIN_SCREEN}
-// 		>
-// 		  <Stack.Screen name={ENUM_SCREEN_NAME.LOGIN_SCREEN} component={LoginScreen} />
-// 		  <Stack.Screen name={ENUM_SCREEN_NAME.CONFIG_SCREEN} component={ConfigScreen} />
-// 		  <Stack.Screen name={ENUM_SCREEN_NAME.DASHBORAD_SCREEN} component={DrawerScreens} />
-// 		</Stack.Navigator>
-// 	  </NavigationContainer>
-// 	);
-//   }
 function ApplicationNavigator() {
 	const [selectedDropdownValue, setSelectedDropdownValue] = useState('Việt Hạ Chí');
+	const flattenedScreenList: MScreenModel[] = ScreenList.flatMap((item) => [
+		{ 
+		  ...item 
+		},
+		...(item.children ? item.children.map((child) => ({
+		  ...child
+		})) : []),
+	  ]);
 	return (
 	  <NavigationContainer>
 		<Drawer.Navigator
@@ -96,7 +70,8 @@ function ApplicationNavigator() {
 			/>
 		  )}
 		>
-			{ScreenList.map((screen, index) => (
+			
+			{flattenedScreenList.map((screen, index) => (
 				<Drawer.Screen
 				key={index}
 				name={screen.name}
@@ -104,7 +79,7 @@ function ApplicationNavigator() {
 				options={{
 					headerShown: screen.isDrawerShow,
 					headerTitleStyle: styles.headerTitle,
-					headerTitle: screen.name === ENUM_SCREEN_NAME.DASHBORAD_SCREEN ? () => (
+					headerTitle: screen.name === ENUM_SCREEN_NAME.DASHBORAD_SCREEN ? (prop) => (
 						<View>
 						  <Text style={styles.title}>
 							{selectedDropdownValue}
@@ -113,12 +88,12 @@ function ApplicationNavigator() {
 							{screen.nameDescription}
 						  </Text>
 						</View>
-					  ) : screen.subTitle !== '' ? () => (
+					  ) : screen.subTitle ? () => (
 						<View>
 						  <Text style={styles.title}>
 						  {screen.nameDescription}
 						  </Text>
-						  <Text style={styles.subTitle}>
+						 <Text style={styles.subTitle}>
 						  {screen.subTitle}
 						  </Text>
 						</View>
@@ -136,7 +111,7 @@ function ApplicationNavigator() {
 	  backgroundColor: palette.DarkGreen,                                    
 	},
 	headerTitle:{
-		
+		display:'flex',
 	},
 	title:{
 		color:'white',

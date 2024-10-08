@@ -21,7 +21,7 @@ const transformScreenList = (screenList) => {
         return dashboardScreen.children.map((child : MScreenModel) => ({
             icon: child.icon,
             screenName: child.name,
-            nameDescription: child.nameDescription
+            nameDescription: child.nameDescription,
         }));
     }
     return [];
