@@ -14,11 +14,24 @@ interface FunctionDashboardList {
 const getWidth = () => {
     return Dimensions.get('window').width;
 }
+const listName = [
+    {name:'RecieveTranferListScreen'},
+    {name:'ProductLookupScreen'},
+    {name:'DeliveryShippingListScreen'},
+    {name:'item1'},
+    {name:'item2'},
+    {name:'item3'},
+    {name:'item4'},
+]
 
+//Lấy ra screen theo api trả về 
 const transformScreenList = (screenList) => {
-    const dashboardScreen = screenList.find(screen => screen.name === ENUM_SCREEN_NAME.DASHBORAD_SCREEN);
-    if (dashboardScreen && dashboardScreen.children && dashboardScreen.children.length > 0) {
-        return dashboardScreen.children.map((child : MScreenModel) => ({
+    const dashboardScreen = screenList.map(screen => {
+        const found = listName.find(s => screen.name === s.name);
+        return found ? screen : null;
+    }).filter(screen => screen !== null);
+    if (dashboardScreen.length > 0) {
+        return dashboardScreen.map((child : MScreenModel) => ({
             icon: child.icon,
             screenName: child.name,
             nameDescription: child.nameDescription,

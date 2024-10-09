@@ -10,8 +10,7 @@ import { CardProductList } from "../Product";
 import { API_LIST } from "@/shared/constant/api-list.const.ts";
 import { API_METHOD_ENUM } from "@/shared/enum/api-method.enum.ts";
 import { zustandMMKVStorage } from "@/shared/utils/storage.ts";
-import PFunctionDashboardItem from "./shared/components/P-FunctionDashboardItem.tsx";
-import PFunctionDashboardList from "./shared/components/P-FunctionDashboardList.tsx";
+
 
 
 
@@ -72,7 +71,7 @@ const ScrHome: React.FC = (() => {
         //     </ScrollView>
         // </View>
         <SafeAreaView>
-            <PFunctionDashboardList/>
+            {/* <PFunctionDashboardList/> */}
         </SafeAreaView>
     )
 

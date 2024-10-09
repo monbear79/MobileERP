@@ -13,7 +13,6 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
         const isScreenRegistered = navigation.getState().routeNames.includes(dataFunction.screenName);
         // console.log("Is screen registered:", isScreenRegistered);
         // console.log(navigation.getState().routeNames)
-        
         if (isScreenRegistered) {
             navigation.navigate(dataFunction.screenName);
         }

@@ -31,7 +31,7 @@ function CCustomDrawerContent(props) {
 				onChange={item => {
 					setSelectedDropdownValue(item.value);
 					props.setSelectedDropdownValue(item.label);
-					props.navigation.navigate(ENUM_SCREEN_NAME.DASHBORAD_SCREEN)
+					props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
 				}}
 				  
 			/>
@@ -50,7 +50,7 @@ function CCustomDrawerContent(props) {
       <View>
         <TouchableOpacity 
           style={styles.btnNavigate}
-          onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DASHBORAD_SCREEN)}
+          onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)}
         >
           <Image style={styles.icon} source={require('../../../assets/images/icon_home.png')} />
           <Text style={styles.textBtnNavigate}>Màn hình chính</Text>
