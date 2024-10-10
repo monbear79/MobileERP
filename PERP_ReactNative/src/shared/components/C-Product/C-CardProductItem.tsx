@@ -21,7 +21,7 @@ const CCardProductItem = (props: any) => {
     }
 
     const onPress = () => {
-        navigation.navigate({ name: ENUM_SCREEN_NAME.PRODUCT_DETAIL_SCREEN, params: props });
+        // navigation.navigate({ name: ENUM_SCREEN_NAME.PRODUCT_DETAIL_SCREEN, params: props });
     }
 
 

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { Dimensions, FlatList, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import PFunctionDashboardItem from "./P-FunctionDashboardItem";
+import PFunctionDashboardItem from "./C-FunctionDashboardItem";
 import {ScreenList} from "@/shared/constant/screen-navigators.const.ts";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import { MScreenModel } from "@/shared/models/M-Screen.model";
@@ -30,6 +30,7 @@ const transformScreenList = (screenList) => {
         const found = listName.find(s => screen.name === s.name);
         return found ? screen : null;
     }).filter(screen => screen !== null);
+    
     if (dashboardScreen.length > 0) {
         return dashboardScreen.map((child : MScreenModel) => ({
             icon: child.icon,
