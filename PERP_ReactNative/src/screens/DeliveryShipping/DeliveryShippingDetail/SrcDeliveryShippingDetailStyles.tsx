@@ -9,24 +9,23 @@ const getHeight = () => {
 }
 const styles = StyleSheet.create({
     container:{
-        padding: 5,
-        height: getHeight() - 25 - 55,
+        padding: 7,
         backgroundColor: 'white'
     },
     area:{
-        marginBottom: 15
+        marginBottom: 10
     },
     
     title:{
         color: palette.DarkGreen,
-        fontSize: 16,
+        fontSize: 15,
         marginBottom: 5,
         fontWeight: '600'
     },
 
     textShipping:{
         color: palette.Gray_600,
-        fontSize: 18
+        fontSize: 15
     },
 
     orderArea:{
@@ -58,7 +57,7 @@ const styles = StyleSheet.create({
     },
 
     orderListArea:{
-        height: getHeight() - 267 - 58
+        height: getHeight() - 287
     },
 
     btnArea:{
@@ -74,7 +73,7 @@ const styles = StyleSheet.create({
         height: 40,
         flexDirection:'row',
         alignItems:'center',
-        borderRadius: 5,
+        borderRadius: 4,
         
     },
 

@@ -10,7 +10,7 @@ const getHeight = () => {
 
 const styles = StyleSheet.create({
     container:{
-        padding: 5,
+        padding: 7,
         backgroundColor:'white'
     },
 
@@ -105,7 +105,8 @@ const styles = StyleSheet.create({
 
     infoWareHouse:{
         flexDirection: 'row', 
-        gap: 5
+        gap: 5,
+        alignItems:'center'
     }, 
 
     nameWareHouse:{
@@ -129,6 +130,7 @@ const styles = StyleSheet.create({
         flexDirection:'row',
         justifyContent: 'space-between',
         alignItems:'center',
+        marginBottom: -2
     },
     btnAction:{
         backgroundColor:palette.DarkGreen,
@@ -151,6 +153,10 @@ const styles = StyleSheet.create({
         flexDirection:'row',
         justifyContent:'center'
     },
+
+    // checkbox:{
+    //     true: palette.DarkGreen
+    // }
 })
 
 export default styles

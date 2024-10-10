@@ -5,6 +5,7 @@ import { faQrcode } from '@fortawesome/free-solid-svg-icons';
 import styles from "./SrcDeliveryShippingDetailStyles";
 import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
 import { useNavigation } from "@react-navigation/native";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomeInput";
 
 const SrcDeliveryShippingDetail: React.FC = (props: any) => {
     const data = [
@@ -41,7 +42,7 @@ const SrcDeliveryShippingDetail: React.FC = (props: any) => {
 
             {/* Đơn hàng cần giao */}
             <View style={styles.area}>
-                <Text style={styles.title}>Đơn hàng cần giao</Text>
+                {/* <Text style={styles.title}>Đơn hàng cần giao</Text>
                 <View style={styles.orderArea}>
                     <TextInput style={styles.inputOrder} />
                     <TouchableOpacity style={styles.iconOrderArea}>
@@ -51,7 +52,8 @@ const SrcDeliveryShippingDetail: React.FC = (props: any) => {
                             color="white"
                         />
                     </TouchableOpacity>
-                </View>
+                </View> */}
+                <CCustomInput label="Đơn hàng cần giao" showScanButton={true}/>
             </View>
 
             {/* Danh sách đơn hàng cần giao */}
