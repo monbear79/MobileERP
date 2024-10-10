@@ -10,8 +10,11 @@ const getHeight = () => {
 
 const styles = StyleSheet.create({
     container:{
-        backgroundColor:'white'
+        backgroundColor:'white',
+        height: '100%',
+        width: '100%'
     },
+    
 
     tabBar: {
         height: 70,
@@ -51,8 +54,8 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 195,
-        padding: 5
+        height: getHeight() - 192,
+        padding: 7
     },
     area:{
         marginBottom: 15
@@ -60,7 +63,7 @@ const styles = StyleSheet.create({
     
     title:{
         color: palette.DarkGreen,
-        fontSize: 16,
+        fontSize: 15,
         marginBottom: 5,
         fontWeight: '600'
     },
@@ -95,7 +98,7 @@ const styles = StyleSheet.create({
         borderRadius: 5,
         borderColor: palette.DarkGreen,
         padding: 10,
-        fontSize: 16
+        fontSize: 15
     },
 
     orderListArea:{
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
     },
 
     dropdown:{
-        height: 45,
+        height: 35,
         borderWidth: 1.5,
         padding: 5,
         borderRadius: 5,
@@ -133,43 +136,44 @@ const styles = StyleSheet.create({
         borderWidth: 1.5,
         padding: 5,
         borderRadius: 5,
-        borderColor: '#DBDEE7',
-        backgroundColor: '#DBDEE7'
+        // borderColor: '#DBDEE7',
+        // backgroundColor: '#DBDEE7'
     },
 
     nameProduct:{
-        fontSize: 16,
+        fontSize: 14,
         color: 'black'
     },
 
     noName:{
         color: '#95A1AB',
-        fontSize: 16
+        fontSize: 15
     },
 
     countArea:{
+        marginBottom: 30,
         flexDirection: 'row',
         justifyContent:'space-between'
     },
 
     textRed:{
         color: palette.Red_500,
-        fontSize: 16
+        fontSize: 15
     },
 
     numRed: {
         color: palette.Red_500,
-        fontSize: 16
+        fontSize: 15
     },
 
     textGreen:{
         color:palette.DarkGreen,
-        fontSize: 16
+        fontSize: 15
     },
 
     numGreen:{
         color: palette.DarkGreen,
-        fontSize: 16
+        fontSize: 15
     },
 
     orderProgress:{
@@ -181,8 +185,8 @@ const styles = StyleSheet.create({
     },
     
     listOrder:{
-        paddingLeft: 10,
-        paddingRight: 10
+        paddingLeft: 30,
+        paddingRight: 30
     },
 
     itemList:{
@@ -193,7 +197,7 @@ const styles = StyleSheet.create({
     },
 
     textItemOrder:{
-        fontSize: 18,
+        fontSize: 16,
         color: 'black'
     },
 
@@ -204,7 +208,11 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems:'center',
         paddingLeft: 5,
-        paddingRight: 5
+        paddingRight: 5,
+        // position: 'absolute',
+        // bottom: 0,
+        // paddingBottom: 2
+       
 
     },
     btnAction:{

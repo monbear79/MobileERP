@@ -55,6 +55,7 @@ export const palette = {
 
     //Blue
     Blue_500: '#296CEE',
+    Light_Blue: '#33ADFF',
 
     //Red
     Red_100: '#F7D0CB',

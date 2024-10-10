@@ -38,7 +38,6 @@ const Stack = createStackNavigator();
 
 
 //Stack lồng drawer
-
 // function ApplicationNavigator() {
 // 	const [selectedDropdownValue, setSelectedDropdownValue] = useState('Việt Hạ Chí');
 
@@ -46,9 +45,9 @@ const Stack = createStackNavigator();
 // 		<NavigationContainer>
 // 			<Stack.Navigator 
 // 				screenOptions={{
-// 					headerShown: false,
-// 					//Chỉnh animation khi navigate
-// 				}}>
+// 				headerShown: false,
+// 				//Chỉnh animation khi navigate
+// 			}}>
 // 				<Stack.Screen name="Main" >
 // 					{() => (
 // 						<Drawer.Navigator 
@@ -64,7 +63,7 @@ const Stack = createStackNavigator();
 // 									setSelectedDropdownValue={setSelectedDropdownValue}
 // 								/>
 // 							)}
-// 						>
+// 						>  	
 // 							{ScreenList.map((screen, index) => (
 // 								<Drawer.Screen
 // 									key={index}
@@ -82,7 +81,7 @@ const Stack = createStackNavigator();
 // 												<Text style={styles.title}>{screen.nameDescription}</Text>
 // 												<Text style={styles.subTitle}>{screen.subTitle}</Text>
 // 											</View>
-// 										) : screen.nameDescription,
+// 										) : screen.nameDescription || screen.name,
 // 									}}
 // 								/>
 // 							))}
@@ -93,6 +92,8 @@ const Stack = createStackNavigator();
 // 		</NavigationContainer>
 // 	);
 // }
+
+
 
 //only drawer
 function ApplicationNavigator() {

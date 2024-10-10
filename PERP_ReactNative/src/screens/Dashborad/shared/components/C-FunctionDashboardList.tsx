@@ -18,8 +18,8 @@ const listName = [
     {name:'RecieveTranferListScreen'},
     {name:'ProductLookupScreen'},
     {name:'DeliveryShippingListScreen'},
-    {name:'item1'},
-    {name:'item2'},
+    {name:'PackageCompletionScreen'},
+    {name:'InventoryCheckDetailScreen'},
     {name:'item3'},
     {name:'item4'},
 ]

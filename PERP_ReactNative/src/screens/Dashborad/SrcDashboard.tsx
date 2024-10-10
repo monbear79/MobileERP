@@ -5,7 +5,6 @@ import PFunctionDashboardList from './shared/components/C-FunctionDashboardList'
 const ScrDashboard: React.FC = (() => {
     return(
          <SafeAreaView>
-            {/* <PFunctionDashboardList/> */}
             <PFunctionDashboardList/>
         </SafeAreaView>
     )
