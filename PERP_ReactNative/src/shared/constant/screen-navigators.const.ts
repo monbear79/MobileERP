@@ -7,6 +7,8 @@ import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import { RecieveTranferDetailScreen, RecieveTranferListScreen } from "@/screens/ReceiveTransfer";
 import { ProductLookupScreen } from "@/screens/ProductLookup";
 import { DeliveryShippingDetailScreen, DeliveryShippingListScreen } from "@/screens/DeliveryShipping";
+import { PackageCompletionScreen } from "@/screens/PackageCompletion";
+import { InventoryCheckDetailScreen, InventoryCheckListScreen } from "@/screens/InventoryCheck";
 
 export const ScreenList: MScreenModel[] = [
     //#region LOGIN
@@ -54,8 +56,8 @@ export const ScreenList: MScreenModel[] = [
     },
     //#endregion
     {
-        name: 'item1',
-        component: HomeScreen,
+        name: ENUM_SCREEN_NAME.PACKAGE_COMPLETION_SCREEN,
+        component: PackageCompletionScreen,
         children: [],
         icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Hoàn tất đóng gói (online)',
@@ -88,13 +90,23 @@ export const ScreenList: MScreenModel[] = [
         nameDescription:'Tra cứu hàng hóa',
     },
     //#endregion
-    // {
-    //     name: 'item2',
-    //     component: DashboardScreen,
-    //     children: [],
-    //     icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
-    //     nameDescription:'Kiểm kê hàng hóa',
-    // },
+
+    //#region INVENTORYCHECK
+    {
+        name: ENUM_SCREEN_NAME.INVENTORY_CHECK_DETAIL_SCREEN,
+        component: InventoryCheckDetailScreen,
+        children: [],
+        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+        nameDescription:'Kiểm kê hàng hóa',
+    },
+    {
+        name: ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN,
+        component: InventoryCheckListScreen,
+        children: [],
+        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+        nameDescription:'Kiểm kê hàng hóa',
+    },
+       //#endregion
     // {
     //     name: 'item3',
     //     component: DashboardScreen,

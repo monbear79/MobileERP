@@ -10,6 +10,8 @@ export enum ENUM_SCREEN_NAME {
     PRODUCT_LOOKUP_SCREEN = 'ProductLookupScreen',
     DELIVERY_SHIPPING_LIST_SREEN = 'DeliveryShippingListScreen',
     DELIVERY_SHIPPING_DETAIL_SREEN = 'DeliveryShippingDetailScreen',
-
+    PACKAGE_COMPLETION_SCREEN = 'PackageCompletionScreen',
+    INVENTORY_CHECK_DETAIL_SCREEN = 'InventoryCheckDetailScreen',
+    INVENTORY_CHECK_LIST_SCREEN = 'InventoryCheckListScreen'
 }
 

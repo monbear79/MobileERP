@@ -61,7 +61,7 @@ function ApplicationNavigator() {
 									setSelectedDropdownValue={setSelectedDropdownValue}
 								/>
 							)}
-						>
+						>  	
 							{ScreenList.map((screen, index) => (
 								<Drawer.Screen
 									key={index}
