@@ -13,7 +13,8 @@ import {
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import Validator from '@/shared/utils/dataValidate';
 import { useToast } from '@/shared/contexts/toast.context';
-import { ToastType } from '@/shared/enum/toast-type.enum';
+import { ENumToastType } from '@/shared/enum/toast-type.enum';
+import { NavigationProp, ParamListBase, useNavigation } from '@react-navigation/native';
 
 const SrcSysLogin: React.FC = (props: any) => {
     const [email, setEmail] = useState('');
@@ -25,13 +26,17 @@ const SrcSysLogin: React.FC = (props: any) => {
     //toast
     const { showToast } = useToast();
   
-    
-
     const handleLoginPress = () => {
       if(!Validator.hasValue(email)){
-        showToast("Bạn chưa nhập vào email", ToastType.INFO)
+        showToast("Bạn chưa nhập vào email", ENumToastType.WARNING)
       }else if(!Validator.hasValue(password)){
-        showToast("Bạn chưa nhập vào password", ToastType.SUCCESS)
+        showToast("Bạn chưa nhập vào password", ENumToastType.WARNING)
+      }
+      else{
+        props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
+        showToast("Đăng nhập thành công", ENumToastType.SUCCESS)
+        setEmail('')
+        setPassword('')
       }
     };
     

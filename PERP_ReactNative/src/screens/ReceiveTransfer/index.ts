@@ -1,2 +1,2 @@
 export { default as RecieveTranferDetailScreen } from './ReceiveTransferDetail/SrcReceiveTransferDetail.tsx'
-export { default as RecieveTranferListScreen } from './RecieveTransferList/SrcReceiveTransferList.tsx'
+export { default as RecieveTranferListScreen } from './ReceiveTransferList/SrcReceiveTransferList.tsx'

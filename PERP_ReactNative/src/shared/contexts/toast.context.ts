@@ -1,17 +1,17 @@
 import { createContext, useState, useContext, ReactNode } from 'react';
-import { ToastType } from '../enum/toast-type.enum';
+import { ENumToastType } from '../enum/toast-type.enum';
 
 // Định nghĩa kiểu cho toast state
 export interface ToastState {
   message: string;
   visible: boolean;
-  type: ToastType;
+  type: ENumToastType;
 }
 
 // Định nghĩa kiểu cho context
 export interface ToastContextType {
   toast: ToastState;
-  showToast: (message: string, type?: ToastType) => void;
+  showToast: (message: string, type?: ENumToastType) => void;
 }
 
 // Tạo context với giá trị mặc định
@@ -19,9 +19,9 @@ export const ToastContext = createContext<ToastContextType | undefined>(undefine
 
 // Hook để tạo logic cho Toast
 export const useToastLogic = (): ToastContextType => {
-  const [toast, setToast] = useState<ToastState>({ visible: false, message: '', type: ToastType.INFO });
+  const [toast, setToast] = useState<ToastState>({ visible: false, message: '', type: ENumToastType.INFO });
 
-  const showToast = (message: string, type: ToastType = ToastType.INFO) => {
+  const showToast = (message: string, type: ENumToastType = ENumToastType.INFO) => {
     setToast({ message, visible: true, type });
     setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));

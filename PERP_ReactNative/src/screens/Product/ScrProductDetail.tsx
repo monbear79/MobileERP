@@ -12,7 +12,7 @@ const ScrProductDetail = ({ route }) => {
     <View>
       <Text style={[heading.headlineBold, gutters.margin_8]}>Product Detail</Text>
       {/* <Text style={[heading.headlineSemi, gutters.margin_8]}>{data.dataProduct.NameProduct}</Text> */}
-      <Button onPress={() => navigation.navigate(ENUM_SCREEN_NAME.HOME_SCREEN)} title='Back Home' />
+      {/* <Button onPress={() => navigation.navigate(ENUM_SCREEN_NAME.HOME_SCREEN)} title='Back Home' /> */}
     </View>
   )
 }

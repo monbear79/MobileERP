@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Animated, } from 'react-native';
 import { useToast } from '@/shared/contexts/toast.context';
 import { palette } from '@/theme/themes';
-import { ToastType } from '@/shared/enum/toast-type.enum';
+import { ENumToastType } from '@/shared/enum/toast-type.enum';
 
 const CToast: React.FC = () => {
   const { toast } = useToast();
@@ -27,18 +27,18 @@ const CToast: React.FC = () => {
 
   const getBackgroundColor = () => {
     switch (toast.type) {
-      case ToastType.SUCCESS:
+      case ENumToastType.SUCCESS:
         return palette.Darkgreen_650;
-      case ToastType.ERROR:
+      case ENumToastType.ERROR:
         return 'rgba(255, 0, 0, 0.8)';
-      case ToastType.WARNING:
+      case ENumToastType.WARNING:
         return 'rgba(255, 165, 0, 0.8)';
       default:
         return palette.Gray_300;
     }
   };
   const getTextColor = () => {
-    return toast.type == ToastType.INFO ? 'black': 'white';
+    return toast.type == ENumToastType.INFO ? 'black': 'white';
   }
 
 // todo

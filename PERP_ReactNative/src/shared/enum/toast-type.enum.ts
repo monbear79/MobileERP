@@ -1,4 +1,4 @@
-export enum ToastType {
+export enum ENumToastType {
     INFO = 0,
     SUCCESS = 1,
     WARNING = 2,
