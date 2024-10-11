@@ -1,5 +1,5 @@
 import { Dimensions, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { palette } from "@/theme/themes";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faIcons, faQrcode } from "@fortawesome/free-solid-svg-icons";
@@ -17,7 +17,15 @@ class CCustomInputProps{
 
 const CCustomInput: React.FC<CCustomInputProps> = ({titleLockChecked = '',label, showScanButton = false, height = 35, editable = true, showLockChecked = false}) => {
     const [isFocusInput, setIsFocusInput] = useState(false)
-    const [lockChecked, setLockChecked] = useState(false)
+    const [lockChecked, setLockChecked] = useState(true)
+
+    useEffect(() => {
+        if(showLockChecked){
+            setLockChecked(true)
+        }else{
+            setLockChecked(false)
+        }
+    }, [showLockChecked])
 
     return(
         <View style={styles.container}>
@@ -90,7 +98,8 @@ const styles = StyleSheet.create({
         flexDirection:"row",
         // height: 45,
         // gap: 10,
-        justifyContent:'space-between'
+        justifyContent:'space-between',
+        gap: 5
  
     },
 
@@ -117,7 +126,7 @@ const styles = StyleSheet.create({
     },
 
     inputBarcode:{
-        width: '88%',
+        width: '87%',
         borderWidth: 0.5,
         borderRadius: 3,
         borderColor: palette.Gray_500,

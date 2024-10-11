@@ -1,9 +1,17 @@
 import { Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
-import styles from "./SrcPackageCompletionStyles";
-import CCustomInput from "@/shared/components/C-CustomInput/CCustomeInput";
+import styles from "./SrcPackageCompletionDetailStyles";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+import { useNavigation } from "@react-navigation/native";
 
 const SrcPackageCompletion: React.FC = (props: any) => {
+
+    const navigation = useNavigation()
+
+    const handleBack = () =>{
+        navigation.goBack()
+    }
+
     return(
         <ScrollView style={styles.container}>
             <View style={styles.viewArea}>
@@ -33,7 +41,6 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                     </View>
 
                     <View style={styles.blockInfo}>
-
                         <View style={styles.areaInfo}>
                             <View style={styles.blockText}>
                                 <Text style={styles.primaryText}>Khách hàng: </Text>
@@ -60,7 +67,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 </View>
 
                 <View style={styles.btnArea}>
-                        <TouchableOpacity style={[styles.btnAction, styles.btnBack]}>
+                        <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
                             <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
                         </TouchableOpacity>
                         <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>

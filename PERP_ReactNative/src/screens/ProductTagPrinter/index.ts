@@ -1,0 +1,2 @@
+export { default as ProductTagPrinterDetailScreen } from './ProductTagPrinterDetail/ProductTagPrinterDetail.tsx'
+export { default as ProductTagPrinterListScreen } from './ProductTagPrinterList/ProductTagPrinterList.tsx'

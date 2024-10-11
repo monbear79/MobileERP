@@ -1,12 +1,12 @@
 import { Button, FlatList, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native"
 import * as React from 'react';
-import styles from "./SrcRecieveTransferDetailStyles";
+import styles from "./SrcReceiveTransferDetailStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import { Dropdown } from "react-native-element-dropdown";
 import CheckBox from "@react-native-community/checkbox";
 import { palette } from "@/theme/themes";
-import CCustomInput from "@/shared/components/C-CustomInput/CCustomeInput";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 
 
 const SrcRecieveTranferDetail: React.FC = (props: any) => {
@@ -25,8 +25,11 @@ const SrcRecieveTranferDetail: React.FC = (props: any) => {
   //   { key: 'second', title: 'Second' },
   // ]);
 
+  const handleBack = () => {
+    setStatusActive(0)
+  }
+
   return (
-    
     <View style={styles.container}>
       <View style={styles.tabBar}>
         <TouchableOpacity onPress={() => changeTab(0)} style={statusActive == 0 ? styles.btnTabBarActive : styles.btnTabBar}>
@@ -59,7 +62,7 @@ const SrcRecieveTranferDetail: React.FC = (props: any) => {
 
       {statusActive == 1 &&
         <View style={styles.btnArea}>
-          <TouchableOpacity style={[styles.btnAction, styles.btnBackRecieved]}>
+          <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBackRecieved]}>
             <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.btnAction, styles.btnCompleteRecieved]}>
