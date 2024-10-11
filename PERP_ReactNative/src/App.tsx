@@ -7,6 +7,8 @@ import ApplicationNavigator from '@/navigator/Application';
 import React from 'react'
 import { zustandMMKVStorage } from './shared/utils/storage';
 import {SafeAreaProvider} from "react-native-safe-area-context";
+import { ToastProvider } from './shared/components/C-Toast/C-ToastProvider/C-ToastProvider';
+import CToast from './shared/components/C-Toast/C-CustomToast/C-CustomToast';
 
 const queryClient = new QueryClient();
 
@@ -14,7 +16,12 @@ function App() {
 	return (
 		<QueryClientProvider client={queryClient}>
 			<ThemeProvider storage={zustandMMKVStorage}>
-				<SafeAreaProvider><ApplicationNavigator/></SafeAreaProvider>
+				<ToastProvider>
+					<SafeAreaProvider>
+						<ApplicationNavigator/>
+						<CToast /> 
+					</SafeAreaProvider>
+				</ToastProvider>
 			</ThemeProvider>
 		</QueryClientProvider>
 		

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import * as React from 'react';
 import styles from "./SysLoginStyles";
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
@@ -10,30 +10,38 @@ import {
   TouchableOpacity, 
   Image, 
 } from 'react-native';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
+import Validator from '@/shared/utils/dataValidate';
+import { useToast } from '@/shared/contexts/toast.context';
+import { ToastType } from '@/shared/enum/toast-type.enum';
 
 const SrcSysLogin: React.FC = (props: any) => {
-    const [email, setEmail] = useState('quoc.ct');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [emailFocused, setEmailFocused] = useState(false);
     const [passwordFocused, setPasswordFocused] = useState(false);
 
-    //Không sử dụng prop thì navigation theo cách này
-    const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
-    const handleSettingsPress = () => {
-      navigation.navigate(ENUM_SCREEN_NAME.CONFIG_SCREEN);
+    //toast
+    const { showToast } = useToast();
+  
+    
+
+    const handleLoginPress = () => {
+      if(!Validator.hasValue(email)){
+        showToast("Bạn chưa nhập vào email", ToastType.INFO)
+      }else if(!Validator.hasValue(password)){
+        showToast("Bạn chưa nhập vào password", ToastType.SUCCESS)
+      }
     };
-    //end
+    
     
     return (
         <View style={styles.container}>
-         <Image
-        source={require('@/assets/images/bps_logo.jpg')}
-        style={styles.logo}
-      />
-    
+        
+
+         <Image source={require('@/assets/images/bps_logo.jpg')} style={styles.logo}/>
+      
           <Text style={styles.title}>Đăng nhập</Text>
           <View style={[styles.inputContainer, emailFocused && styles.inputFocused]}>
           <FontAwesomeIcon icon={faEnvelope} size={20} color="gray" style={styles.icon} />
@@ -60,7 +68,7 @@ const SrcSysLogin: React.FC = (props: any) => {
               onBlur={() => setPasswordFocused(false)}
             />
             <TouchableOpacity 
-              style={styles.eyeIcon}
+              style={styles.eyeIcon}  
               onPress={() => setShowPassword(!showPassword)}
             >
              <FontAwesomeIcon 
@@ -74,10 +82,11 @@ const SrcSysLogin: React.FC = (props: any) => {
           <TouchableOpacity style={styles.settingsIcon} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.CONFIG_SCREEN)}>
             <FontAwesomeIcon icon={faCog} size={20} color="gray" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.loginButton} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)}>
+          <TouchableOpacity style={styles.loginButton} onPress={() => handleLoginPress()}>
             <Text style={styles.loginButtonText}>ĐĂNG NHẬP</Text>
           </TouchableOpacity>
         </View>
+
       );
     };
 

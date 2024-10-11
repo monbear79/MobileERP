@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { palette } from '@/theme/themes';
 
 const styles = StyleSheet.create({
   //style của login và chung với config
@@ -7,7 +8,9 @@ const styles = StyleSheet.create({
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 20,
+      paddingVertical: 40,
       backgroundColor: 'white',
+      // paddingBottom:30
     },
     logo: {
       width: 200,
@@ -23,7 +26,7 @@ const styles = StyleSheet.create({
       paddingBottom: 10, 
       borderBottomWidth: 3,
       borderRadius: 1,
-      borderColor:'green'
+      borderColor:palette.Darkgreen_650
     },
     inputContainer: {
       flexDirection: 'row',
@@ -42,7 +45,7 @@ const styles = StyleSheet.create({
       padding: 10,
     },
     inputFocused: {
-        borderColor: 'green',
+        borderColor: palette.Darkgreen_650,
     },
     settingsIcon: {
         position: 'absolute',
@@ -57,7 +60,7 @@ const styles = StyleSheet.create({
       height: 20,
     },
     loginButton: {
-      backgroundColor: 'green',
+      backgroundColor: palette.Darkgreen_650,
       padding: 15,
       borderRadius: 5,
       width: '100%',
