@@ -4,7 +4,7 @@ import styles from "./SrcInventoryCheckDetailStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faList } from "@fortawesome/free-solid-svg-icons";
 import { palette } from "@/theme/themes";
-import CCustomInput from "@/shared/components/C-CustomInput/CCustomeInput";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
@@ -14,6 +14,10 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
     const handleNavigationToListChecked = () => {
         navigation.navigate(ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN)
+    }
+
+    const handleBack = () => {
+        navigation.goBack()
     }
    
     return(
@@ -44,7 +48,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                 <TouchableOpacity style={[styles.btnAction, styles.btnUpdate]}>
                     <Text style={styles.textBtn}>CẬP NHẬT</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnClose]}>
+                <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                     <Text style={styles.textBtn}>ĐÓNG</Text>
                 </TouchableOpacity>
             </View>
