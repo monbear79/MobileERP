@@ -4,7 +4,7 @@ import { ConfigScreen } from "@/screens/Login";
 import { DashboardScreen, EndShiftScreen, HomeScreen } from "@/screens";
 import { ProductDetailScreen } from "@/screens/Product";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
-import { RecieveTranferDetailScreen, RecieveTranferListScreen } from "@/screens/ReceiveTransfer";
+import { ReceiveTranferDetailScreen, ReceiveTranferListScreen } from "@/screens/ReceiveTransfer";
 import { ProductLookupScreen } from "@/screens/ProductLookup";
 import { DeliveryShippingDetailScreen, DeliveryShippingListScreen } from "@/screens/DeliveryShipping";
 import { PackageCompletionScreen } from "@/screens/PackageCompletion";
@@ -42,7 +42,7 @@ export const ScreenList: MScreenModel[] = [
     //#region RECEIVE
     {
         name: ENUM_SCREEN_NAME.RECIEVE_TRANFER_LIST_SCREEN,
-        component: RecieveTranferListScreen,
+        component: ReceiveTranferListScreen,
         children: [],
         icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Nhận hàng điều chuyển',
@@ -50,7 +50,7 @@ export const ScreenList: MScreenModel[] = [
     },
     {
         name: ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN,
-        component: RecieveTranferDetailScreen,
+        component: ReceiveTranferDetailScreen,
         children: [],
         icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Nhận hàng điều chuyển',
