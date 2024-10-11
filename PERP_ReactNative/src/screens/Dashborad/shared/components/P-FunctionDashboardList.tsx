@@ -20,8 +20,8 @@ const listName = [
     {name:'DeliveryShippingListScreen'},
     {name:'PackageCompletionScreen'},
     {name:'InventoryCheckDetailScreen'},
-    {name:'item3'},
-    {name:'item4'},
+    {name:'ProductTagPrinterDetailScreen'},
+    {name:'ProductListCreatorDetail'},
 ]
 
 //Lấy ra screen theo api trả về 
