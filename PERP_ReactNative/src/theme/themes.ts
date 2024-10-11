@@ -64,4 +64,7 @@ export const palette = {
     Red_500: '#FF3023',
     Red_600: '#C32A0C',
     Red_900: '#602B25',
+
+    //Black
+    Black: '#181818'
 }

@@ -9,6 +9,8 @@ import { ProductLookupScreen } from "@/screens/ProductLookup";
 import { DeliveryShippingDetailScreen, DeliveryShippingListScreen } from "@/screens/DeliveryShipping";
 import { PackageCompletionScreen } from "@/screens/PackageCompletion";
 import { InventoryCheckDetailScreen, InventoryCheckListScreen } from "@/screens/InventoryCheck";
+import { ProductTagPrinterDetailScreen, ProductTagPrinterListScreen } from "@/screens/ProductTagPrinter";
+import { ProductListCreatorDetail, ProductListCreatorList } from "@/screens/ProductListCreator";
 
 export const ScreenList: MScreenModel[] = [
     //#region LOGIN
@@ -106,7 +108,41 @@ export const ScreenList: MScreenModel[] = [
         icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Kiểm kê hàng hóa',
     },
-       //#endregion
+    //#endregion
+
+     //#region PRODUCTTAGPRINTER
+     {
+        name: ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_DETAIL_SCREEN,
+        component: ProductTagPrinterDetailScreen,
+        children: [],
+        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+        nameDescription:'In tem sản phẩm',
+    },
+    {
+        name: ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_LIST_SCREEN,
+        component: ProductTagPrinterListScreen,
+        children: [],
+        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+        nameDescription:'In tem sản phẩm',
+    },
+    //#endregion
+
+      //#region PRODUCTLISTCREATOR
+      {
+        name: ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_DETAIL_SCREEN,
+        component: ProductListCreatorDetail,
+        children: [],
+        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+        nameDescription:'Lập danh sách sản phẩm',
+    },
+    {
+        name: ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_LIST_SCREEN,
+        component: ProductListCreatorList,
+        children: [],
+        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
+        nameDescription:'Lập danh sách sản phẩm',
+    },
+    //#endregion
     // {
     //     name: 'item3',
     //     component: DashboardScreen,

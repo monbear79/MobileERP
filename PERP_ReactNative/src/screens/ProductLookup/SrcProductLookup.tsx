@@ -1,11 +1,11 @@
-import { Button, FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Button, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcProductLookupStyle";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CheckBox from '@react-native-community/checkbox';
 import { palette } from "@/theme/themes";
-import CCustomInput from "@/shared/components/C-CustomInput/CCustomeInput";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { useNavigation } from "@react-navigation/native";
 
 
@@ -54,19 +54,14 @@ const SrcProductLookup: React.FC = (props: any) => {
     <ScrollView>
       <View style={styles.container}>
         {/* Barcode */}
-        <View style={styles.area} >
-          {/* <Text style={styles.title}>BarCode</Text>
-          <View style={styles.orderArea}>
-            <TextInput style={styles.inputOrder} />
-            <TouchableOpacity style={styles.iconOrderArea}>
-              <FontAwesomeIcon
-                icon={faQrcode}
-                size={30}
-                color="white"
-              />
-            </TouchableOpacity>
-          </View> */}
-          <CCustomInput label="Barcode" showScanButton={true} />
+        <View style={[styles.area, styles.area1]} >
+            <View style={styles.barcodeArea}>
+            <CCustomInput label="Barcode" showScanButton={true} />
+            </View>
+          
+            <View>
+              <Image source={{ uri: 'https://cellphones.com.vn/sforum/wp-content/uploads/2024/02/avatar-anh-meo-cute-3.jpg' }} style={styles.imageProduct} />
+            </View>
         </View >
 
         <View style={styles.area}>

@@ -31,7 +31,8 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 5
+    backgroundColor:'white',
+    padding: 7
   }
 })
 

@@ -17,6 +17,21 @@ const styles = StyleSheet.create({
     area:{
         marginBottom: 15
     },
+
+    area1:{
+        flexDirection:'row',
+        justifyContent: 'space-between'
+    },
+
+    barcodeArea:{
+        width: '60%'
+    },
+
+    imageProduct:{
+        height: 70, 
+        width: 70,
+        objectFit: 'contain'
+    },
     
     title:{
         color: palette.DarkGreen,
