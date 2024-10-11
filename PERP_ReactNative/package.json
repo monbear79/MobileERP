@@ -36,6 +36,7 @@
     "react": "18.2.0",
     "react-i18next": "^14.0.5",
     "react-native": "0.73.4",
+    "react-native-date-picker": "^5.0.7",
     "react-native-element-dropdown": "^2.12.1",
     "react-native-fast-image": "^8.6.3",
     "react-native-gesture-handler": "^2.18.1",
