@@ -15,7 +15,7 @@ const getWidth = () => {
     return Dimensions.get('window').width;
 }
 const listName = [
-    {name:'RecieveTranferListScreen'},
+    {name:'ReceiveTranferListScreen'},
     {name:'ProductLookupScreen'},
     {name:'DeliveryShippingListScreen'},
     {name:'PackageCompletionScreen'},
