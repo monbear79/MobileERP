@@ -20,7 +20,8 @@ const SrcProductTagPrinterDetail: React.FC = (props: any) => {
     }
 
     return(
-        <View style={styles.container}>
+        <ScrollView>
+      <View style={styles.container}>
              <View >
                 <TouchableOpacity onPress={() => handleNavigationToListChecked()} style={styles.head}>
                     <FontAwesomeIcon size={15} color={palette.Light_Blue} icon={faList}/>
@@ -64,6 +65,8 @@ const SrcProductTagPrinterDetail: React.FC = (props: any) => {
                 </TouchableOpacity>
             </View>
         </View>
+        </ScrollView>
+  
     )
 }
 export default SrcProductTagPrinterDetail

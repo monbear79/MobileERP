@@ -47,7 +47,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({titleLockChecked = '',label,
                 
                 <View style={[styles.orderArea, { height: height }]}>
                     <TextInput
-                        editable={editable}
+                        editable={editable && !lockChecked}
                         style={[
                             showScanButton == true ? styles.inputBarcode : styles.inputOrder,
                             editable == false || lockChecked == true ? styles.disableInput:  null,

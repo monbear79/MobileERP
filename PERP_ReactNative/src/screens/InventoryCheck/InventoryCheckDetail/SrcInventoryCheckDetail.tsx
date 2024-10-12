@@ -19,40 +19,42 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const handleBack = () => {
         navigation.goBack()
     }
-   
-    return(
-        <View style={styles.container}>
-            <View >
-                <TouchableOpacity onPress={() => handleNavigationToListChecked()} style={styles.head}>
-                    <FontAwesomeIcon size={15} color={palette.Light_Blue} icon={faList}/>
-                    <Text style={styles.textHead}>Danh sách sản phẩm đã quét</Text>
-                </TouchableOpacity>
-            </View>
 
-            <View style={ styles.body}>
-                <View style={styles.area}>
-                    <CCustomInput height={40} label="Vị trí quầy kệ (F2)" showScanButton={true}/>
+    return (
+        <ScrollView>
+            <View style={styles.container}>
+                <View >
+                    <TouchableOpacity onPress={() => handleNavigationToListChecked()} style={styles.head}>
+                        <FontAwesomeIcon size={15} color={palette.Light_Blue} icon={faList} />
+                        <Text style={styles.textHead}>Danh sách sản phẩm đã quét</Text>
+                    </TouchableOpacity>
                 </View>
 
-                <View style={styles.area}>
-                    <CCustomInput height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true}/>
+                <View style={styles.body}>
+                    <View style={styles.area}>
+                        <CCustomInput height={40} label="Vị trí quầy kệ (F2)" showScanButton={true} />
+                    </View>
+
+                    <View style={styles.area}>
+                        <CCustomInput height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true} />
+                    </View>
+
+                    <View style={styles.area}>
+                        <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={true} />
+                    </View>
                 </View>
 
-                <View style={styles.area}>
-                    <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={true}/>
+                {/* Các nút Action */}
+                <View style={styles.btnArea}>
+                    <TouchableOpacity style={[styles.btnAction, styles.btnUpdate]}>
+                        <Text style={styles.textBtn}>CẬP NHẬT</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
+                        <Text style={styles.textBtn}>ĐÓNG</Text>
+                    </TouchableOpacity>
                 </View>
             </View>
-
-            {/* Các nút Action */}
-            <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnUpdate]}>
-                    <Text style={styles.textBtn}>CẬP NHẬT</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
-                    <Text style={styles.textBtn}>ĐÓNG</Text>
-                </TouchableOpacity>
-            </View>
-        </View>
+        </ScrollView>
     )
 }
 
