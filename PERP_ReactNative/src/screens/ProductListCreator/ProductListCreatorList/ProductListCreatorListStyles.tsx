@@ -25,7 +25,7 @@ const styles = StyleSheet.create({
     textHeadList:{
         color:  palette.Gray_700,
         fontWeight: 'bold',
-        fontSize: 15
+        fontSize: 14
     },
 
     listArea:{
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     textBtn:{
         color: 'white',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 14,
         
     },
 

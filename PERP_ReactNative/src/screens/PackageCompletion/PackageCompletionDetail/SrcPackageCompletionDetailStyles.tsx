@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
 
     primaryText:{
         color: palette.DarkGreen,
-        fontSize: 15
+        fontSize: 14
     },
 
     btnArea:{
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     textBtn:{
         color: 'white',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 14,
         
     },
 

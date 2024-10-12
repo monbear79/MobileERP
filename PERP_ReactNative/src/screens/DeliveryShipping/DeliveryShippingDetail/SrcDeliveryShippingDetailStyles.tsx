@@ -18,14 +18,14 @@ const styles = StyleSheet.create({
     
     title:{
         color: palette.DarkGreen,
-        fontSize: 15,
+        fontSize: 14,
         marginBottom: 5,
         fontWeight: '600'
     },
 
     textShipping:{
         color: palette.Gray_600,
-        fontSize: 15
+        fontSize: 14
     },
 
     orderArea:{
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
         borderRadius: 5,
         borderColor: palette.DarkGreen,
         padding: 10,
-        fontSize: 16
+        fontSize: 14
     },
 
     orderListArea:{

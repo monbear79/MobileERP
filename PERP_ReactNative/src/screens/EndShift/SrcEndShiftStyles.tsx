@@ -14,9 +14,9 @@ const styles = StyleSheet.create({
     },
 
     title:{
-        color: palette.Black,
+        color: palette.DarkGreen,
         fontWeight: 'bold',
-        fontSize: 16,
+        fontSize: 14,
         marginBottom: 5
     },
 
@@ -42,14 +42,14 @@ const styles = StyleSheet.create({
     titleInfo:{
         width: '49%',
         gap: 10,
-        color: palette.Black,
-        fontSize: 15
+        color: palette.DarkGreen,
+        fontSize: 14
     },
 
     nameInfo: {
         width: '49%',
         color: palette.Black,
-        fontSize: 15
+        fontSize: 14
     },
 
     inputPassword:{
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     textBtn:{
         color: 'white',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 14,
         
     },
 

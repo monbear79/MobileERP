@@ -63,14 +63,14 @@ const styles = StyleSheet.create({
     
     title:{
         color: palette.DarkGreen,
-        fontSize: 15,
-        marginBottom: 5,
-        fontWeight: '600'
+        fontSize: 14,
+        fontWeight: 'bold',
+        marginBottom: 2
     },
 
     textShipping:{
         color: palette.Gray_600,
-        fontSize: 18
+        fontSize: 14
     },
 
     orderArea:{
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
         borderRadius: 5,
         borderColor: palette.DarkGreen,
         padding: 10,
-        fontSize: 15
+        fontSize: 14
     },
 
     orderListArea:{
@@ -146,34 +146,34 @@ const styles = StyleSheet.create({
     },
 
     noName:{
-        color: '#95A1AB',
-        fontSize: 15
+        color: palette.DarkGreen,
+        fontSize: 14
     },
 
     countArea:{
-        marginBottom: 30,
+        marginBottom: 20,
         flexDirection: 'row',
         justifyContent:'space-between'
     },
 
     textRed:{
         color: palette.Red_500,
-        fontSize: 15
+        fontSize: 14
     },
 
     numRed: {
         color: palette.Red_500,
-        fontSize: 15
+        fontSize: 14
     },
 
     textGreen:{
         color:palette.DarkGreen,
-        fontSize: 15
+        fontSize: 14
     },
 
     numGreen:{
         color: palette.DarkGreen,
-        fontSize: 15
+        fontSize: 14
     },
 
     orderProgress:{
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     },
 
     textItemOrder:{
-        fontSize: 16,
+        fontSize: 14,
         color: 'black'
     },
 
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     textBtn:{
         color: 'white',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 14,
         
     },
 

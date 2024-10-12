@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faIcons, faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CheckBox from "@react-native-community/checkbox";
 
-class CCustomInputProps{
+class CCustomInputProps {
     label: string;
     // typeInput: number; //1: input barcode,2 input type
     showScanButton?: boolean;
@@ -15,42 +15,53 @@ class CCustomInputProps{
     titleLockChecked?: string;
 }
 
-const CCustomInput: React.FC<CCustomInputProps> = ({titleLockChecked = '',label, showScanButton = false, height = 35, editable = true, showLockChecked = false}) => {
+const CCustomInput: React.FC<CCustomInputProps> = (
+    {   titleLockChecked = '', 
+        label, 
+        showScanButton = false, 
+        height = 35, 
+        editable = true, 
+        showLockChecked = false,
+         
+    }) => {
     const [isFocusInput, setIsFocusInput] = useState(false)
     const [lockChecked, setLockChecked] = useState(true)
 
     useEffect(() => {
-        if(showLockChecked){
+        if (showLockChecked) {
             setLockChecked(true)
-        }else{
+        } else {
             setLockChecked(false)
         }
     }, [showLockChecked])
 
-    return(
+    return (
         <View style={styles.container}>
             <View style={styles.area} >
                 <View style={styles.titleArea}>
                     <Text style={styles.title}>{label}</Text>
-                    {showLockChecked && 
-                        <View style={styles.checkboxArea}>
-                        <CheckBox
-                            tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
-                            disabled={false}
-                            value={lockChecked}
-                            onValueChange={(newValue) => setLockChecked(newValue)}
-                        />
-                        <Text style={styles.textCheckbox}>{titleLockChecked}</Text>
-                    </View>
+                    {showLockChecked &&
+                        <TouchableOpacity onPress={() => setLockChecked(!lockChecked)}>
+                            <View style={styles.checkboxArea}>
+                                <CheckBox
+                                    tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
+                                    disabled={false}
+                                    value={lockChecked}
+                                    onValueChange={(newValue) => setLockChecked(newValue)}
+                                />
+                                <Text style={styles.textCheckbox}>{titleLockChecked}</Text>
+                            </View>
+                        </TouchableOpacity>
+
                     }
                 </View>
-                
+
                 <View style={[styles.orderArea, { height: height }]}>
                     <TextInput
                         editable={editable && !lockChecked}
                         style={[
                             showScanButton == true ? styles.inputBarcode : styles.inputOrder,
-                            editable == false || lockChecked == true ? styles.disableInput:  null,
+                            editable == false || lockChecked == true ? styles.disableInput : null,
                             isFocusInput && styles.focusedInput
                         ]}
 
@@ -74,46 +85,46 @@ const CCustomInput: React.FC<CCustomInputProps> = ({titleLockChecked = '',label,
 }
 
 const styles = StyleSheet.create({
-    container:{
-        
+    container: {
+
     },
-    area:{
+    area: {
         // marginBottom: 15
     },
-    
-    title:{
+
+    title: {
         color: palette.DarkGreen,
         fontSize: 14,
         marginBottom: 2,
-        fontWeight: '600'
+        fontWeight: 'bold'
     },
 
-    textShipping:{
+    textShipping: {
         color: palette.Gray_600,
         // fontSize: 18
     },
 
-    orderArea:{
+    orderArea: {
         // width: '100%',
-        flexDirection:"row",
+        flexDirection: "row",
         // height: 45,
         // gap: 10,
-        justifyContent:'space-between',
+        justifyContent: 'space-between',
         gap: 5
- 
+
     },
 
-    iconOrderArea:{
+    iconOrderArea: {
         height: 35,
-        width:35,
-        backgroundColor: palette.DarkGreen, 
+        width: 35,
+        backgroundColor: palette.DarkGreen,
         borderRadius: 3,
-        flexDirection:'row',
-        alignItems:'center',
-        justifyContent:'center'
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center'
     },
 
-    inputOrder:{
+    inputOrder: {
         width: '100%',
         borderWidth: 0.5,
         borderRadius: 3,
@@ -125,7 +136,7 @@ const styles = StyleSheet.create({
         // fontSize: 16
     },
 
-    inputBarcode:{
+    inputBarcode: {
         width: '87%',
         borderWidth: 0.5,
         borderRadius: 3,
@@ -142,25 +153,25 @@ const styles = StyleSheet.create({
     },
 
 
-    disableInput:{
+    disableInput: {
         borderColor: palette.Gray_500,
-        backgroundColor:  palette.Gray_300,
+        backgroundColor: palette.Gray_300,
         borderWidth: 1
     },
 
-    checkboxArea:{
-        flexDirection:'row',
-        alignItems:'center'
+    checkboxArea: {
+        flexDirection: 'row',
+        alignItems: 'center'
     },
 
-    textCheckbox:{
+    textCheckbox: {
         fontSize: 14
     },
 
-    titleArea:{
+    titleArea: {
         flexDirection: 'row',
-        justifyContent:'space-between',
-        alignItems:'center'
+        justifyContent: 'space-between',
+        alignItems: 'center'
     }
 })
 

@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
 
     textShipping:{
         color: palette.Gray_600,
-        fontSize: 18
+        fontSize: 14
     },
 
     orderArea:{
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
         // fontSize: 16
     },
     nameProduct:{
-        fontSize: 16,
+        fontSize: 14,
         color: 'black'
     },
 
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     },
 
     textQuantity:{
-        fontSize: 16
+        fontSize: 14
     },
     btnArea:{
         width: '100%',
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     textBtn:{
         color: 'white',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 14,
         
     },
 

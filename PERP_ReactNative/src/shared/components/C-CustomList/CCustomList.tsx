@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
         marginBottom: 20
     },
     textItem:{
-        fontSize: 18,
+        fontSize: 14,
         color:'black'
     }
 })

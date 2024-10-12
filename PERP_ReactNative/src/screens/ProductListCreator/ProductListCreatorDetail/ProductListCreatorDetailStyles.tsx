@@ -16,11 +16,11 @@ const styles = StyleSheet.create({
     },
 
     iconHead:{
-        fontSize: 15
+        fontSize: 14
     },
 
     textHead:{
-        fontSize: 15,
+        fontSize: 14,
         color: palette.Light_Blue
     },
 
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     },
 
     textProduct:{
-        fontSize: 15,
+        fontSize: 14,
         fontWeight: 'bold'
     },
 
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     textBtn:{
         color: 'white',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 14,
         
     },
 
