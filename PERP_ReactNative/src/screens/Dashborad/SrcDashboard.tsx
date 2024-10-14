@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
-import PFunctionDashboardList from './shared/components/C-FunctionDashboardList';
+import CFunctionDashboardList from './shared/components/C-FunctionDashboardList';
 const ScrDashboard: React.FC = (() => {
     return(
          <SafeAreaView>
-            <PFunctionDashboardList/>
+            <CFunctionDashboardList isDrawer={false}/>
         </SafeAreaView>
     )
 })

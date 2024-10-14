@@ -3,10 +3,11 @@ import { ScreenList } from '@/shared/constant/screen-navigators.const';
 import { palette } from '@/theme/themes';
 import type { ApplicationStackParamList } from '@/types/navigation';
 import React, { useState } from 'react'
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, SafeAreaView, ScrollView } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { Dropdown } from 'react-native-element-dropdown';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
+import CFunctionDashboardList from '@/screens/Dashborad/shared/components/C-FunctionDashboardList';
 
 
 function CCustomDrawerContent(props) {
@@ -17,6 +18,7 @@ function CCustomDrawerContent(props) {
 	  ];
 
 	const [selectedDropdownValue, setSelectedDropdownValue] = useState(data[0].value);
+
 	return (
 	  <View style={styles.container}>
 		<View style={styles.headDrawer}>
@@ -28,6 +30,14 @@ function CCustomDrawerContent(props) {
 				valueField="value"
 				value={selectedDropdownValue}
 				activeColor="green"
+				itemContainerStyle ={{height:40}}
+				renderItem={({ label, value }) => (
+					<Text style={{ padding:10,
+						color: value === selectedDropdownValue ? 'white' : 'black'
+					  }}>
+						{label}
+					</Text>
+				)}
 				onChange={item => {
 					setSelectedDropdownValue(item.value);
 					props.setSelectedDropdownValue(item.label);
@@ -36,17 +46,7 @@ function CCustomDrawerContent(props) {
 				  
 			/>
 		</View>
-		{/* {ScreenList.map((screen, index) => (
-			screen.isDrawerShow && ( // Kiểm tra điều kiện để quyết định xem có render item không
-			<Text 
-				key={index} 
-				onPress={() => props.navigation.navigate(screen.name as keyof ApplicationStackParamList)}
-			>
-				{screen.name}
-			</Text>
-			)
-			))} */}
-			<View style={styles.bodyDrawer}>
+	<View style={styles.bodyDrawer}>
       <View>
         <TouchableOpacity 
           style={styles.btnNavigate}
@@ -57,7 +57,12 @@ function CCustomDrawerContent(props) {
         </TouchableOpacity>
       </View>
 
+		{/* line */}
       <View style={styles.line} />
+	  <ScrollView style={styles.scrollView} >
+		<View>
+				<CFunctionDashboardList isDrawer={true}/>
+		</View>
 
       <View>
         <View style={styles.headline}>
@@ -69,7 +74,7 @@ function CCustomDrawerContent(props) {
             style={styles.btnNavigate}
             onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.END_SHIFT_SCREEN)}
           >
-            <Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
+            <Image style={styles.icon} source={require('../../../assets/images/icon-clock-cancel.png')}/>
             <Text style={styles.textBtnNavigate}>Đóng ca làm việc</Text>
           </TouchableOpacity>
           
@@ -80,16 +85,22 @@ function CCustomDrawerContent(props) {
             <Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
             <Text style={styles.textBtnNavigate}>Đăng xuất</Text>
           </TouchableOpacity>
+
         </View>
       </View>
-    </View>
+	</ScrollView>
+</View>
 		
-	  </View>
+</View>
 	);
 }
 
 const styles = StyleSheet.create({
+	scrollView:{
+		flex: 1,
+	},
 	container:{
+		paddingBottom:40
 	},
 	headDrawer:{
 		padding: 8,
@@ -114,6 +125,7 @@ const styles = StyleSheet.create({
 		color: 'black'
 	},
 
+	//body
 	bodyDrawer:{
 		backgroundColor: '#73818f',
 		height: '100%',
@@ -129,7 +141,8 @@ const styles = StyleSheet.create({
 	icon:{
 		height: 20,
 		width: 20,
-		marginRight: 10
+		marginRight: 10,
+		
 	},
 
 	btnNavigate:{
