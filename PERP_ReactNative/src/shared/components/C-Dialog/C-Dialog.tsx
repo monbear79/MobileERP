@@ -1,0 +1,79 @@
+import React, { useState } from 'react';
+import { View, Text, Modal, Button, StyleSheet, TouchableOpacity } from 'react-native';
+import { palette } from '@/theme/themes';
+
+const CDialog = ({ visible, onClose, title, message }) => {
+  return (
+    <Modal
+      animationType="fade"
+      transparent={true}
+      visible={visible}
+      onRequestClose={onClose}
+    >
+      <View style={styles.centeredView}>
+        <View style={styles.modalView}>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <Text style={styles.modalText}>{message}</Text>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={onClose}
+          >
+            <Text style={styles.buttonText}>OK</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+
+const styles = StyleSheet.create({
+    // container: {
+    //   flex: 1,
+    //   justifyContent: 'center',
+    //   alignItems: 'center',
+    // },
+    centeredView: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    },
+    modalView: {
+      width: 300,
+      backgroundColor: 'white',
+      borderRadius: 20,
+      padding: 35,
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.25,
+      shadowRadius: 4,
+      elevation: 5,
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      marginBottom: 15,
+    },
+    modalText: {
+      marginBottom: 15,
+      textAlign: 'center',
+    },
+    button: {
+      backgroundColor: palette.DarkGreen,
+      borderRadius: 10,
+      padding: 10,
+      elevation: 2,
+    },
+    buttonText: {
+      color: 'white',
+      fontWeight: 'bold',
+      textAlign: 'center',
+    },
+  });
+
+export default CDialog;
