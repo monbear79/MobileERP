@@ -1,10 +1,15 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
-import { SafeAreaView, ScrollView, Text, View } from "react-native";
+import { SafeAreaView, } from "react-native";
 import CFunctionDashboardList from './shared/components/C-FunctionDashboardList';
+import CLoading from '@/shared/components/C-Loading/C-Loading';
+
 const ScrDashboard: React.FC = (() => {
+    const [loading, setLoading] = React.useState(true);
+    setTimeout(() => setLoading(false), 2000);
+    
     return(
-         <SafeAreaView>
+         <SafeAreaView style={{height:'100%'}}>
+            <CLoading loading={loading}/>
             <CFunctionDashboardList isDrawer={false}/>
         </SafeAreaView>
     )

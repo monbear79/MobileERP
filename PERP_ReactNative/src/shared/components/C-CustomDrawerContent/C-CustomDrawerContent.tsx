@@ -59,7 +59,8 @@ function CCustomDrawerContent(props) {
 
 		{/* line */}
       <View style={styles.line} />
-	  <ScrollView style={styles.scrollView} >
+
+	  <ScrollView style={styles.scrollView} indicatorStyle='white'>
 		<View>
 				<CFunctionDashboardList isDrawer={true}/>
 		</View>
@@ -77,8 +78,17 @@ function CCustomDrawerContent(props) {
             <Image style={styles.icon} source={require('../../../assets/images/icon-clock-cancel.png')}/>
             <Text style={styles.textBtnNavigate}>Đóng ca làm việc</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+		  <TouchableOpacity 
+            style={styles.btnNavigate}
+            // onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.END_SHIFT_SCREEN)}
+          >
+            <Image style={styles.icon} source={require('../../../assets/images/icon-clock-approve.png')}/>
+            <Text style={styles.textBtnNavigate}>Mở ca làm việc</Text>
+          </TouchableOpacity>
+        </View>
+
+		<TouchableOpacity 
             style={styles.btnNavigate}
             onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)}
           >
@@ -86,7 +96,6 @@ function CCustomDrawerContent(props) {
             <Text style={styles.textBtnNavigate}>Đăng xuất</Text>
           </TouchableOpacity>
 
-        </View>
       </View>
 	</ScrollView>
 </View>
@@ -98,9 +107,11 @@ function CCustomDrawerContent(props) {
 const styles = StyleSheet.create({
 	scrollView:{
 		flex: 1,
+		height:'100%'
 	},
 	container:{
-		paddingBottom:40
+		// paddingBottom:120,
+		// height:'100%'
 	},
 	headDrawer:{
 		padding: 8,
@@ -130,6 +141,7 @@ const styles = StyleSheet.create({
 		backgroundColor: '#73818f',
 		height: '100%',
 		color:'white',
+		paddingBottom:125
 	},
 	line:{
 		height: 1, 
