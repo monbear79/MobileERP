@@ -90,7 +90,17 @@ const styles = StyleSheet.create({
 
     itemRow2:{
         marginTop: 2
-    }
+    },
+
+    dropdown:{
+        height: 40,
+        borderWidth: 1.5,
+        padding: 5,
+        borderRadius: 5,
+        borderColor: palette.DarkGreen,
+        width: '49%',
+        backgroundColor: palette.DarkGreen
+    },
     
     // btnBack:{
     //     width: '49%',
