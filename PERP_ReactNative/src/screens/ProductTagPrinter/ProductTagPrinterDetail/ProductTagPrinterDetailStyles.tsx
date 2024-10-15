@@ -37,9 +37,13 @@ const styles = StyleSheet.create({
     },
 
     imageProduct:{
-        height: 70, 
-        width: 70,
+        flex: 1,
+        height: '100%', 
+        width: 100,
         objectFit: 'contain'
+    },
+    nameProductArea:{
+        marginTop: 10
     },
 
     productIDArea:{
