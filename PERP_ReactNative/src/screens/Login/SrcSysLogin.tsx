@@ -15,6 +15,7 @@ import Validator from '@/shared/utils/dataValidate';
 import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
 import { NavigationProp, ParamListBase, useNavigation } from '@react-navigation/native';
+import CLoading from '@/shared/components/C-Loading/C-Loading';
 
 const SrcSysLogin: React.FC = (props: any) => {
     const [email, setEmail] = useState('');
@@ -39,11 +40,16 @@ const SrcSysLogin: React.FC = (props: any) => {
         setPassword('')
       }
     };
+
+    
+    const [loading, setLoading] = useState(true);
+    setTimeout(() => setLoading(false), 5000);
     
     
     return (
+      
         <View style={styles.container}>
-        
+          <CLoading loading={loading} />
 
          <Image source={require('@/assets/images/bps_logo.jpg')} style={styles.logo}/>
       

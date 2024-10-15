@@ -1,5 +1,5 @@
 //type
-type ValidatableInput = string | object;
+type ValidatableInput = string | number | object;
 
 //Export một đối tượng chứa tất cả các hàm kiểm tra
 const Validator = {
@@ -29,6 +29,7 @@ const Validator = {
           value !== null && value !== undefined && value !== ''
         );
       }
+
       return false;
   },
   hasListValue: (arr: any[], options?: {

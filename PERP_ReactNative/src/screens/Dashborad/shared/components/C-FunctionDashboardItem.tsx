@@ -6,9 +6,6 @@ import { Dimensions, Image, StyleSheet, Text, TouchableWithoutFeedback, View } f
 const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
    
     const onPress = () => {
-        // const isScreenRegistered = navigation.getState().routeNames.includes(dataFunction.screenName);
-        // console.log("Is screen registered:", isScreenRegistered);
-        // console.log(navigation.getState().routeNames)
         if (dataFunction) {
             navigation.navigate(dataFunction.screenName);
         }

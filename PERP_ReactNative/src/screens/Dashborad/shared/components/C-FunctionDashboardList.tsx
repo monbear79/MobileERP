@@ -1,15 +1,11 @@
 import * as React from "react";
-import { useState } from "react";
 import { Dimensions, FlatList, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import PFunctionDashboardItem from "./C-FunctionDashboardItem";
+import CFunctionDashboardItem from "./C-FunctionDashboardItem";
+import CFunctionDrawerItem from "./C-FunctionDrawerItem";
 import {ScreenList} from "@/shared/constant/screen-navigators.const.ts";
-import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import { MScreenModel } from "@/shared/models/M-Screen.model";
 import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
 
-interface FunctionDashboardList {
-    dataFunction: any[]
-}
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -41,13 +37,14 @@ const transformScreenList = (screenList) => {
     return [];
 }
 
-const PFunctionDashboardList = () => {
+const CFunctionDashboardList = ({isDrawer}) => {
     const windowWidth = Dimensions.get('window').width - 42;
     const transformedData = React.useMemo(() => transformScreenList(ScreenList), []);
     const navigation: NavigationProp<ParamListBase> = useNavigation();
     return (
-        <SafeAreaView style={styles.safeContainer}>
-            <FlatList
+        <SafeAreaView>
+            { !isDrawer ?
+             <FlatList
                 style={styles.rowContainer}
                 data={transformedData}
                 numColumns={3}
@@ -56,19 +53,19 @@ const PFunctionDashboardList = () => {
                 keyExtractor={(item, index) => index.toString()}
                 renderItem={({ item }) => (
                     <View style={[styles.item, { width: (windowWidth / 3) }]}>
-                        <PFunctionDashboardItem dataFunction={item} navigation={navigation}/>
+                        <CFunctionDashboardItem dataFunction={item} navigation={navigation}/>
                     </View>
                 )}
-            />
+            /> : 
+            transformedData.map((item, index) => (
+                <CFunctionDrawerItem key={index} dataFunction={item} navigation={navigation}/>
+            ))
+            }
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
-    safeContainer: {
-        backgroundColor: 'white',   
-        height: '100%',
-    },
     container: {
         width: '100%',
         alignItems: 'center',
@@ -90,4 +87,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default PFunctionDashboardList;
+export default CFunctionDashboardList;
