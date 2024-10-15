@@ -1,10 +1,6 @@
-import { IconHome } from '@/assets/icons/IconHome';
-import { ScreenList } from '@/shared/constant/screen-navigators.const';
 import { palette } from '@/theme/themes';
-import type { ApplicationStackParamList } from '@/types/navigation';
-import React, { useState } from 'react'
-import { View, Text, StyleSheet, Image, TouchableOpacity, SafeAreaView, ScrollView } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import React,{ useState } from 'react'
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 import CFunctionDashboardList from '@/screens/Dashborad/shared/components/C-FunctionDashboardList';
@@ -88,16 +84,16 @@ function CCustomDrawerContent(props) {
           </TouchableOpacity>
         </View>
 
-		<TouchableOpacity 
+      </View>
+	</ScrollView>
+	<View style={styles.line} />
+	<TouchableOpacity 
             style={styles.btnNavigate}
             onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)}
           >
             <Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
             <Text style={styles.textBtnNavigate}>Đăng xuất</Text>
           </TouchableOpacity>
-
-      </View>
-	</ScrollView>
 </View>
 		
 </View>
@@ -141,7 +137,7 @@ const styles = StyleSheet.create({
 		backgroundColor: '#73818f',
 		height: '100%',
 		color:'white',
-		paddingBottom:125
+		paddingBottom:115
 	},
 	line:{
 		height: 1, 

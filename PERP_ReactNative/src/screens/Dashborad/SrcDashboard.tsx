@@ -7,23 +7,24 @@ import CDialog from '@/shared/components/C-Dialog/C-Dialog';
 const ScrDashboard: React.FC = (() => {
 
     const [loading, setLoading] = React.useState(true);
-    setTimeout(() => setLoading(false), 2000);
+    setTimeout(() => setLoading(false), 5000);
 
-    const [dialogVisible, setDialogVisible] = React.useState(false);
-    const showDialog = () => {
-        setDialogVisible(true);
-    };
+    // const [dialogVisible, setDialogVisible] = React.useState(false);
+    // const showDialog = () => {
+    //     setDialogVisible(true);
+    // };
 
-    const closeDialog = () => {
-        setDialogVisible(false);
-    };
+    // const closeDialog = () => {
+    //     setDialogVisible(false);
+    // };
+
     
     return(
          <SafeAreaView style={{height:'100%'}}>
             <CLoading loading={loading}/>
             <CFunctionDashboardList isDrawer={false}/>
 
-            <View style={{width:200,marginTop:50}}>
+            {/* <View style={{width:200,marginTop:50}}>
             <Button title="Show Dialog" color="green" onPress={showDialog} />
             </View>
       <CDialog
@@ -31,7 +32,7 @@ const ScrDashboard: React.FC = (() => {
         onClose={closeDialog}
         title="Thông Báo"
         message="Đây là một thông báo cảnh báo!"
-      />
+      /> */}
         </SafeAreaView>
     )
 })
