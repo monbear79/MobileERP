@@ -85,6 +85,10 @@ const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({ label = '', showL
                 onCancel={() => {
                     setOpen(false);
                 }}
+                locale="vi"
+                title="Chọn ngày"
+                confirmText="Xác nhận"
+                cancelText="Hủy"
             />
         </View>
     );
