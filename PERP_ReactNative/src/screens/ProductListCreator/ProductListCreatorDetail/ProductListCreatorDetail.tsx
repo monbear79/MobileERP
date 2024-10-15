@@ -39,18 +39,19 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                     <View style={[styles.area, styles.productIDArea]}>
                         <View style={styles.inputIdProduct}>
                             <CCustomInput height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
+                            <View style={[styles.area, styles.nameProductArea]}>
+                            <Text style={styles.textProduct}>Tên sản phẩm</Text>
+                            <Text numberOfLines={2} style={styles.textProduct}>
+                                Kẹo nổ Meisan vị nho 5g
+                            </Text>
+                    </View>
                         </View>
                         <View>
                             <Image source={{ uri: 'https://cellphones.com.vn/sforum/wp-content/uploads/2024/02/avatar-anh-meo-cute-3.jpg' }} style={styles.imageProduct} />
                         </View>
                     </View>
 
-                    <View style={styles.area}>
-                        <Text style={styles.textProduct}>Tên sản phẩm</Text>
-                        <Text numberOfLines={2} style={styles.textProduct}>
-                            Kẹo nổ Meisan vị nho 5g
-                        </Text>
-                    </View>
+
 
                     <View style={styles.area}>
                         <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={true} />
@@ -58,6 +59,10 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                     <View style={styles.area}>
                         <CCustomDatePicker label="Date sản phẩm" titleLockChecked="Khóa nhập date" showLockChecked={true} />
+                    </View>
+
+                    <View style={styles.area}>
+                        <CCustomInput titleLockChecked='Khóa nhập ghi chú' showLockChecked={true} height={40} label="Ghi chú" />
                     </View>
                 </View>
 

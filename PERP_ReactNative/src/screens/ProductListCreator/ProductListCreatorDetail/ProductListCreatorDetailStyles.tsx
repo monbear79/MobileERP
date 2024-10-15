@@ -37,8 +37,9 @@ const styles = StyleSheet.create({
     },
 
     imageProduct:{
-        height: 70, 
-        width: 70,
+        flex: 1,
+        height: '100%', 
+        width: 100,
         objectFit: 'contain'
     },
 
@@ -50,7 +51,11 @@ const styles = StyleSheet.create({
 
     textProduct:{
         fontSize: 14,
-        fontWeight: 'bold'
+        fontWeight: 'bold',
+    },
+
+    nameProductArea:{
+        marginTop: 10
     },
 
     btnArea:{
