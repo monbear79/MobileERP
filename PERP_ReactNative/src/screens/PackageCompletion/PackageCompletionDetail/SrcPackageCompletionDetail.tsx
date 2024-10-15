@@ -3,14 +3,31 @@ import * as React from 'react';
 import styles from "./SrcPackageCompletionDetailStyles";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { useNavigation } from "@react-navigation/native";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { faLockOpen } from "@fortawesome/free-solid-svg-icons";
 
 const SrcPackageCompletion: React.FC = (props: any) => {
-
+    const [codePrinter, setCodePrinter] = React.useState()
     const navigation = useNavigation()
+    const [editablePrinterInput, setEditablePrinterInput] = React.useState(true)
 
     const handleBack = () =>{
         navigation.goBack()
     }
+
+    const handleGetCodePrinter = (data) => {
+        if(data){
+            setEditablePrinterInput(false)
+        }else{
+            setEditablePrinterInput(true)
+        }
+        setCodePrinter(data)
+    }
+
+    const handleUnlockPrinter = () =>{
+        setEditablePrinterInput(true)
+    }
+    
 
     return(
         <ScrollView style={styles.container}>
@@ -61,22 +78,28 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                         </View>
                     </View>
 
-                    <View style={styles.area}>
-                        <CCustomInput label="Mã máy in" showScanButton={true} editable={false} />
+                    <View style={styles.printerArea}>
+                        <View style={styles.inputPrintArea}>
+                            <CCustomInput onBlurValue={handleGetCodePrinter} editable={editablePrinterInput} label="Mã máy in"/>
+                        </View>
+                        <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
+                            <FontAwesomeIcon style={styles.iconPrinter} icon={faLockOpen}/>
+                        </TouchableOpacity>
                     </View>
+                    
                 </View>
 
-                <View style={styles.btnArea}>
-                        <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
-                            <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>
-                            <Text style={styles.textBtn}>HỦY</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={[styles.btnAction, styles.btnNext]}>
-                            <Text style={styles.textBtn}>HOÀN TẤT</Text>
-                        </TouchableOpacity>
-                    </View>
+            <View style={styles.btnArea}>
+                <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
+                    <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>
+                    <Text style={styles.textBtn}>IN VẬN ĐƠN</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnNext]}>
+                    <Text style={styles.textBtn}>HOÀN TẤT</Text>
+                </TouchableOpacity>
+            </View>
         </ScrollView>
    
     )

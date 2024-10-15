@@ -28,8 +28,9 @@ const styles = StyleSheet.create({
     },
 
     imageProduct:{
-        height: 70, 
-        width: 70,
+        flex: 1,
+        height: '100%', 
+        width: 100,
         objectFit: 'contain'
     },
     
@@ -74,12 +75,14 @@ const styles = StyleSheet.create({
     },
     nameProduct:{
         fontSize: 14,
-        color: 'black'
+        color: 'black',
+        marginTop: 10
     },
 
     noName:{
         color: '#95A1AB',
         // fontSize: 16,
+        marginTop: 10
     },
 
     textInfo:{

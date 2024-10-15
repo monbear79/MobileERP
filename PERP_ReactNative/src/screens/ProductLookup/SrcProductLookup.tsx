@@ -56,7 +56,10 @@ const SrcProductLookup: React.FC = (props: any) => {
         {/* Barcode */}
         <View style={[styles.area, styles.area1]} >
             <View style={styles.barcodeArea}>
-            <CCustomInput label="Barcode" showScanButton={true} />
+              <CCustomInput label="Barcode" showScanButton={true} />
+              <View style={styles.area}>
+          <Text style={checkNameProduct('').haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct('').name}</Text>
+        </View>
             </View>
           
             <View>
@@ -64,9 +67,7 @@ const SrcProductLookup: React.FC = (props: any) => {
             </View>
         </View >
 
-        <View style={styles.area}>
-          <Text style={checkNameProduct('dsf').haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct('kahskdjfhahldfshahdslhfasdhlkfhlahdjfhajkdshflahskdlfhaslkhflk').name}</Text>
-        </View>
+       
 
         <View style={styles.area}>
           <Text style={styles.title}>Xuất xứ</Text>

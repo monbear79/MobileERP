@@ -12,8 +12,7 @@ import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 const SrcRecieveTranferDetail: React.FC = (props: any) => {
   //Biến hiển thị màn hình trong nhận hàng điều chuyển 0 Quét nhận hàng , 1 SP đã nhận
   const [statusActive, setStatusActive] = React.useState(0)
-
-
+ 
   const changeTab = (status: number) => {
     setStatusActive(status)
   }
@@ -79,6 +78,7 @@ const SrcRecieveTranferDetail: React.FC = (props: any) => {
 
 const ScanToRecive = () => {
   const [editableQuantity, setEditableQuantity] = React.useState(false)
+  const [barcodeValue, setBarcodeValue] = React.useState()
   const data = [
     { label: 'Việt Hạ Chí', value: '1' },
     { label: 'Nông Lâm', value: '2' },
@@ -94,11 +94,15 @@ const ScanToRecive = () => {
     }
   }
 
+  const handleGetBarcode = (data) => {
+    setBarcodeValue(data)
+  }
+
   return (
     <View>
       {/* Barcode */}
       <View style={styles.area} >
-        <CCustomInput showScanButton={true} label="Barcode"/>
+        <CCustomInput value={handleGetBarcode} showScanButton={true} label="Barcode"/>
       </View >
 
       {/* Đơn hàng và số lượng hàng */}

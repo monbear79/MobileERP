@@ -13,19 +13,25 @@ class CCustomInputProps {
     editable?: boolean;
     showLockChecked?: boolean;
     titleLockChecked?: string;
+    value?: (text: string) => void;
+    onBlurValue?: (Text: string) => void
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = (
-    {   titleLockChecked = '', 
-        label, 
-        showScanButton = false, 
-        height = 35, 
-        editable = true, 
+    { titleLockChecked = '',
+        label,
+        showScanButton = false,
+        height = 35,
+        editable = true,
         showLockChecked = false,
-         
+        value,
+        onBlurValue
+
     }) => {
     const [isFocusInput, setIsFocusInput] = useState(false)
     const [lockChecked, setLockChecked] = useState(true)
+    const [valueInput, setValueInput] = useState('')
+    const [openScan, setOpenScan] = useState(true)
 
     useEffect(() => {
         if (showLockChecked) {
@@ -34,6 +40,20 @@ const CCustomInput: React.FC<CCustomInputProps> = (
             setLockChecked(false)
         }
     }, [showLockChecked])
+
+    const handleSetValue = (data) => {
+        if (value) {
+            value(data);
+        }
+    };
+
+    const handleSetBlurValue = (data) => {
+        if (onBlurValue) {
+            onBlurValue(data);
+        }
+    };
+    
+    
 
     return (
         <View style={styles.container}>
@@ -66,8 +86,16 @@ const CCustomInput: React.FC<CCustomInputProps> = (
                         ]}
 
                         onFocus={() => setIsFocusInput(true)}
-                        onBlur={() => setIsFocusInput(false)}
-                    />
+                        onBlur={(data) => {
+                            setIsFocusInput(false);  // First action
+                            handleSetBlurValue(valueInput);  // Second action
+                        }}
+                        onChangeText={(data) => 
+                            {
+                                handleSetValue(data);
+                                setValueInput(data)
+                            }}
+                        />
                     {showScanButton &&
                         <TouchableOpacity style={[styles.iconOrderArea, { height: height }]}>
                             <FontAwesomeIcon
@@ -110,7 +138,7 @@ const styles = StyleSheet.create({
         // height: 45,
         // gap: 10,
         justifyContent: 'space-between',
-        gap: 5
+        gap: 3
 
     },
 
@@ -125,7 +153,7 @@ const styles = StyleSheet.create({
     },
 
     inputOrder: {
-        width: '100%',
+        flex: 1,
         borderWidth: 0.5,
         borderRadius: 3,
         borderColor: palette.Gray_500,
@@ -137,7 +165,7 @@ const styles = StyleSheet.create({
     },
 
     inputBarcode: {
-        width: '87%',
+        flex: 1,
         borderWidth: 0.5,
         borderRadius: 3,
         borderColor: palette.Gray_500,

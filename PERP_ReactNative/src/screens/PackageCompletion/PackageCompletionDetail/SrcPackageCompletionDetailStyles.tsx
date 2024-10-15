@@ -27,11 +27,12 @@ const styles = StyleSheet.create({
 
     areaFlex:{
         flexDirection: 'row',
-        justifyContent: 'space-between'
+        justifyContent: 'space-between',
+        gap: 4
     },
 
     inputFlexArea:{
-        width:'50%',
+        flex: 1,
     },
 
     blockInfo:{
@@ -61,6 +62,7 @@ const styles = StyleSheet.create({
         alignItems:'center',
         position: 'absolute',
         bottom: 0,
+        gap: 4
     },
     btnAction:{
         backgroundColor:palette.DarkGreen,
@@ -79,22 +81,49 @@ const styles = StyleSheet.create({
     },
 
     btnBack:{
-        width: '24%',
+        flex: 1,
+        // width: '24%',
         flexDirection:'row',
         justifyContent:'center'
     },
 
     btnDelete:{
-        width: '24%',
+        flex: 1,
+        // width: '24%',
         flexDirection:'row',
         justifyContent:'center'
     },
 
     btnNext:{
-        width: '50%',
+        flex: 1,
+        // width: '50%',
         flexDirection:'row',
         justifyContent:'center'
     },
+
+    printerArea:{
+        flexDirection: 'row',
+        gap: 4
+    },
+
+    inputPrintArea:{
+        flex: 1
+    },
+
+    btnPrinter:{
+        marginTop: 22,
+        height: 35,
+        width: 35,
+        backgroundColor: palette.DarkGreen,
+        flexDirection: 'row',
+        justifyContent:'center',
+        alignItems:'center',
+        borderRadius: 3
+    },
+
+    iconPrinter:{
+        color: palette.White
+    }
 
 })
 
