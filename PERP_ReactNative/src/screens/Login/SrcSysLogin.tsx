@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as React from 'react';
 import styles from "./SysLoginStyles";
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
@@ -16,6 +16,11 @@ import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
 import { NavigationProp, ParamListBase, useNavigation } from '@react-navigation/native';
 import CLoading from '@/shared/components/C-Loading/C-Loading';
+import useApiHook from '@/shared/services/axios-service';
+import { API_LIST } from '@/shared/constant/api-list.const';
+import { API_METHOD_ENUM } from '@/shared/enum/api-method.enum';
+import { zustandMMKVStorage } from '@/shared/utils/storage';
+import TokenModel from './shared/models/M-Token.model';
 
 const SrcSysLogin: React.FC = (props: any) => {
     const [email, setEmail] = useState('');
@@ -26,28 +31,55 @@ const SrcSysLogin: React.FC = (props: any) => {
 
     //toast
     const { showToast } = useToast();
-  
-    const handleLoginPress = () => {
-      if(!Validator.hasValue(email)){
-        showToast("Bạn chưa nhập vào email", ENumToastType.WARNING)
-      }else if(!Validator.hasValue(password)){
-        showToast("Bạn chưa nhập vào password", ENumToastType.WARNING)
-      }
-      else{
-        props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
-        showToast("Đăng nhập thành công", ENumToastType.SUCCESS)
-        setEmail('')
-        setPassword('')
-      }
-    };
 
-    
-    const [loading, setLoading] = useState(true);
-    setTimeout(() => setLoading(false), 5000);
-    
-    
+    const [loginParams, setLoginParams] = useState(null); // State for login parameters
+
+    // API call using your custom hook
+    const { data: loginData, loading, error } = useApiHook<TokenModel>({
+      url: API_LIST.GetToken,
+      method: API_METHOD_ENUM.POST,
+      params: loginParams,
+    });
+
+
+    useEffect(() => {
+      if (loginData) {
+          const token = loginData.access_token;
+          const refreshToken = loginData.refresh_token;
+          zustandMMKVStorage.setItem('token', token);
+          zustandMMKVStorage.setItem('refreshToken', refreshToken);
+          props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
+          showToast("Đăng nhập thành công", ENumToastType.SUCCESS);
+          setEmail(null);
+          setPassword(null);
+          setLoginParams(null);
+        }
+    }, [loginData]);
+
+
+    const handleLoginPress = useCallback(() => {
+      setLoginParams(null)
+      if (!Validator.hasValue(email)) {
+        showToast("Bạn chưa nhập vào Tài khoản", ENumToastType.WARNING);
+      } else if (!Validator.hasValue(password)) {
+        showToast("Bạn chưa nhập vào Mật khẩu", ENumToastType.WARNING);
+      } else {
+        setLoginParams({[email]: password}); 
+      }
+    }, [email, password]);
+
+    const handleEmailChange = useCallback((text) => {
+      setEmail(text);
+    }, []);
+
+    const handlePasswordChange = useCallback((text) => {
+      setPassword(text);
+    }, []);
+
+
+
+
     return (
-      
         <View style={styles.container}>
           <CLoading loading={loading} />
 
@@ -58,9 +90,9 @@ const SrcSysLogin: React.FC = (props: any) => {
           <FontAwesomeIcon icon={faEnvelope} size={20} color="gray" style={styles.icon} />
             <TextInput
               style={[styles.input]}
-              placeholder="Email"
+              placeholder="Tài khoản"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={handleEmailChange}
               keyboardType="email-address"
               onFocus={() => setEmailFocused(true)}
               onBlur={() => setEmailFocused(false)}
@@ -73,7 +105,7 @@ const SrcSysLogin: React.FC = (props: any) => {
               style={[styles.input]}
               placeholder="Mật khẩu"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={handlePasswordChange}
               secureTextEntry={!showPassword}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}

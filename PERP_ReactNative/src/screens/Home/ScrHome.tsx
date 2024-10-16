@@ -43,8 +43,8 @@ const ScrHome: React.FC = (() => {
         if (data) {
             const token = data?.access_token;
             // const refreshToken = data?.refresh_token;
-            zustandMMKVStorage.setItem('token', token);
-            zustandMMKVStorage.setItem('refreshToken', token);
+            // zustandMMKVStorage.setItem('token', token);
+            // zustandMMKVStorage.setItem('refreshToken', token);
             setLoginData(token);
             console.log('in ra token', token);
             console.log('in ra data login', loginData);

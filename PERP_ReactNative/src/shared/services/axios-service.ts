@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { zustandMMKVStorage } from "@/shared/utils/storage.ts";
 import { API_METHOD_ENUM } from '../enum/api-method.enum';
