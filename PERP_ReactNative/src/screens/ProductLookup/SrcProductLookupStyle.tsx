@@ -32,6 +32,8 @@ const styles = StyleSheet.create({
         height: '100%', 
         width: 100,
         objectFit: 'contain'
+        // height: 300,
+        // width: 300
     },
     
     title:{
