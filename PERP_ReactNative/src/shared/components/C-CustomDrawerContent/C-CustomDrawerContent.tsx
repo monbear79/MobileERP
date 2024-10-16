@@ -58,7 +58,7 @@ function CCustomDrawerContent(props) {
 
 	  <ScrollView style={styles.scrollView} indicatorStyle='white'>
 		<View>
-				<CFunctionDashboardList isDrawer={true}/>
+				<CFunctionDashboardList isDrawer={true} listFunction={[]}/>
 		</View>
 
       <View>

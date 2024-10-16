@@ -3,11 +3,11 @@ import { Button, SafeAreaView, View, } from "react-native";
 import CFunctionDashboardList from './shared/components/C-FunctionDashboardList';
 import CLoading from '@/shared/components/C-Loading/C-Loading';
 import CDialog from '@/shared/components/C-Dialog/C-Dialog';
+import useApiHook from '@/shared/services/axios-service';
+import { API_LIST } from '@/shared/constant/api-list.const';
+import { API_METHOD_ENUM } from '@/shared/enum/api-method.enum';
 
 const ScrDashboard: React.FC = (() => {
-
-    const [loading, setLoading] = React.useState(true);
-    setTimeout(() => setLoading(false), 5000);
 
     // const [dialogVisible, setDialogVisible] = React.useState(false);
     // const showDialog = () => {
@@ -18,11 +18,19 @@ const ScrDashboard: React.FC = (() => {
     //     setDialogVisible(false);
     // };
 
-    
+
+    const { data, loading, error } = useApiHook<{data: []}>({
+      url: API_LIST.GetFunctionsInModule,
+      method: API_METHOD_ENUM.POST,
+      params: 19,
+  });
+
+ 
     return(
          <SafeAreaView style={{height:'100%'}}>
-            <CLoading loading={loading}/>
-            <CFunctionDashboardList isDrawer={false}/>
+          <CLoading loading={loading}/>
+
+          <CFunctionDashboardList isDrawer={false} listFunction={data}/>
 
             {/* <View style={{width:200,marginTop:50}}>
             <Button title="Show Dialog" color="green" onPress={showDialog} />

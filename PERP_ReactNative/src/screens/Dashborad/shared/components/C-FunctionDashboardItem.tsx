@@ -7,7 +7,7 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
    
     const onPress = () => {
         if (dataFunction) {
-            navigation.navigate(dataFunction.screenName);
+            navigation.navigate(dataFunction.DDLPackage);
         }
     }
     
