@@ -7,15 +7,26 @@ import { Dropdown } from "react-native-element-dropdown";
 import CheckBox from "@react-native-community/checkbox";
 import { palette } from "@/theme/themes";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+import { ScreenList } from "@/shared/constant/screen-navigators.const";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
 
-const SrcRecieveTranferDetail: React.FC = (props: any) => {
+const SrcRecieveTranferDetail: React.FC<{route:any}> = ({route}) => {
+ 
   //Biến hiển thị màn hình trong nhận hàng điều chuyển 0 Quét nhận hàng , 1 SP đã nhận
   const [statusActive, setStatusActive] = React.useState(0)
  
   const changeTab = (status: number) => {
     setStatusActive(status)
   }
+
+  //gán item cho subtitle drawer của navaigator
+  ScreenList.find(s => {
+    if(s.name === ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN){
+      s.subTitle = route.params.item.text
+    }
+  })
+  
   // const layout = useWindowDimensions();
 
   // const [index, setIndex] = React.useState(0);

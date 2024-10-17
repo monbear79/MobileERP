@@ -7,7 +7,7 @@ import CFunctionDashboardList from '@/screens/Dashborad/shared/components/C-Func
 import useApiHook from '@/shared/services/axios-service';
 import { API_LIST } from '@/shared/constant/api-list.const';
 import { API_METHOD_ENUM } from '@/shared/enum/api-method.enum';
-import MCompanyModel from '@/shared/models/M-Reponse.model copy';
+import MCompanyModel from '@/shared/models/MCompanyModel';
 
 
 
