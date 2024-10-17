@@ -8,7 +8,8 @@ import useApiHook from '@/shared/services/axios-service';
 import { API_LIST } from '@/shared/constant/api-list.const';
 import { API_METHOD_ENUM } from '@/shared/enum/api-method.enum';
 import MCompanyModel from '@/shared/models/MCompanyModel';
-
+import { zustandMMKVStorage } from '@/shared/utils/storage';
+import { CommonActions } from '@react-navigation/native';
 
 
 function CCustomDrawerContent(props) {
@@ -26,6 +27,38 @@ function CCustomDrawerContent(props) {
 		  setSelectedDropdownValue(data[0].Code);
 		}
 	  }, [data]);
+
+	  //#region Button click
+	  const [pressedButtons, setPressedButtons] = useState({
+		home: false,
+		endShift: false,
+		openShift: false,
+		logOut:false
+	  });
+
+	  const handlePressIn = (buttonName) => {
+		setPressedButtons((prevPressedButtons) => ({ ...prevPressedButtons, [buttonName]: true }));
+	  };
+	
+	  const handlePressOut = (buttonName) => {
+		setPressedButtons((prevPressedButtons) => ({ ...prevPressedButtons, [buttonName]: false }));
+	  };
+	  //#endregion
+
+
+	  const onLogOut = () => {
+		//todo
+		// zustandMMKVStorage.removeItem('token');
+        // zustandMMKVStorage.removeItem('refreshToken');
+		props.navigation.dispatch(
+			CommonActions.reset({
+			  index: 0,
+			  routes: [{ name: ENUM_SCREEN_NAME.LOGIN_SCREEN }],
+			})
+		  );
+      }
+
+	  
 
 	return (
 	  <View style={styles.container}>
@@ -62,7 +95,10 @@ function CCustomDrawerContent(props) {
 	<View style={styles.bodyDrawer}>
       <View>
         <TouchableOpacity 
-          style={styles.btnNavigate}
+          style={[styles.btnNavigate, pressedButtons.home ? styles.btnPressed : {}]}
+		  onPressIn={() => handlePressIn('home')}
+          onPressOut={() => handlePressOut('home')}
+		  activeOpacity={0.5}
           onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)}
         >
           <Image style={styles.icon} source={require('../../../assets/images/icon_home.png')} />
@@ -75,6 +111,7 @@ function CCustomDrawerContent(props) {
 
 	  <ScrollView style={styles.scrollView} indicatorStyle='white'>
 		<View>
+			  {/* Đây là list Button từ component khác*/}
 				<CFunctionDashboardList isDrawer={true}/>
 		</View>
 
@@ -85,7 +122,10 @@ function CCustomDrawerContent(props) {
 
         <View>
           <TouchableOpacity 
-            style={styles.btnNavigate}
+            style={[styles.btnNavigate, pressedButtons.endShift ? styles.btnPressed : {}]}
+			onPressIn={() => handlePressIn('endShift')}
+			onPressOut={() => handlePressOut('endShift')}
+			activeOpacity={0.5}
             onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.END_SHIFT_SCREEN)}
           >
             <Image style={styles.icon} source={require('../../../assets/images/icon-clock-cancel.png')}/>
@@ -93,8 +133,10 @@ function CCustomDrawerContent(props) {
           </TouchableOpacity>
 
 		  <TouchableOpacity 
-            style={styles.btnNavigate}
-            // onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.END_SHIFT_SCREEN)}
+            style={[styles.btnNavigate, pressedButtons.openShift ? styles.btnPressed : {}]}
+			onPressIn={() => handlePressIn('openShift')}
+          	onPressOut={() => handlePressOut('openShift')}
+			activeOpacity={0.5}
           >
             <Image style={styles.icon} source={require('../../../assets/images/icon-clock-approve.png')}/>
             <Text style={styles.textBtnNavigate}>Mở ca làm việc</Text>
@@ -105,8 +147,11 @@ function CCustomDrawerContent(props) {
 	</ScrollView>
 	<View style={styles.line} />
 	<TouchableOpacity 
-            style={styles.btnNavigate}
-            onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)}
+            style={[styles.btnNavigate, pressedButtons.logOut ? styles.btnPressed : {}]}
+			onPressIn={() => handlePressIn('logOut')}
+          	onPressOut={() => handlePressOut('logOut')}
+			activeOpacity={0.5}
+            onPress={onLogOut}
           >
             <Image style={styles.icon} source={require('../../../assets/images/icon_logout.png')} />
             <Text style={styles.textBtnNavigate}>Đăng xuất</Text>
@@ -177,6 +222,9 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems:'center',
 		color: 'white'
+	},
+	btnPressed:{
+		backgroundColor:'silver'
 	},
 
 	headline:{
