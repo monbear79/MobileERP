@@ -1,13 +1,12 @@
-import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
+
 import * as React from "react"
-import { useState } from "react"
-import { Dimensions, Image, StyleSheet, Text, TouchableWithoutFeedback, View } from "react-native"
+import { Image, StyleSheet, Text, TouchableWithoutFeedback, View } from "react-native"
 
 const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
    
     const onPress = () => {
         if (dataFunction) {
-            navigation.navigate(dataFunction.DDLPackage);
+            navigation.navigate(dataFunction.DLLPackage,{dataFunction});
         }
     }
     
@@ -17,11 +16,11 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
                 <Image 
                     style={styleFunctionItem.imageFunction}
                     source={{
-                        uri: dataFunction.icon
+                        uri: dataFunction.ImageSetting
                     }}
                 />
                 <Text style={styleFunctionItem.nameFunction}>
-                    {dataFunction.nameDescription}
+                    {dataFunction.Vietnamese}
                 </Text>
             </View>
         </TouchableWithoutFeedback>

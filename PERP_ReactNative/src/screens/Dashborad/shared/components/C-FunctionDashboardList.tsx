@@ -10,82 +10,57 @@ import { API_LIST } from "@/shared/constant/api-list.const";
 import { API_METHOD_ENUM } from "@/shared/enum/api-method.enum";
 import { useEffect, useState } from "react";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
+import MReponseModel from "@/shared/models/M-Reponse.model";
+import MFunctionModuleModel from "../models/M-FunctionModule.model";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
 }
 
-const CFunctionDashboardList = ({isDrawer,listFunction}) => {
-  
+const CFunctionDashboardList = ({isDrawer}) => {
 
-    // const transformScreenList = (screenList, listFunc) => {
-    //     // Kiểm tra nếu listFunc có dữ liệu
-    //     if (!listFunc || listFunc.length === 0) {
-    //       return []; // Trả về mảng rỗng nếu không có dữ liệu
-    //     }
-    
-    //     // Tiến hành xử lý screenList khi có dữ liệu
-    //     const dashboardScreen = listFunc.ObjectReturn.map(screen => {
-    //       // Duyệt qua từng màn hình trong screenList
-    //       const found = screenList.find(s => screen.name === s.DLLPackage);
-    //       return found ? screen : null;
-    //     }).filter(screen => screen !== null);
-    
-    //     if (dashboardScreen.length > 0) {
-    //         console.log(dashboardScreen)
-    //       // Trả về danh sách dashboardScreen đã xử lý
-    //       return dashboardScreen.map(child => ({
-    //         icon: child.ImageSetting,
-    //         screenName: child.Vietnamese,
-    //         nameDescription: child.nameDescription,
-    //       }));
-    //     }
-    //     return [];
-    //   };
+  //#region api
+  const { data, loading, error } = useApiHook<MReponseModel>({
+    url: API_LIST.GetFunctionsInModule,
+    method: API_METHOD_ENUM.POST,
+    params: 19,
+  });
+  //#endregion
 
-    const transformScreenList = (screenList, listFunc) => {
-        if (!listFunc || !listFunc.ObjectReturn || listFunc.ObjectReturn.length === 0) {
-          return []; // Trả về mảng rỗng nếu không có dữ liệu
+
+    const transformScreenList = (screenList, data:MReponseModel) => {
+        if (!data || !data.ObjectReturn || data.ObjectReturn.length === 0) {
+          return [];
         }
       
-        // Duyệt qua từng màn hình trong listFunc.ObjectReturn và tìm tương ứng trong screenList
-        const dashboardScreen = listFunc.ObjectReturn.map(screen => {
-          const found = screenList.find(s => s.name === screen.DLLPackage );
-        //   console.log(found)
-        
-          // Nếu tìm thấy sự trùng khớp, trả về đối tượng kết hợp từ cả 2 list
-          return found ? {
-            icon: screen.ImageSetting,
-            screenName: screen.Vietnamese,
-            nameDescription: found.nameDescription,
-            DDLPackage: screen.DLLPackage
+        // Duyệt qua từng màn hình trong data.ObjectReturn và tìm tương ứng trong screenList
+        const dashboardScreen = data.ObjectReturn.map((screen: MFunctionModuleModel) => {
+        const found = screenList.find(s => s.name === screen.DLLPackage );
+          
+        return found ? {
+            ...screen,
           } : null;
         })
-      
         if (dashboardScreen.length > 0) {
-          // Trả về danh sách dashboardScreen đã kết hợp
-        //   console.log(dashboardScreen);
           return dashboardScreen;
         }
       
-        return []; // Trả về mảng rỗng nếu không có dữ liệu trùng khớp
+        return [];
       };
+
 
     const windowWidth = Dimensions.get('window').width - 42;
     const transformedData = React.useMemo(() => {
-        // Kiểm tra nếu listFunction có dữ liệu trước khi gọi transformScreenList
-        return listFunction
-          ? transformScreenList(ScreenList, listFunction) 
-          : [];
-      }, [listFunction]);
+        return data ? transformScreenList(ScreenList, data) : [];
+      }, [data]);
+
 
     const navigation: NavigationProp<ParamListBase> = useNavigation();
-
-
 
     return (
         <SafeAreaView>
             { !isDrawer ?
+            //dashboard
              <FlatList
                 style={styles.rowContainer}
                 data={transformedData}
@@ -99,6 +74,7 @@ const CFunctionDashboardList = ({isDrawer,listFunction}) => {
                     </View>
                 )}
             /> : 
+            //drawer
             transformedData.map((item, index) => (
                 <CFunctionDrawerItem key={index} dataFunction={item} navigation={navigation}/>
             ))

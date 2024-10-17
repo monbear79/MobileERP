@@ -2,11 +2,9 @@ import * as React from "react"
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
-   
-   
     const onPress = () => {
         if (dataFunction) {
-            navigation.navigate(dataFunction.screenName);
+            navigation.navigate(dataFunction.DLLPackage,{dataFunction});
         }
     }
     
@@ -16,12 +14,12 @@ const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
                 <Image 
                     style={styleFunctionItem.imageFunction}
                     source={{
-                        uri: dataFunction.icon
+                        uri: dataFunction.ImageSetting
                     }}
-                    tintColor="white"
+                    // tintColor="white"
                 />
                 <Text style={styleFunctionItem.nameFunction}>
-                    {dataFunction.nameDescription}
+                    {dataFunction.Vietnamese}
                 </Text>
             </View>
             {/* <Text style={{ fontSize: 24 }}>This is some sample text</Text>

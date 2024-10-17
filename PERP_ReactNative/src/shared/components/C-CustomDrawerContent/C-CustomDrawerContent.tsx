@@ -1,46 +1,63 @@
 import { palette } from '@/theme/themes';
-import React,{ useState } from 'react'
+import React,{ useEffect, useState } from 'react'
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 import CFunctionDashboardList from '@/screens/Dashborad/shared/components/C-FunctionDashboardList';
+import useApiHook from '@/shared/services/axios-service';
+import { API_LIST } from '@/shared/constant/api-list.const';
+import { API_METHOD_ENUM } from '@/shared/enum/api-method.enum';
+import MCompanyModel from '@/shared/models/M-Reponse.model copy';
+
 
 
 function CCustomDrawerContent(props) {
-	const data = [
-		{ label: 'Việt Hạ Chí', value: '1' },
-		{ label: 'Lập Sơn', value: '2' },
-		{ label: 'Kyn Trading', value: '3' },
-	  ];
 
-	const [selectedDropdownValue, setSelectedDropdownValue] = useState(data[0].value);
+	//#region  API
+	const { data, loading, error } = useApiHook<MCompanyModel[]>({
+		url: API_LIST.GetCompany,
+		method: API_METHOD_ENUM.POST,
+	  });
+	//#endregion
+
+	  const [selectedDropdownValue, setSelectedDropdownValue] = useState(null);
+	  useEffect(() => {
+		if (data && data.length > 0) {
+		  setSelectedDropdownValue(data[0].Code);
+		}
+	  }, [data]);
 
 	return (
 	  <View style={styles.container}>
 		<View style={styles.headDrawer}>
 			<Image style={styles.avatar} source={{uri: 'https://t4.ftcdn.net/jpg/05/49/98/39/360_F_549983970_bRCkYfk0P6PP5fKbMhZMIb07mCJ6esXL.jpg'}}/>
-			<Dropdown 
+			{data && data.length > 0 ? (
+				<Dropdown 
 				style={styles.dropdown}
 				data={data}
-				labelField="label"
-				valueField="value"
+				labelField="Bieft"
+				valueField="Code"
 				value={selectedDropdownValue}
 				activeColor="green"
-				itemContainerStyle ={{height:40}}
-				renderItem={({ label, value }) => (
-					<Text style={{ padding:10,
-						color: value === selectedDropdownValue ? 'white' : 'black'
-					  }}>
-						{label}
-					</Text>
+				itemContainerStyle={{height: 40}}
+				renderItem={( item ) => (
+				<Text style={{ 
+					padding: 10,
+					color: item.Code === selectedDropdownValue ? 'white' : 'black'
+				}}>	
+					{item.Bieft}
+				</Text>
 				)}
 				onChange={item => {
-					setSelectedDropdownValue(item.value);
-					props.setSelectedDropdownValue(item.label);
+					setSelectedDropdownValue(item.Code);
+					props.setSelectedDropdownValue(item.Bieft);
 					props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
 				}}
-				  
-			/>
+
+				/>
+			) : (
+				<Text>{loading ? 'Đang tải...' : 'Không có dữ liệu'}</Text>
+			  )}
 		</View>
 	<View style={styles.bodyDrawer}>
       <View>
@@ -58,7 +75,7 @@ function CCustomDrawerContent(props) {
 
 	  <ScrollView style={styles.scrollView} indicatorStyle='white'>
 		<View>
-				<CFunctionDashboardList isDrawer={true} listFunction={[]}/>
+				<CFunctionDashboardList isDrawer={true}/>
 		</View>
 
       <View>

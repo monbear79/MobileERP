@@ -11,14 +11,18 @@ import { DTOWareHouse } from "./shared/models/DTOWareHouse";
 import { DTOProductInfo } from "./shared/models/DTOProductInfo";
 
 
-const SrcProductLookup: React.FC = (props: any) => {
+const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
+  
   //#region Variable
   const [toggleCheckBox, setToggleCheckBox] = React.useState(false)
-  const navigation = useNavigation()
+  // const navigation = useNavigation()
   const [dataWareHouse, setDataWareHouse] = React.useState<DTOWareHouse[]>([])
   const [barcode, setBarcode] = React.useState()
   const [product, setProduct] = React.useState<DTOProductInfo>()
 
+  if(route){
+    console.log(route.params.dataFunction.ListAPI)
+  }
 
   const token = 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjZCN0FDQzUyMDMwNUJGREI0RjcyNTJEQUVCMjE3N0NDMDkxRkFBRTEiLCJ0eXAiOiJKV1QiLCJ4NXQiOiJhM3JNVWdNRnY5dFBjbExhNnlGM3pBa2ZxdUUifQ.eyJuYmYiOjE3MjkwNTQ3NjAsImV4cCI6MTcyOTA1ODM2MCwiaXNzIjoiaHR0cDovL2xvY2FsaG9zdCIsImF1ZCI6WyJodHRwOi8vbG9jYWxob3N0L3Jlc291cmNlcyIsImFkbWluYXBpIl0sImNsaWVudF9pZCI6ImFkbWluIiwic3ViIjoiYmJkMjNiN2EtZDEwNi00Y2E3LTkyYzQtNzNiY2RiNmRhMzZiIiwiYXV0aF90aW1lIjoxNzI5MDU0NzU5LCJpZHAiOiJsb2NhbCIsInByb2ZpbGUiOiI5OCIsIm5hbWUiOiJDYW8gVHLGsOG7nW5nIFF14buRYyIsInNjb3BlIjpbImFkbWluYXBpIiwib2ZmbGluZV9hY2Nlc3MiXSwiYW1yIjpbInBhc3N3b3JkIl19.ZBaOC4vg_91IqmNbFrokMWTeF99PKVwMTSpy9SCt_XHBreRpfiL5IvzMgbsrs-5f66-pDejrSzGhdmWPRusM9ldz2s7fXDljNkKSpbX1RlqKJnrmUvcQHITuu_VViESiYt4PPzGti15cv7G8ih4TU1qi2_pT6dUsGMXCUPodrcBRESKt1pekiC5MUI7G2-BuPftPaJRF_n_v8lfyWM25n9VbSQ6WNEWDQI17LHCW1P6JAfQ-9RB71YLSlJZ8Zb1388kPhQ02GyBbwx5oj0MRK0DEJ0XHFVtH1OBaCzAH2-276AqzVrfZgDzhv_L0uJtS21F9r83SGATkzuoBW5lY7Q'; 
 
