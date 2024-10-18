@@ -17,19 +17,31 @@ import { API_LIST } from "@/shared/constant/api-list.const";
 import { API_METHOD_ENUM } from "@/shared/enum/api-method.enum";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import CToast from "@/shared/components/C-Toast/C-CustomToast/C-CustomToast";
+import { useToast } from "@/shared/contexts/toast.context";
+import { ENumToastType } from "@/shared/enum/toast-type.enum";
 
 
 const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
 
   //#region Variable
+  const {showToast} = useToast();
   // const navigation = useNavigation()
   const [listWarehouseStock, setListWarehouseStock] = React.useState<MWareHouseStockModel[]>([])
+  const [currentWarehouseIDChange, setCurrentWarehouseIDChange] = React.useState()
   const [currentWarehouseChange, setCurrentWarehouseChange] = React.useState<MWareHouseStockModel>()
   const [barcode, setBarcode] = React.useState('')
   const [product, setProduct] = React.useState<MProductInfoModel>()
   const [listIDWareHouse, setListIDWareHouse] = React.useState([])
+
+  //Loading
   const token = zustandMMKVStorage.getItem('token');
   const [loading, setLoading] = React.useState(false)
+
+  //Dialog
+  const [showDialog, setShowDialog] = React.useState(false)
+  const [messageDialog, setMessageDialog] = React.useState('')
+
 
   if (route) {
     // console.log(route.params.dataFunction.ListAPI)
@@ -53,6 +65,11 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
         body: barcode
       });
       const jsonData: MProductInfoModel = await response.json();
+
+      if(!jsonData.Barcode){
+        resetAllStockToZero()
+        showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
+      }
       setProduct(jsonData)
       setLoading(false)
     } catch (error) {
@@ -87,6 +104,8 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
     try {
       setLoading(true)
       if (!barcode?.trim() || listIDWareHouse.length == 0) {
+        //optional
+        resetAllStockToZero()
         setLoading(false)
         return
       }
@@ -102,10 +121,13 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
         })
       });
       const jsonData = await response.json();
-      if(!jsonData.Message){
-        handleSeStockWareHouse(jsonData) 
+      if (!jsonData.Message) {
+        handleSeStockWareHouse(jsonData)
+      } else {
+        setShowDialog(true)
+        setMessageDialog(jsonData.Message)
+        handleValueChange(currentWarehouseChange, false)
       }
-      console.log(jsonData)
       setLoading(false)
     } catch (error) {
       console.log(error.message);
@@ -114,6 +136,15 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   };
 
   //#region Function Logic
+
+  const handleShowToast = (type) => {
+   
+    
+    // // Tự động ẩn toast sau 3 giây
+    // setTimeout(() => {
+    //   showToast({ visible: false });
+    // }, 3000);
+  };
 
   /**
    * Hàm kiểm tra tên và thay đổi UI
@@ -141,6 +172,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
    * @param newValue 
    */
   const handleValueChange = (warehosue, newValue) => {
+    setCurrentWarehouseChange(warehosue)
     const updatedData = listWarehouseStock.map(item => {
       if (item.Code === warehosue.Code) {
         return { ...item, Checked: newValue };
@@ -183,7 +215,8 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   const handleSelectedWareHouse = (ID) => {
     const index = listIDWareHouse.findIndex((item) => item == ID);
     if (index === -1) {
-      setListIDWareHouse([...listIDWareHouse ,ID]);
+      setListIDWareHouse([...listIDWareHouse, ID]);
+      setCurrentWarehouseIDChange(ID)
     } else {
       setListIDWareHouse(listIDWareHouse.filter((item) => item !== ID));
     }
@@ -195,54 +228,67 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
 
     // Duyệt qua từng item trong stockData
     stockData.forEach((stockItem) => {
-        const index = updatedWareHouse.findIndex(item => item.Code == stockItem.Warehouse);
+      const index = updatedWareHouse.findIndex(item => item.Code == stockItem.Warehouse);
 
-        // Nếu tìm thấy item tương ứng trong updatedWareHouse
-        if (index !== -1) {
-            // Cập nhật giá trị Stock mới
-            updatedWareHouse[index] = {
-                ...updatedWareHouse[index], // Giữ lại các thuộc tính khác
-                Stock: stockItem.Stock // Cập nhật giá trị Stock mới từ stockItem
-            };
-        }
+      // Nếu tìm thấy item tương ứng trong updatedWareHouse
+      if (index !== -1) {
+        // Cập nhật giá trị Stock mới
+        updatedWareHouse[index] = {
+          ...updatedWareHouse[index], // Giữ lại các thuộc tính khác
+          Stock: stockItem.Stock // Cập nhật giá trị Stock mới từ stockItem
+        };
+      }
     });
     // Cập nhật lại state hoặc giá trị dataWareHouse
     setListWarehouseStock(updatedWareHouse);
-};
+  };
 
+  const resetAllStockToZero = () => {
+    // Tạo một bản sao của listWarehouseStock và set Stock của tất cả các item về 0
+    const updatedWareHouse = listWarehouseStock.map(item => ({
+      ...item, // Giữ lại các thuộc tính khác của item
+      Stock: 0 // Set giá trị Stock về 0
+    }));
 
+    // Cập nhật listWarehouseStock với giá trị mới
+    setListWarehouseStock(updatedWareHouse);
+  };
 
-  // const handleSetCurrentWarehouse = (warehouse: MWareHouseStockModel) => {
-  //   if(currentWarehouseChange.Code == warehouse.Code){
-  //     setCurrentWarehouseChange(new MWareHouseStockModel()) 
-  //   }else{
-  //     setCurrentWarehouseChange(warehouse)
-  //   }
-  // }
 
   const log = (data) => {
     console.log(listWarehouseStock)
   }
 
+  const handleCloseDialog = () => {
+    setShowDialog(false); // Đóng modal
+  };
+
 
   //#region Hook Effect
   React.useEffect(() => {
+    setLoading(true)
     APIGetAllWareHouse()
 
   }, [1])
 
   React.useEffect(() => {
+    setLoading(true)
     APIGetProductInf(barcode)
   }, [barcode])
 
   React.useEffect(() => {
-    APIGetStockAllWarehouse(barcode)
-  }, [listIDWareHouse, barcode])
+    if(product?.Barcode){
+      setLoading(true)
+      APIGetStockAllWarehouse(barcode)
+    }
+
+  }, [currentWarehouseIDChange, product])
 
   //#region Render UI
   return (
     <View>
       <CLoading loading={loading} />
+      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi API'} message={messageDialog} />
       <ScrollView>
 
         <View style={styles.container}>
@@ -273,10 +319,19 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
 
           <View style={styles.area}>
             <Text style={styles.title}>Giá bán</Text>
-            <Text style={[styles.price]}>{product?.UnitPrice}đ</Text>
-            <Text style={[styles.price, styles.priceRed]}> đ</Text>
-            <Text style={[styles.price, styles.priceGreen]}>0 đ</Text>
+            <Text style={[styles.price]}>
+              {product?.BasePrice ? `${product.BasePrice}đ` : '0đ'}
+            </Text>
+            {product?.BasePrice && product?.UnitPrice && product.BasePrice - product.UnitPrice !== 0 && (
+              <Text style={[styles.price, styles.priceRed]}>
+                {product.BasePrice} - {product.UnitPrice} = {product.BasePrice - product.UnitPrice}đ
+              </Text>
+            )}
+            <Text style={[styles.price, styles.priceGreen]}>
+              {product?.UnitPrice ? `${product.UnitPrice}đ` : '0đ'}
+            </Text>
           </View>
+
 
           <View style={styles.area}>
             <View style={styles.headList}>

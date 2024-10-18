@@ -78,6 +78,7 @@ const CCustomInput: React.FC<CCustomInputProps> = (
 
                 <View style={[styles.orderArea, { height: height }]}>
                     <TextInput
+                        keyboardType="numeric"
                         editable={editable && !lockChecked}
                         style={[
                             showScanButton == true ? styles.inputBarcode : styles.inputOrder,
