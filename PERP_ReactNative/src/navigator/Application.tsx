@@ -145,7 +145,7 @@ function ApplicationNavigator() {
 				{/* animation cho screen */}
 					{props => (
 						<AnimatedScreenWrapper>
-							<screen.component {...props} /> 
+							<screen.component {...props}  /> 
 						</AnimatedScreenWrapper>
         			)}
 				</Drawer.Screen>
@@ -157,7 +157,8 @@ function ApplicationNavigator() {
 
   const styles = StyleSheet.create({
 	headerStyle: {
-	  backgroundColor: palette.DarkGreen,                                    
+	  backgroundColor: palette.DarkGreen,    
+	  height:65,                         
 	},
 	title:{
 		color:'white',
@@ -165,7 +166,7 @@ function ApplicationNavigator() {
 	},
 	subTitle:{
 		color:'white',
-		fontSize:14,
+		fontSize:16,
 	}
   }); 
 

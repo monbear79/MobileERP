@@ -13,7 +13,7 @@ import { ProductTagPrinterDetailScreen, ProductTagPrinterListScreen } from "@/sc
 import { ProductListCreatorDetail, ProductListCreatorList } from "@/screens/ProductListCreator";
 
 export const ScreenList: MScreenModel[] = [
-    //#region LOGIN
+    //#region ĐĂNG NHẬP
     {
         name: ENUM_SCREEN_NAME.LOGIN_SCREEN,
         component: LoginScreen,
@@ -39,108 +39,100 @@ export const ScreenList: MScreenModel[] = [
     },
     //#endregion
 
-    //#region RECEIVE
+    //#region NHẬN HÀNG ĐIỀU CHUYỂN
     {
         name: ENUM_SCREEN_NAME.RECIEVE_TRANFER_LIST_SCREEN,
         component: ReceiveTranferListScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Nhận hàng điều chuyển',
-        subTitle:'asdasd'
+        subTitle:'Chọn nơi nhận hàng'
     },
     {
         name: ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN,
         component: ReceiveTranferDetailScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Nhận hàng điều chuyển',
-        subTitle:'asdasd'
+        subTitle:ReceiveTranferDetailScreen.prototype
     },
     //#endregion
     {
         name: ENUM_SCREEN_NAME.PACKAGE_COMPLETION_SCREEN,
         component: PackageCompletionScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
-        nameDescription:'Hoàn tất đóng gói (online)',
+        nameDescription:'Hoàn tất Đóng gói',
     },
 
-    //#region DELIVERY
+    //#region GIAO HÀNG NHÀ VẬN CHUYỂN
     {
         name: ENUM_SCREEN_NAME.DELIVERY_SHIPPING_LIST_SREEN,
         component: DeliveryShippingListScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
-        nameDescription:'Giao hàng nhà v/chuyển (online)',
+        nameDescription:'Giao hàng Vận chuyển',
+        subTitle:'Chọn đơn vị vận chuyển'
     },
     {
         name: ENUM_SCREEN_NAME.DELIVERY_SHIPPING_DETAIL_SREEN,
         component: DeliveryShippingDetailScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
-        nameDescription:'Giao hàng nhà v/chuyển (online)',
-        subTitle:'asdasd'
+        nameDescription:'Giao hàng Vận chuyển',
+        subTitle:'Danh sách Đơn hàng'
     },
     //#endregion
 
-    //#region SEARCH PRODUCT
+    //#region TRA CỨU HÀNG HÓA
     {
         name: ENUM_SCREEN_NAME.PRODUCT_LOOKUP_SCREEN,
         component: ProductLookupScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Tra cứu hàng hóa',
     },
     //#endregion
 
-    //#region INVENTORYCHECK
+    //#region KIỂM KÊ HÀNG HÓA
     {
         name: ENUM_SCREEN_NAME.INVENTORY_CHECK_DETAIL_SCREEN,
         component: InventoryCheckDetailScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Kiểm kê hàng hóa',
     },
     {
         name: ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN,
         component: InventoryCheckListScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Kiểm kê hàng hóa',
+        subTitle:"Danh sách sản phẩm đã quét"
     },
     //#endregion
 
-     //#region PRODUCTTAGPRINTER
+     //#region IN TEM SẢN PHẨM
      {
         name: ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_DETAIL_SCREEN,
         component: ProductTagPrinterDetailScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'In tem sản phẩm',
     },
     {
         name: ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_LIST_SCREEN,
         component: ProductTagPrinterListScreen,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'In tem sản phẩm',
+        subTitle:"Danh sách sản phẩm đã quét"
     },
     //#endregion
 
-      //#region PRODUCTLISTCREATOR
+      //#region LẬP DANH SÁCH SẢN PHẨM
       {
         name: ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_DETAIL_SCREEN,
         component: ProductListCreatorDetail,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Lập danh sách sản phẩm',
     },
     {
         name: ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_LIST_SCREEN,
         component: ProductListCreatorList,
         children: [],
-        icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
         nameDescription:'Lập danh sách sản phẩm',
+        subTitle:"Danh sách sản phẩm đã quét"
     },
     //#endregion
     // {
@@ -159,7 +151,7 @@ export const ScreenList: MScreenModel[] = [
     // },
 
 
-    //#region END SHIFT
+    //#region ĐÓNG CA BÁN HÀNG
     {
         name: ENUM_SCREEN_NAME.END_SHIFT_SCREEN,
         component: EndShiftScreen,

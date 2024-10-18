@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useState } from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
@@ -7,9 +8,22 @@ const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
             navigation.navigate(dataFunction.DLLPackage,{dataFunction});
         }
     }
+    const [isPressed, setIsPressed] = useState(false);
+	  const handlePressIn = () => {
+		setIsPressed(true); // Thay đổi trạng thái khi nhấn
+	  };
+	
+	  const handlePressOut = () => {
+		setIsPressed(false); // Đặt lại trạng thái khi nhả tay
+	  };
     
     return (
-        <TouchableOpacity onPress={onPress}>
+        <TouchableOpacity 
+        style={[isPressed ? styleFunctionItem.btnPressed : {}]}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        activeOpacity={0.5}
+        onPress={onPress}>
             <View style={styleFunctionItem.card}>
                 <Image 
                     style={styleFunctionItem.imageFunction}
@@ -47,6 +61,12 @@ const styleFunctionItem = StyleSheet.create({
 		alignItems:'center',
 		color: 'white',
     },
+    // btnNormal: {
+	// 	backgroundColor: 'blue', // Màu nền bình thường
+	// },
+	  btnPressed: {
+		backgroundColor: 'silver', // Màu nền khi nhấn
+	},
     imageFunction: {
         height: 20,
         width: 20,

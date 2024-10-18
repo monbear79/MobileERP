@@ -14,9 +14,8 @@ export function CCustomList({data, type}){
     },[data])
 
     const handleItemClick = (item) => {
-        console.log(typeData);
         if(typeData == 0){
-            navigation.navigate(ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN)
+            navigation.navigate(ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN,{item})
         }else if(typeData == 1){
             navigation.navigate(ENUM_SCREEN_NAME.DELIVERY_SHIPPING_DETAIL_SREEN)
         }

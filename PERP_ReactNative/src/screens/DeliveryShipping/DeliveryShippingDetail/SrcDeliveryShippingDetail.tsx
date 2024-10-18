@@ -7,7 +7,9 @@ import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
 import { useNavigation } from "@react-navigation/native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 
-const SrcDeliveryShippingDetail: React.FC = (props: any) => {
+
+const SrcDeliveryShippingDetail: React.FC= () => {
+
     const data = [
         { text: "Khám phá những bí ẩn của vũ trụ và những hành tinh xa xôi", value: 1 },
         { text: "Hành trình tìm hiểu lịch sử nhân loại qua các thời kỳ", value: 2 },
