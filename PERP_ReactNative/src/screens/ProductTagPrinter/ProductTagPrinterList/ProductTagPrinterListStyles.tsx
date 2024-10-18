@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     },
 
     listArea:{
-        height: getHeight() - 206,
+        height: getHeight() - 212,
         paddingBottom: 10,
         paddingTop: 5
     },
