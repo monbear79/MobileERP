@@ -1,4 +1,4 @@
-export class DTOWareHouse {
+export class MWareHouseModel {
     Address: string | null; 
     Code: number; 
     Country: number; 

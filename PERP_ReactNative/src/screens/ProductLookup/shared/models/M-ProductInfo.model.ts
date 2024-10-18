@@ -1,4 +1,4 @@
-export class DTOProductInfo {
+export class MProductInfoModel {
     Code: number;             
     Warehouse: number;           
     TypeData: number;          
