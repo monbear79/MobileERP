@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 192,
+        height: getHeight() - 201,
         padding: 7
     },
     area:{
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     },
 
     orderRecieved:{
-        height: '55%',
+        height: '53%',
     },
     
     listOrder:{

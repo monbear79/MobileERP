@@ -13,7 +13,7 @@ const CDialog = ({ visible, onClose, title, message }) => {
       <View style={styles.centeredView}>
         <View style={styles.modalView}>
           <Text style={styles.modalTitle}>{title}</Text>
-          <Text style={styles.modalText}>{message}</Text>
+          <Text numberOfLines={10} style={styles.modalText}>{message}</Text>
           <TouchableOpacity
             style={styles.button}
             onPress={onClose}

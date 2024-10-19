@@ -23,8 +23,8 @@ import { zustandMMKVStorage } from '@/shared/utils/storage';
 import TokenModel from './shared/models/M-Token.model';
 
 const SrcSysLogin: React.FC = (props: any) => {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
+    const [email, setEmail] = useState('quoc.ct');
+    const [password, setPassword] = useState('100189');
     const [showPassword, setShowPassword] = useState(false);
     const [emailFocused, setEmailFocused] = useState(false);
     const [passwordFocused, setPasswordFocused] = useState(false);

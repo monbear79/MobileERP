@@ -142,7 +142,8 @@ const styles = StyleSheet.create({
     },
 
     textQuantity:{
-        fontSize: 14
+        fontSize: 14,
+        color: palette.Black
     },
     btnArea:{
         width: '100%',
