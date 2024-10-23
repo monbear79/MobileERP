@@ -5,12 +5,6 @@ import CFunctionDashboardList from './shared/components/C-FunctionDashboardList'
 
 const ScrDashboard: React.FC = (() => {
 
-    
-
-
-  
-  
- 
     return(
          <SafeAreaView style={{height:'100%'}}>
           <CFunctionDashboardList isDrawer={false}/>
