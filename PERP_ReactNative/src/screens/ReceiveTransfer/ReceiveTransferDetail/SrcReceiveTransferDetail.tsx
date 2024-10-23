@@ -9,12 +9,18 @@ import { palette } from "@/theme/themes";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { ScreenList } from "@/shared/constant/screen-navigators.const";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import { zustandMMKVStorage } from "@/shared/utils/storage";
+import { MWarehouseModel } from "../shared/models/M-Warehouse.model";
+import { MOrderModel } from "../shared/models/M-Order.model";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
 
 
 const SrcRecieveTranferDetail: React.FC<{route:any}> = ({route}) => {
  
   //Biến hiển thị màn hình trong nhận hàng điều chuyển 0 Quét nhận hàng , 1 SP đã nhận
   const [statusActive, setStatusActive] = React.useState(0)
+  const [warehouse, setWarehouse] = React.useState<MWarehouseModel>()
+  const [statusActionReceive, setStatusActionReceive] = React.useState()
  
   const changeTab = (status: number) => {
     setStatusActive(status)
@@ -26,18 +32,18 @@ const SrcRecieveTranferDetail: React.FC<{route:any}> = ({route}) => {
       s.subTitle = route.params.item.text
     }
   })
-  
-  // const layout = useWindowDimensions();
-
-  // const [index, setIndex] = React.useState(0);
-  // const [routes] = React.useState([
-  //   { key: 'first', title: 'First' },
-  //   { key: 'second', title: 'Second' },
-  // ]);
-
   const handleBack = () => {
     setStatusActive(0)
   }
+
+  const handleSendActionReceive = (statusAction) => {
+    setStatusActionReceive(statusAction)
+  }
+
+  React.useEffect(() => {
+    const warehouseReceive = zustandMMKVStorage.getItem('warehouseReceive')
+    setWarehouse(warehouse)
+  },[])
 
   return (
     <View style={styles.container}>
@@ -50,7 +56,7 @@ const SrcRecieveTranferDetail: React.FC<{route:any}> = ({route}) => {
         </TouchableOpacity>
       </View>
       <View style={styles.body}>
-        {statusActive == 0 && <ScanToRecive />}
+        {statusActive == 0 && <ScanToRecive statusAction={statusActionReceive} />}
         {statusActive == 1 && <ListProductReceived />}
       </View>
 
@@ -58,7 +64,7 @@ const SrcRecieveTranferDetail: React.FC<{route:any}> = ({route}) => {
       {/* Các nút Action */}
       {statusActive == 0 &&
         <View style={styles.btnArea}>
-          <TouchableOpacity style={[styles.btnAction, styles.btnBack]}>
+          <TouchableOpacity onPress={() => handleSendActionReceive(0)} style={[styles.btnAction, styles.btnBack]}>
             <Text numberOfLines={1} style={styles.textBtn}>HỦY</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>
@@ -87,18 +93,40 @@ const SrcRecieveTranferDetail: React.FC<{route:any}> = ({route}) => {
   )
 }
 
-const ScanToRecive = () => {
+const ScanToRecive = (statusAction) => {
   const [editableQuantity, setEditableQuantity] = React.useState(false)
   const [barcodeValue, setBarcodeValue] = React.useState()
-  const data = [
-    { label: 'Việt Hạ Chí', value: '1' },
-    { label: 'Nông Lâm', value: '2' },
-    { label: 'Văn Lang', value: '3' },
-  ];
+  const token = zustandMMKVStorage.getItem('token');
+  const [editableBarcode, setEditableBarcode] = React.useState(true)
+  const [listOfOrder, setListOfOrder] = React.useState<MOrderModel[]>([])
+  const [currentOrder, setCurrentOrder] = React.useState<MOrderModel>()
+  const [isLoading, setIsLoading] = React.useState(false)
 
+  const APIGetMobProductTranfer = async(barcode: string) => {
+    setIsLoading(true)
+    try{
+      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobProductTranfer', {
+        method: 'POST', // Phương thức là POST
+        headers: {
+          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          barcode
+        }),
+      });
+      const jsonData= await response.json();
+      console.log(jsonData)
+      setListOfOrder(jsonData.ListOfOrders)
+      setCurrentOrder(jsonData.ListOfOrders[0])
+      setIsLoading(false)
+    }catch{
+      setIsLoading(false)
+    }
+  }
 
   const checkNameProduct = (name) => {
-    if (name == '') {
+    if (!name) {
       return { name: 'Tên sản phẩm', haveProduct: false }
     } else {
       return { name: name, haveProduct: true }
@@ -109,11 +137,36 @@ const ScanToRecive = () => {
     setBarcodeValue(data)
   }
 
+  const handleClear = () => {
+    setBarcodeValue(null)
+    setListOfOrder([])
+    setCurrentOrder(null)
+  }
+
+  React.useEffect(() => {
+    if(barcodeValue){
+      APIGetMobProductTranfer(barcodeValue)
+      setEditableBarcode(false)
+    }else{
+      setEditableBarcode(true)
+    }
+  },[barcodeValue])
+
+  React.useEffect(() => {
+  },[currentOrder])
+
+  React.useEffect(() => {
+    if(statusAction.statusAction == 0){
+      handleClear()
+    }
+  }, [statusAction])
+
   return (
     <View>
+      <CLoading loading={isLoading}/>
       {/* Barcode */}
       <View style={styles.area} >
-        <CCustomInput value={handleGetBarcode} showScanButton={true} label="Barcode"/>
+        <CCustomInput editable={editableBarcode} value={barcodeValue} onBlurValue={handleGetBarcode} showScanButton={true} label="Barcode"/>
       </View >
 
       {/* Đơn hàng và số lượng hàng */}
@@ -122,12 +175,13 @@ const ScanToRecive = () => {
           <Text style={styles.title}>Đơn hàng</Text>
           <Dropdown
             style={styles.dropdown}
-            data={data}
-            search
-            labelField="label"
-            valueField="value"
-            searchPlaceholder="Search..."
+            placeholder=""
+            data={listOfOrder}
+            labelField="OrderNo"
+            valueField="Code"
+            value={currentOrder}
             onChange={item => {
+              setCurrentOrder(item)
               // setValue(item.value);
               // setIsFocus(false);
             }}
@@ -140,22 +194,22 @@ const ScanToRecive = () => {
             editable={editableQuantity}
             style={editableQuantity ? styles.inputQuantity : styles.inputQuantityDisable}
           /> */}
-          <CCustomInput label="Số lượng nhận" editable={false}/>
+          <CCustomInput typeInput="number" value={currentOrder?.QtyReceived.toString()} label="Số lượng nhận" editable={false}/>
         </View>
       </View>
 
       <View style={[styles.area, styles.countArea]}>
-        <Text style={checkNameProduct('').haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct('').name}</Text>
+        <Text style={checkNameProduct(currentOrder?.ItemName).haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct(currentOrder?.ItemName).name}</Text>
       </View>
 
       <View style={[styles.area, styles.countArea]}>
         <Text style={styles.textRed}>Số lượng còn lại cần nhận</Text>
-        <Text style={styles.numRed}>0</Text>
+        <Text style={styles.numRed}>{currentOrder?.QtyRemain ?? 0}</Text>
       </View>
 
       <View style={[styles.area, styles.countArea]}>
         <Text style={styles.textGreen}>Số lượng trên đơn hàng</Text>
-        <Text style={styles.numGreen}>0</Text>
+        <Text style={styles.numGreen}>{currentOrder?.QtyPacked ?? 0}</Text>
       </View>
 
       <View style={[styles.area, styles.countArea]}>

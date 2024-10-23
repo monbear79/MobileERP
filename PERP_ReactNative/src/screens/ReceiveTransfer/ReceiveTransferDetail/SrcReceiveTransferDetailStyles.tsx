@@ -17,7 +17,7 @@ const styles = StyleSheet.create({
     
 
     tabBar: {
-        height: 70,
+        height: 40,
         width: '100%',
         flexDirection: 'row',
         justifyContent:'space-between'
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 201,
+        height: getHeight() - 171,
         padding: 7
     },
     area:{
