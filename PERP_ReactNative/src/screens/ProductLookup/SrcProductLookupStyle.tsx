@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
         color: palette.DarkGreen,
         // fontSize: 16,
         marginBottom: 5,
-        fontWeight: '600'
+        fontWeight: 'bold'
     },
 
     textShipping:{
