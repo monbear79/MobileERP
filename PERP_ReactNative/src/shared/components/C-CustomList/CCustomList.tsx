@@ -1,11 +1,20 @@
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
+import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { AsyncLocalStorage } from 'async_hooks';
 import React, { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, Image, FlatList, TouchableOpacity } from 'react-native';
 
-export function CCustomList({data, type}){
+class CCustomListProp {
+    data: any
+    type?: number
+    textField?: string
+    valueField?: string
+}
+
+const CCustomList:React.FC<CCustomListProp> = ({data, type, textField}) => {
     const [listData, setListData] = useState()
-    const [typeData, setTypeData] = useState()
+    const [typeData, setTypeData] = useState(-1)
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
 
     useEffect(() => {
@@ -13,8 +22,9 @@ export function CCustomList({data, type}){
         setTypeData(type)
     },[data])
 
-    const handleItemClick = (item) => {
+    const handleItemClick = async (item) => {
         if(typeData == 0){
+            await zustandMMKVStorage.setItem('warehouseReceive', JSON.stringify(item) )
             navigation.navigate(ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN,{item})
         }else if(typeData == 1){
             navigation.navigate(ENUM_SCREEN_NAME.DELIVERY_SHIPPING_DETAIL_SREEN)
@@ -34,7 +44,7 @@ export function CCustomList({data, type}){
                     <Text 
                         numberOfLines={1} 
                         ellipsizeMode='tail' 
-                    style={styles.textItem}>{item.text}</Text>
+                    style={styles.textItem}>{item[textField]}</Text>
                 </TouchableOpacity>
                 }
             />
@@ -60,3 +70,5 @@ const styles = StyleSheet.create({
         color:'black'
     }
 })
+
+export default CCustomList
