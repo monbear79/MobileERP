@@ -64,7 +64,8 @@ const styles = StyleSheet.create({
         padding: 7,
         paddingBottom: 15,
         borderBottomWidth: 1,
-        borderBottomColor: palette.Gray_500
+        borderBottomColor: palette.Gray_500,
+        backgroundColor: palette.White
     },
 
     itemRow1:{
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
 
     textItem:{
         fontSize: 14,
-        color: palette.Black
+        color: palette.Black,
     },
 
     textQuanlity:{
@@ -90,7 +91,44 @@ const styles = StyleSheet.create({
 
     itemRow2:{
         marginTop: 2
-    }
+    },
+    item: {
+        backgroundColor: '#fff',
+        borderBottomWidth: 1,
+        borderBottomColor: '#ccc',
+      },
+      itemText: {
+        fontSize: 18,
+      },
+      hiddenItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        zIndex: -1
+      },
+
+      editButton: {
+        backgroundColor: palette.DarkGreen,
+        height: 65,
+        flexDirection:'row',
+        alignItems:'center',
+        width: 50,
+        justifyContent:'center'
+        // padding: 10,
+      },
+      deleteButton: {
+        backgroundColor: palette.Red_500,
+        height: 65,
+                flexDirection:'row',
+        alignItems:'center',
+        width: 50,
+        justifyContent:'center'
+        // padding: 10,
+      },
+      buttonText: {
+        color: '#fff',
+        fontSize: 16,
+      },
     
     // btnBack:{
     //     width: '49%',
