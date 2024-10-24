@@ -54,6 +54,7 @@
     "react-native-screens": "^3.29.0",
     "react-native-snap-carousel": "^3.9.1",
     "react-native-svg": "^15.7.1",
+    "react-native-swipe-list-view": "^3.2.9",
     "react-native-tab-view": "^3.5.2",
     "zod": "^3.22.4",
     "zustand": "^4.5.2"
