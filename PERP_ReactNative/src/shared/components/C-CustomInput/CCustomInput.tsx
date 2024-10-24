@@ -16,6 +16,7 @@ class CCustomInputProps {
     value?: string; // Thay đổi kiểu value thành string
     onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
     onBlurValue?: (text: string) => void;
+    secureTextEntry?: boolean
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -28,7 +29,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     value = '', // Nhận giá trị từ props
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
-    typeInput = 'string'
+    typeInput = 'string',
+    secureTextEntry = false
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
@@ -76,6 +78,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
 
                 <View style={[styles.orderArea, { height: height }]}>
                     <TextInput
+                        secureTextEntry={secureTextEntry}
                         editable={editable && !lockChecked}
                         style={[
                             showScanButton ? styles.inputBarcode : styles.inputOrder,
