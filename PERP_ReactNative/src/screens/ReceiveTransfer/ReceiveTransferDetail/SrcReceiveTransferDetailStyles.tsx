@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 171,
+        height: getHeight() - 179,
         padding: 7
     },
     area:{
