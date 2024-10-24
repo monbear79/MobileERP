@@ -118,6 +118,7 @@ const ScanToRecive = (statusAction) => {
       const jsonData = await response.json();
       if(!jsonData){
         Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING)
+        // setIsStaff(true)
       }else{
         Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS)
         setIsStaff(jsonData)
@@ -246,7 +247,7 @@ const ScanToRecive = (statusAction) => {
         <TouchableOpacity onPress={() => handleRequestStaff()} style={[styles.btnAction, styles.btnDelete, listOfOrder.length > 0 ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
           <Text style={styles.textBtn}>SỬA SL</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.btnAction, styles.btnNext]}>
+        <TouchableOpacity  style={[styles.btnAction, styles.btnNext, isStaff ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
           <Text style={styles.textBtn}>LƯU</Text>
         </TouchableOpacity>
       </View>
@@ -303,7 +304,6 @@ const ListProductReceived = () => {
           CodeWarehouse
         ),
       });
-      console.log(CodeWarehouse)
       const jsonData = await response.json();
       if(!jsonData.Message){
         setListTransferReceiving(jsonData)
@@ -318,7 +318,6 @@ const ListProductReceived = () => {
   }
 
   const handleValueChange = (code, newValue) => {
-    console.log('first')
     const updatedData = listTransfer.map(item => {
       if (item.Code == code) {
 
@@ -351,17 +350,14 @@ const ListProductReceived = () => {
     };
 
   React.useEffect(() => {
-    fetchWarehouse();
-
     const unsubscribe = naviagtion.addListener('focus', () => {
-      fetchWarehouse(); // Gọi lại khi màn hình được hiện
+      fetchWarehouse();
     });
 
     return unsubscribe
   }, [naviagtion]);
 
   React.useEffect(() => {
-    // console.log(warehouse)
     if (warehouse) {
       GetMobAllTranfer(warehouse.Code);
       GetMobAllTranferReceiving(warehouse.Code)
