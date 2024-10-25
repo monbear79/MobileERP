@@ -1,4 +1,4 @@
-import { Button, Dimensions, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Button, Dimensions, FlatList, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react'
 import CCustomSearch from "@/shared/components/C-CustomSearch/CCustomSearch"
 import { NavigationProp, useNavigation } from "@react-navigation/native"
@@ -9,11 +9,12 @@ import { MMobileProductModel } from "../shared/models/M-MobileProduct.model"
 import CLoading from "@/shared/components/C-Loading/C-Loading"
 import { SwipeListView } from 'react-native-swipe-list-view';
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome"
-import { faPencil, faTrash } from "@fortawesome/free-solid-svg-icons"
+import { faCancel, faPencil, faTrash } from "@fortawesome/free-solid-svg-icons"
 import { palette } from "@/theme/themes"
 import { useToast } from "@/shared/contexts/toast.context"
 import { ENumToastType } from "@/shared/enum/toast-type.enum"
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
+import CDialog from "@/shared/components/C-Dialog/C-Dialog"
 
 const SrcProductListCreatorList: React.FC = (props: any) => {
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
@@ -23,6 +24,8 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const [keySearch, setKeySearch] = React.useState('')
   const token = zustandMMKVStorage.getItem('token');
   const Toast = useToast()
+  const [itemDelete, setItemDelete] = React.useState<MMobileProductModel>()
+  const [isShowPopDelete, setIsShowPopDelete] = React.useState(false)
 
   const handleBack = () => {
     navigation.goBack()
@@ -65,10 +68,10 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
         ),
       });
       const jsonData: MReponseModel = await response.json();
-      if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
+      if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
         Toast.showToast("Xóa thành công!", ENumToastType.SUCCESS)
         APIGetListProductScanned('358240051111110')
-      }else{
+      } else {
         Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
       }
       setIsLoading(false)
@@ -100,14 +103,28 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
     filterProducts(data)
   }
 
-  const handleEditProduct = (item:MMobileProductModel) => {
-    zustandMMKVStorage.setItem('ItemProductListCreator', JSON.stringify(item) );
+  const handleEditProduct = (item: MMobileProductModel) => {
+    zustandMMKVStorage.setItem('ItemProductListCreator', JSON.stringify(item));
     navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_DETAIL_SCREEN)
   };
 
+  const hanldeChoseItemDelete = async (item: MMobileProductModel) => {
+    if (item) {
+      await setItemDelete(item)
+      setIsShowPopDelete(true)
+    }
+  }
+
+  const hanldeCancelDelete = () => {
+    setItemDelete(null)
+    setIsShowPopDelete(false)
+  }
+
   const handleDeleteProduct = (item: MMobileProductModel) => {
-    if(item){
+    if (item) {
       APIGetListDelete(item)
+      setItemDelete(null)
+      setIsShowPopDelete(false)
     }
     // Logic xóa item
     // setData(prevData => prevData.filter(item => item.key !== key));
@@ -128,6 +145,40 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   return (
     <View style={styles.container}>
       <CLoading loading={isLoading} />
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={isShowPopDelete}
+      // onRequestClose={onClose}
+      >
+        <View style={styles.centeredView}>
+          <View style={styles.modalView}>
+            <Text style={styles.modalTitle}>Bạn chắc chắn muốn xóa</Text>
+            <Text numberOfLines={10} style={styles.modalText}>
+              Dữ liệu bị xóa sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> phục hồi lại
+            </Text>
+            <View style={styles.btnPopArea}>
+              <TouchableOpacity
+                style={[styles.button, styles.btnDelete]}
+                onPress={() => handleDeleteProduct(itemDelete)}
+              >
+                <FontAwesomeIcon icon={faTrash} color="white" />
+                <Text style={styles.buttonText}>ĐỒNG Ý</Text>
+
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.button}
+                onPress={() => hanldeCancelDelete()}
+              >
+                <FontAwesomeIcon icon={faCancel} color="white" />
+                <Text style={styles.buttonText}>HỦY</Text>
+
+              </TouchableOpacity>
+            </View>
+
+          </View>
+        </View>
+      </Modal>
       <View>
         <CCustomSearch onBlurValue={handleGetKeySearch} height={45} placeholder="Tìm sản phẩm theo tên, barcode" />
       </View>
@@ -164,13 +215,13 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
                 style={styles.editButton}
                 onPress={() => handleEditProduct(data.item)}
               >
-                <FontAwesomeIcon icon={faPencil} size={25} color={palette.White}/>
+                <FontAwesomeIcon icon={faPencil} size={25} color={palette.White} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.deleteButton}
-                onPress={() => handleDeleteProduct(data.item)}
+                onPress={() => hanldeChoseItemDelete(data.item)}
               >
-                        <FontAwesomeIcon icon={faTrash} size={25} color={palette.White}/>
+                <FontAwesomeIcon icon={faTrash} size={25} color={palette.White} />
               </TouchableOpacity>
             </View>
           )}

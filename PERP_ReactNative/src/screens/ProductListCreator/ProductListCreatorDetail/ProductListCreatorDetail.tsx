@@ -26,6 +26,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
     const token = zustandMMKVStorage.getItem('token');
     const [barcode, setBarcode] = React.useState('')
     const [product, setProduct] = React.useState<MMobileProductModel>()
+    const [resetDate, setResetDate] = React.useState(false)
     const route = useRoute();
     const data = route.params
 
@@ -54,6 +55,9 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                 if(!dataReturn.IME){
                     dataReturn.IME = '358240051111110'
                 }
+                if(dataReturn.Quantity <= 0){
+                    dataReturn.Quantity = 1
+                }
                 setProduct(dataReturn)
          
             }else{
@@ -78,6 +82,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                     product
                 ),
             });
+            console.log(product)
             const jsonData: MReponseModel = await response.json();
             if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
                 Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
@@ -125,12 +130,16 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
     const handleClearForm = () => {
         setBarcode('')
         setProduct(null)
+        setResetDate(prev => !prev)
     }
 
-    const handleSetValue = () => {
-
-    }
-
+    // Hàm để cập nhật giá trị của các trường trong product
+    const handleInputChange = (field, value) => {
+        setProduct(prevProduct => ({
+            ...prevProduct,
+            [field]: value,
+        }));
+    };
     //#region UseEffect
     React.useEffect(() => {
         if(barcode){
@@ -140,12 +149,14 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
 
     React.useEffect(() => {
+        handleClearForm()
         const unsubscribe = navigation.addListener('focus', async () => {
           try {
             const productFromStorage = await zustandMMKVStorage.getItem('ItemProductListCreator');
             if (productFromStorage) {
               const parsedProduct: MMobileProductModel = JSON.parse(productFromStorage);
-              setProduct(parsedProduct);
+              console.log(parsedProduct)
+              setProduct(parsedProduct)
               zustandMMKVStorage.removeItem('ItemProductListCreator')
             }
           } catch (error) {
@@ -170,7 +181,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                 <View style={styles.body}>
                     <View style={styles.area}>
-                        <CCustomInput value={product?.Location} titleLockChecked='Khóa nhập vị trí quét' showLockChecked={true} height={40} label="Vị trí quét" />
+                        <CCustomInput onChangeValue={(value) => handleInputChange('Location', value)} value={product?.Location} titleLockChecked='Khóa nhập vị trí quét' showLockChecked={true} height={40} label="Vị trí quét" />
                     </View>
 
                     <View style={[styles.area, styles.productIDArea]}>
@@ -184,29 +195,29 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                             </View>
                         </View>
                         <View>
-                            <Image source={{ uri: product?.ImageURL }} style={styles.imageProduct} />
+                            {product?.ImageURL ? (<Image source={{ uri: product?.ImageURL }} style={styles.imageProduct} />) : <Text></Text>} 
                         </View>
                     </View>
 
 
 
                     <View style={styles.area}>
-                        <CCustomInput value={product?.Quantity > 0 ? product?.Quantity.toString() : '1' } titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={true} />
+                        <CCustomInput onChangeValue={(value) => handleInputChange('Quantity', value)} value={product?.Quantity > 0 ? product?.Quantity.toString() : '1' } titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomDatePicker initialDate={product?.ExpiredDate} label="Date sản phẩm" titleLockChecked="Khóa nhập date" showLockChecked={true} />
+                        <CCustomDatePicker resetDate={resetDate} onChangeValue={(value) => handleInputChange('ExpiredDate', value)} initialDate={product?.ExpiredDate ? new Date(product.ExpiredDate) : undefined}  label="Date sản phẩm" titleLockChecked="Khóa nhập date" showLockChecked={true} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput value={product?.Remark} titleLockChecked='Khóa nhập ghi chú' showLockChecked={true} height={40} label="Ghi chú" />
+                        <CCustomInput onChangeValue={(value) => handleInputChange('Remark', value)} value={product?.Remark} titleLockChecked='Khóa nhập ghi chú' showLockChecked={true} height={40} label="Ghi chú" />
                     </View>
                 </View>
 
                 {/* Các nút Action */}
                 <View style={styles.btnArea}>
                     <TouchableOpacity onPress={() => handleUpdateProductList()} style={[styles.btnAction, styles.btnUpdate, product ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
-                        <Text style={styles.textBtn}>CẬP NHẬT</Text>
+                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
