@@ -7,14 +7,75 @@ import { palette } from "@/theme/themes";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import { zustandMMKVStorage } from "@/shared/utils/storage";
+import { useToast } from "@/shared/contexts/toast.context";
+import MReponseModel from "@/shared/models/M-Reponse.model";
+import { ENumToastType } from "@/shared/enum/toast-type.enum";
+import { MInventoryModel } from "../shared/models/M-Inventory.model";
 
 
 const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
+    const [isLoading, setIsLoading] = React.useState(false)
+    const token = zustandMMKVStorage.getItem('token');
+    const Toast = useToast()
 
     const handleNavigationToListChecked = () => {
         navigation.navigate(ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN)
     }
+
+        //#region API
+        const APIGetInventoryLocation = async (location: string) => {
+            setIsLoading(true)
+            try {
+                const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetMobileProduct', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify(
+                        location
+                    ),
+                });
+                const jsonData: MReponseModel = await response.json();
+                if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
+                  
+             
+                }else{
+                    Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                }
+                setIsLoading(false)
+            } catch {
+                setIsLoading(false)
+            }
+        }
+
+        const APIGetInventoryUpdate = async (ivn: MInventoryModel) => {
+            setIsLoading(true)
+            try {
+                const response = await fetch('http://172.16.10.86:71/pos/onl/api/mob/GetInventoryUpdate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify(
+                        ivn
+                    ),
+                });
+                const jsonData: MReponseModel = await response.json();
+                if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
+                  
+             
+                }else{
+                    Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                }
+                setIsLoading(false)
+            } catch {
+                setIsLoading(false)
+            }
+        }
 
     const handleBack = () => {
         navigation.goBack()
