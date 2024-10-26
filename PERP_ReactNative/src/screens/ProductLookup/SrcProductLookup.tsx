@@ -25,7 +25,7 @@ import { useApiService } from "@/shared/services/api-service";
 const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
 
   //#region Variable
-  const {showToast} = useToast();
+  const { showToast } = useToast();
   // const navigation = useNavigation()
   const [listWarehouseStock, setListWarehouseStock] = React.useState<MWareHouseStockModel[]>([])
   const [currentWarehouseIDChange, setCurrentWarehouseIDChange] = React.useState()
@@ -33,6 +33,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   const [barcode, setBarcode] = React.useState('')
   const [product, setProduct] = React.useState<MProductInfoModel>()
   const [listIDWareHouse, setListIDWareHouse] = React.useState([])
+  const [listWarehouseStockError, setListWarehouseStockError] = React.useState([])
 
   //Loading
   const token = zustandMMKVStorage.getItem('token');
@@ -52,10 +53,11 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
     try {
       setLoading(true)
       if (!barcode?.trim()) {
+        setProduct(null)
         setLoading(false)
         return
       }
-      const response = await fetch('http://172.16.10.86:71/conf/api/coadmin/GetProductInf', {
+      const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetProductInf', {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -64,11 +66,11 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
         body: barcode
       });
       const jsonData: MProductInfoModel = await response.json();
-
-      if(!jsonData.Barcode){
+      if (!jsonData.Barcode) {
         resetAllStockToZero()
         showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
       }
+      showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
       setProduct(jsonData)
       setLoading(false)
     } catch (error) {
@@ -80,7 +82,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   const APIGetAllWareHouse = async () => {
     try {
       setLoading(true)
-      const response = await fetch('http://172.16.10.86:71/conf/api/coadmin/GetAllWarehouse', {
+      const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetAllWarehouse', {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -99,7 +101,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   };
 
 
-  const APIGetStockAllWarehouse = async (barcode) => {
+  const APIGetAllStockWarehouse = async (barcode, warehosue, status) => {
     try {
       setLoading(true)
       if (!barcode?.trim() || listIDWareHouse.length == 0) {
@@ -108,7 +110,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
         setLoading(false)
         return
       }
-      const response = await fetch('http://172.16.10.86:71/conf/api/coadmin/GetStockAllWarehouse', {
+      const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetStockAllWarehouse', {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -116,16 +118,23 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
         },
         body: JSON.stringify({
           Barcode: barcode,
-          ListOfWH: listIDWareHouse
+          ListOfWH: warehosue
         })
       });
       const jsonData = await response.json();
       if (!jsonData.Message) {
-        handleSeStockWareHouse(jsonData)
+        await handleSeStockWareHouse(jsonData[0])
+        if(status == 0){
+          showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
+        }
       } else {
         setShowDialog(true)
         setMessageDialog(jsonData.Message)
-        handleValueChange(currentWarehouseChange, false)
+        if(status == 0){
+          await handleUncheckWarehouse(currentWarehouseChange)
+        }else{
+          listWarehouseStockError.push(warehosue)
+        }
       }
       setLoading(false)
     } catch (error) {
@@ -135,16 +144,6 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   };
 
   //#region Function Logic
-
-  const handleShowToast = (type) => {
-   
-    
-    // // Tự động ẩn toast sau 3 giây
-    // setTimeout(() => {
-    //   showToast({ visible: false });
-    // }, 3000);
-  };
-
   /**
    * Hàm kiểm tra tên và thay đổi UI
    * @param name 
@@ -178,17 +177,49 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
       }
       return item;
     });
-    // handleSetCurrentWarehouse(warehosue)
+
     setListWarehouseStock(updatedData);
     handleSelectedWareHouse(warehosue.Code)
-
   };
+
+  //   /**
+  //  * Hàm bắt sự kiện khi checkbox thay đổi
+  //  * @param code 
+  //  * @param newValue 
+  //  */
+    const handleUncheckWarehouse = (warehosue) => {
+      setListWarehouseStock(prevList => {
+        const updatedData = prevList.map(item => {
+          if (item.Code === warehosue.Code) {
+            return { ...item, Checked: false };
+          }
+          return item;
+        });
+        return updatedData;
+      });
+      handleSelectedWareHouse(warehosue.Code);
+    };
+
+
+    const handleUncheckWarehouseByID = (ID) => {
+      setListWarehouseStock(prevList => {
+        const updatedData = prevList.map(item => {
+          if (item.Code === ID) {
+            return { ...item, Checked: false };
+          }
+          return item;
+        });
+        return updatedData;
+      });
+      handleSelectedWareHouse(ID);
+    };
 
   /**
    * Hàm get barcode ở component
    * @param data 
    */
   const handleGetBarcode = (data) => {
+    console.log(data)
     setBarcode(data)
   }
 
@@ -218,29 +249,26 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
       setCurrentWarehouseIDChange(ID)
     } else {
       setListIDWareHouse(listIDWareHouse.filter((item) => item !== ID));
+      setCurrentWarehouseIDChange(null)
     }
   };
 
-  const handleSeStockWareHouse = (stockData: any[]) => {
-    // Tạo một bản sao của listWarehouseStock để không làm thay đổi mảng gốc
-    const updatedWareHouse = [...listWarehouseStock];
-
-    // Duyệt qua từng item trong stockData
-    stockData.forEach((stockItem) => {
-      const index = updatedWareHouse.findIndex(item => item.Code == stockItem.Warehouse);
-
-      // Nếu tìm thấy item tương ứng trong updatedWareHouse
+  const handleSeStockWareHouse = (stockData) => {
+    setListWarehouseStock(prevList => {
+      // Tạo một bản sao của listWarehouseStock để không làm thay đổi mảng gốc
+      const updatedWareHouse = [...prevList];
+      const index = updatedWareHouse.findIndex(item => item.Code == stockData?.Warehouse);
       if (index !== -1) {
         // Cập nhật giá trị Stock mới
         updatedWareHouse[index] = {
           ...updatedWareHouse[index], // Giữ lại các thuộc tính khác
-          Stock: stockItem.Stock // Cập nhật giá trị Stock mới từ stockItem
+          Stock: stockData.Stock // Cập nhật giá trị Stock mới từ stockData
         };
       }
+      return updatedWareHouse;
     });
-    // Cập nhật lại state hoặc giá trị dataWareHouse
-    setListWarehouseStock(updatedWareHouse);
   };
+  
 
   const resetAllStockToZero = () => {
     // Tạo một bản sao của listWarehouseStock và set Stock của tất cả các item về 0
@@ -252,11 +280,6 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
     // Cập nhật listWarehouseStock với giá trị mới
     setListWarehouseStock(updatedWareHouse);
   };
-
-
-  const log = (data) => {
-    console.log(listWarehouseStock)
-  }
 
   const handleCloseDialog = () => {
     setShowDialog(false); // Đóng modal
@@ -276,12 +299,41 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   }, [barcode])
 
   React.useEffect(() => {
-    if(product?.Barcode){
+    if (product?.Barcode && currentWarehouseIDChange) {
       setLoading(true)
-      APIGetStockAllWarehouse(barcode)
+      APIGetAllStockWarehouse(barcode, [currentWarehouseIDChange], 0)
     }
+  }, [currentWarehouseIDChange])
 
-  }, [currentWarehouseIDChange, product])
+  React.useEffect(() => {
+    const fetchData = async () => {
+      if (product?.Barcode) {
+        setLoading(true);
+        try {
+          for (const element of listIDWareHouse) {
+            await APIGetAllStockWarehouse(barcode, [element], 1);
+          }
+          if(listIDWareHouse.length > 0){
+            showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
+          }
+
+          if(listWarehouseStockError.length > 0){
+            listWarehouseStockError.forEach(element => {
+              handleUncheckWarehouseByID(element[0])
+            });
+          }
+        } catch (error) {
+          console.log("Có lỗi xảy ra:", error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+  
+    fetchData();
+  }, [product]);
+  
+  
 
   //#region Render UI
   return (
@@ -301,11 +353,12 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
             </View>
 
             <View>
-              <Image
+            <Image
                 resizeMode="contain"
-                source={{ uri: product?.ImageSetting }}
+                source={product?.ImageSetting ? { uri: product.ImageSetting } : {uri: 'https://wbco.sa/storage/images/documents/_res/wrh/def_product.png'}}
                 style={styles.imageProduct}
               />
+
             </View>
           </View >
 
@@ -318,18 +371,24 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
 
           <View style={styles.area}>
             <Text style={styles.title}>Giá bán</Text>
-            <Text style={[styles.price]}>
-              {product?.BasePrice ? `${product.BasePrice}đ` : '0đ'}
-            </Text>
-            {product?.BasePrice && product?.UnitPrice && product.BasePrice - product.UnitPrice !== 0 && (
+
+            {product?.BasePrice > 0 && (
+              <Text style={[styles.price]}>{`${product.BasePrice}đ`}</Text>
+            )}
+
+            {product?.MembershipPrice > 0 && (
               <Text style={[styles.price, styles.priceRed]}>
-                {product.BasePrice} - {product.UnitPrice} = {product.BasePrice - product.UnitPrice}đ
+                {`${product.MembershipPrice}đ`}
               </Text>
             )}
-            <Text style={[styles.price, styles.priceGreen]}>
-              {product?.UnitPrice ? `${product.UnitPrice}đ` : '0đ'}
-            </Text>
+
+            {product?.UnitPrice > 0 && (
+              <Text style={[styles.price, styles.priceGreen]}>
+                {`${product.UnitPrice}đ`}
+              </Text>
+            )}
           </View>
+
 
 
           <View style={styles.area}>

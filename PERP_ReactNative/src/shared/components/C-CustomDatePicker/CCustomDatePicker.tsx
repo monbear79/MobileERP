@@ -5,16 +5,29 @@ import { palette } from "@/theme/themes";
 import CheckBox from "@react-native-community/checkbox";
 
 class CCustomDatePickerProps {
-    label?: string
+    label?: string;
     titleLockChecked?: string;
     showLockChecked?: boolean;
+    initialDate?: Date; // Thêm prop để nhận giá trị ngày từ bên ngoài
+    onChangeValue?: (value: string) => void;
+    resetDate?: boolean;
 }
 
-const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({ label = '', showLockChecked = false, titleLockChecked = '' }) => {
-    const [lockChecked, setLockChecked] = useState(true)
-    const [currentDate, setCurrentDate] = useState(new Date()); // Khởi tạo ngày hiện tại
+const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({ 
+    label = '', 
+    showLockChecked = false, 
+    titleLockChecked = '', 
+    initialDate, // Nhận initialDate từ prop
+    onChangeValue ,
+    resetDate 
+}) => {
+    const [lockChecked, setLockChecked] = useState(true);
+    const [currentDate, setCurrentDate] = useState(initialDate || new Date()); // Sử dụng initialDate hoặc ngày hiện tại
     const [open, setOpen] = useState(false);
-    const [dateSelected, setDateSelected] = useState('')
+    const [dateSelected, setDateSelected] = useState(
+        initialDate instanceof Date ? initialDate.toISOString() : ''
+    );
+    
 
     // Hàm để điều chỉnh múi giờ Việt Nam
     const adjustToVietnamTime = (date) => {
@@ -23,35 +36,48 @@ const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({ label = '', showL
         return new Date(localDate.getTime() + utcOffset * 60 * 1000);
     };
 
-    const convertIsoToDate = (isoDateString):string =>
-    {
-        if(!isoDateString){
-            return `dd/mm/yyyy`
+    const convertIsoToDate = (isoDateString): string => {
+        if (!isoDateString) {
+            return `dd/mm/yyyy`;
         }
         // Tạo đối tượng Date từ chuỗi ISO
         const date = new Date(isoDateString);
-    
+
         // Lấy ngày, tháng và năm
         const day = String(date.getDate()).padStart(2, '0'); // Ngày
         const month = String(date.getMonth() + 1).padStart(2, '0'); // Tháng (cộng 1 vì tháng bắt đầu từ 0)
         const year = date.getFullYear(); // Năm
-    
+
         // Chuyển đổi sang định dạng dd/mm/yyyy
         return `${day}/${month}/${year}`;
-    }
+    };
 
     useEffect(() => {
-        const vietnamTime = adjustToVietnamTime(currentDate);
-        console.log(vietnamTime); // In ra ngày giờ theo múi giờ Việt Nam
-    }, [currentDate]);
+        // Kiểm tra và cập nhật currentDate và dateSelected khi initialDate thay đổi
+        if (initialDate instanceof Date) {
+            setCurrentDate(initialDate);
+            setDateSelected(initialDate.toISOString()); // Cập nhật dateSelected nếu có initialDate
+        } else {
+            setCurrentDate(new Date()); // Nếu không có initialDate, sử dụng ngày hiện tại
+            setDateSelected(''); // Đặt về chuỗi rỗng
+        }
+    }, [initialDate]); // Chỉ chạy khi initialDate thay đổi
+    
+
+    useEffect(() => {
+        setCurrentDate(new Date());
+        setDateSelected('');
+        onChangeValue && onChangeValue('');
+
+    }, [resetDate]);
     
 
     return (
         <View>
             <View style={styles.titleArea}>
-                    <Text style={styles.title}>{label}</Text>
-                    {showLockChecked && 
-                        <View style={styles.checkboxArea}>
+                <Text style={styles.title}>{label}</Text>
+                {showLockChecked && 
+                    <View style={styles.checkboxArea}>
                         <CheckBox
                             tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
                             disabled={false}
@@ -60,14 +86,13 @@ const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({ label = '', showL
                         />
                         <Text style={styles.textCheckbox}>{titleLockChecked}</Text>
                     </View>
-                    }
-                </View>
+                }
+            </View>
             <TouchableOpacity onPress={() => setOpen(true)} 
                 style={[
                     styles.textDate, 
                     { pointerEvents: lockChecked ? 'none' : 'auto' }
                 ]}
-                
             >
                 <Text>{convertIsoToDate(dateSelected)}</Text>
             </TouchableOpacity>
@@ -80,7 +105,8 @@ const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({ label = '', showL
                 onConfirm={(selectedDate) => {
                     setOpen(false);
                     setCurrentDate(selectedDate); // Cập nhật date
-                    setDateSelected(selectedDate.toDateString())
+                    setDateSelected(selectedDate.toISOString());
+                    onChangeValue && onChangeValue(selectedDate.toISOString());
                 }}
                 onCancel={() => {
                     setOpen(false);
@@ -89,10 +115,12 @@ const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({ label = '', showL
                 title="Chọn ngày"
                 confirmText="Xác nhận"
                 cancelText="Hủy"
+                
             />
         </View>
     );
-}
+};
+
 
 const styles = StyleSheet.create({
     head: {
@@ -107,7 +135,7 @@ const styles = StyleSheet.create({
         color: palette.DarkGreen,
         fontSize: 14,
         marginBottom: 2,
-        fontWeight: '600'
+        fontWeight: 'bold'
     },
 
     textShipping:{
@@ -130,8 +158,12 @@ const styles = StyleSheet.create({
     },
 
     textDate:{
-        paddingTop: 5,
-        paddingBottom: 5
+        padding: 5,
+        // borderWidth: 1,
+        borderColor: palette.Gray_300,
+        borderRadius: 5,
+        width: '100%'
+
     }
 })
 

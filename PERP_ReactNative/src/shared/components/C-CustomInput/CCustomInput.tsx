@@ -1,66 +1,67 @@
 import { Dimensions, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import { palette } from "@/theme/themes";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { faIcons, faQrcode } from "@fortawesome/free-solid-svg-icons";
+import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CheckBox from "@react-native-community/checkbox";
 
 class CCustomInputProps {
     label: string;
-    // typeInput: number; //1: input barcode,2 input type
     showScanButton?: boolean;
     height?: number;
     editable?: boolean;
     showLockChecked?: boolean;
     titleLockChecked?: string;
-    value?: (text: string) => void;
-    onBlurValue?: (Text: string) => void
+    typeInput?: string;
+    value?: string; // Thay đổi kiểu value thành string
+    onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
+    onBlurValue?: (text: string) => void;
+    secureTextEntry?: boolean
 }
 
-const CCustomInput: React.FC<CCustomInputProps> = (
-    { titleLockChecked = '',
-        label,
-        showScanButton = false,
-        height = 35,
-        editable = true,
-        showLockChecked = false,
-        value,
-        onBlurValue
-
-    }) => {
-    const [isFocusInput, setIsFocusInput] = useState(false)
-    const [lockChecked, setLockChecked] = useState(true)
+const CCustomInput: React.FC<CCustomInputProps> = ({
+    titleLockChecked = '',
+    label,
+    showScanButton = false,
+    height = 35,
+    editable = true,
+    showLockChecked = false,
+    value = '', // Nhận giá trị từ props
+    onChangeValue, // Hàm truyền từ cha
+    onBlurValue,
+    typeInput = 'string',
+    secureTextEntry = false
+}) => {
+    const [isFocusInput, setIsFocusInput] = useState(false);
+    const [lockChecked, setLockChecked] = useState(true);
     const [valueInput, setValueInput] = useState('')
-    const [openScan, setOpenScan] = useState(true)
+
+    // Hàm xử lý khi giá trị thay đổi
+    const handleChangeText = (data: string) => {
+        setValueInput(data)
+        if (onChangeValue) {
+            onChangeValue(data); // Gọi hàm truyền giá trị về cha
+        }
+    };
 
     useEffect(() => {
         if (showLockChecked) {
-            setLockChecked(true)
+            setLockChecked(true);
         } else {
-            setLockChecked(false)
+            setLockChecked(false);
         }
-    }, [showLockChecked])
+    }, [showLockChecked]);
 
-    const handleSetValue = (data) => {
-        if (value) {
-            value(data);
-        }
-    };
-
-    const handleSetBlurValue = (data) => {
-        if (onBlurValue) {
-            onBlurValue(data);
-        }
-    };
-    
-    
+    useEffect(() => {
+        setValueInput(value)
+    }, [value])
 
     return (
         <View style={styles.container}>
-            <View style={styles.area} >
+            <View style={styles.area}>
                 <View style={styles.titleArea}>
                     <Text style={styles.title}>{label}</Text>
-                    {showLockChecked &&
+                    {showLockChecked && (
                         <TouchableOpacity onPress={() => setLockChecked(!lockChecked)}>
                             <View style={styles.checkboxArea}>
                                 <CheckBox
@@ -72,32 +73,30 @@ const CCustomInput: React.FC<CCustomInputProps> = (
                                 <Text style={styles.textCheckbox}>{titleLockChecked}</Text>
                             </View>
                         </TouchableOpacity>
-
-                    }
+                    )}
                 </View>
 
                 <View style={[styles.orderArea, { height: height }]}>
                     <TextInput
-                        keyboardType="numeric"
+                        secureTextEntry={secureTextEntry}
                         editable={editable && !lockChecked}
                         style={[
-                            showScanButton == true ? styles.inputBarcode : styles.inputOrder,
-                            editable == false || lockChecked == true ? styles.disableInput : null,
-                            isFocusInput && styles.focusedInput
+                            showScanButton ? styles.inputBarcode : styles.inputOrder,
+                            editable === false || lockChecked ? styles.disableInput : null,
+                            isFocusInput && styles.focusedInput,
+                            typeInput == 'number' ? {textAlign: 'right'} : {}
                         ]}
-
+                        value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
-                        onBlur={(data) => {
-                            setIsFocusInput(false);  // First action
-                            handleSetBlurValue(valueInput);  // Second action
+                        onBlur={() => {
+                            setIsFocusInput(false);
+                            if (onBlurValue) {
+                                onBlurValue(valueInput); // Gọi hàm khi blur
+                            }
                         }}
-                        onChangeText={(data) => 
-                            {
-                                handleSetValue(data);
-                                setValueInput(data)
-                            }}
-                        />
-                    {showScanButton &&
+                        onChangeText={handleChangeText} // Xử lý thay đổi giá trị
+                    />
+                    {showScanButton && (
                         <TouchableOpacity style={[styles.iconOrderArea, { height: height }]}>
                             <FontAwesomeIcon
                                 icon={faQrcode}
@@ -105,44 +104,27 @@ const CCustomInput: React.FC<CCustomInputProps> = (
                                 color="white"
                             />
                         </TouchableOpacity>
-                    }
-
+                    )}
                 </View>
-            </View >
+            </View>
         </View>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
-    container: {
-
-    },
-    area: {
-        // marginBottom: 15
-    },
-
+    container: {},
+    area: {},
     title: {
         color: palette.DarkGreen,
         fontSize: 14,
         marginBottom: 2,
         fontWeight: 'bold'
     },
-
-    textShipping: {
-        color: palette.Gray_600,
-        // fontSize: 18
-    },
-
     orderArea: {
-        // width: '100%',
         flexDirection: "row",
-        // height: 45,
-        // gap: 10,
         justifyContent: 'space-between',
         gap: 3
-
     },
-
     iconOrderArea: {
         height: 35,
         width: 35,
@@ -152,7 +134,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center'
     },
-
     inputOrder: {
         flex: 1,
         borderWidth: 0.5,
@@ -162,9 +143,7 @@ const styles = StyleSheet.create({
         paddingRight: 10,
         paddingTop: 0,
         paddingBottom: 0
-        // fontSize: 16
     },
-
     inputBarcode: {
         flex: 1,
         borderWidth: 0.5,
@@ -175,33 +154,27 @@ const styles = StyleSheet.create({
         paddingTop: 0,
         paddingBottom: 0
     },
-
     focusedInput: {
         borderColor: palette.DarkGreen,
         borderWidth: 1
     },
-
-
     disableInput: {
         borderColor: palette.Gray_500,
         backgroundColor: palette.Gray_300,
         borderWidth: 1
     },
-
     checkboxArea: {
         flexDirection: 'row',
         alignItems: 'center'
     },
-
     textCheckbox: {
         fontSize: 14
     },
-
     titleArea: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center'
     }
-})
+});
 
-export default CCustomInput
+export default CCustomInput;

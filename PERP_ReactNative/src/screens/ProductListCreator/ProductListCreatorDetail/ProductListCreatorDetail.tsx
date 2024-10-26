@@ -3,26 +3,174 @@ import * as React from 'react'
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome"
 import { palette } from "@/theme/themes"
 import { faList } from "@fortawesome/free-solid-svg-icons"
-import { NavigationProp, useNavigation } from "@react-navigation/native"
+import { NavigationProp, useNavigation, useRoute } from "@react-navigation/native"
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput"
 import styles from "./ProductListCreatorDetailStyles"
 import CCustomDatePicker from "@/shared/components/C-CustomDatePicker/CCustomDatePicker"
+import { zustandMMKVStorage } from "@/shared/utils/storage"
+import MReponseModel from "@/shared/models/M-Reponse.model"
+import { MMobileProductModel } from "../shared/models/M-MobileProduct.model"
+import { useToast } from "@/shared/contexts/toast.context"
+import CLoading from "@/shared/components/C-Loading/C-Loading"
+import { ENumToastType } from "@/shared/enum/toast-type.enum"
 
 
 const SrcProductListCreatorDetail: React.FC = (props: any) => {
+    //#region Varible
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
+
+    const [isLoading, setIsLoading] = React.useState(false)
+    const Toast = useToast()
+
+    const token = zustandMMKVStorage.getItem('token');
+    const [barcode, setBarcode] = React.useState('')
+    const [product, setProduct] = React.useState<MMobileProductModel>()
+    const [resetDate, setResetDate] = React.useState(false)
+    const route = useRoute();
+    const data = route.params
+
+
     const handleNavigationToListChecked = () => {
         navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_LIST_SCREEN)
     }
 
+    //#region API
+    const APIGetMobileProduct = async (barcode: string) => {
+        setIsLoading(true)
+        try {
+            const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetMobileProduct', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify(
+                    barcode
+                ),
+            });
+            const jsonData: MReponseModel = await response.json();
+            const dataReturn: MMobileProductModel = jsonData.ObjectReturn
+            if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
+                if(!dataReturn.IME){
+                    dataReturn.IME = '358240051111110'
+                }
+                if(dataReturn.Quantity <= 0){
+                    dataReturn.Quantity = 1
+                }
+                setProduct(dataReturn)
+         
+            }else{
+                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+            }
+            setIsLoading(false)
+        } catch {
+            setIsLoading(false)
+        }
+    }
 
+    const APIGUpdateMobileProduct = async (product: MMobileProductModel) => {
+        setIsLoading(true)
+        try {
+            const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetListUpdate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify(
+                    product
+                ),
+            });
+            console.log(product)
+            const jsonData: MReponseModel = await response.json();
+            if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
+                Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
+                handleClearForm()
+            }else{
+                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+            }
+            setIsLoading(false)
+        } catch {
+            setIsLoading(false)
+        }
+    }
+
+    //#region Logic
+    /**
+     * Get barcode
+     * @param data 
+     */
+    const handleGetBarCode = (data: string) => {
+        if(!data){
+            handleClearForm()
+        }
+        setBarcode(data)
+    }
+
+    /**
+     * back navigation
+     */
     const handleBack = () => {
         navigation.goBack()
     }
 
+    /**
+     * Event update
+     */
+    const handleUpdateProductList = () => {
+        if(product){
+            APIGUpdateMobileProduct(product)
+        }
+    }
+
+    /**
+     * Clear form
+     */
+    const handleClearForm = () => {
+        setBarcode('')
+        setProduct(null)
+        setResetDate(prev => !prev)
+    }
+
+    // Hàm để cập nhật giá trị của các trường trong product
+    const handleInputChange = (field, value) => {
+        setProduct(prevProduct => ({
+            ...prevProduct,
+            [field]: value,
+        }));
+    };
+    //#region UseEffect
+    React.useEffect(() => {
+        if(barcode){
+            APIGetMobileProduct(barcode)
+        }
+    }, [barcode])
+
+
+    React.useEffect(() => {
+        handleClearForm()
+        const unsubscribe = navigation.addListener('focus', async () => {
+          try {
+            const productFromStorage = await zustandMMKVStorage.getItem('ItemProductListCreator');
+            if (productFromStorage) {
+              const parsedProduct: MMobileProductModel = JSON.parse(productFromStorage);
+              console.log(parsedProduct)
+              setProduct(parsedProduct)
+              zustandMMKVStorage.removeItem('ItemProductListCreator')
+            }
+          } catch (error) {
+            console.error("Error fetching or parsing product data: ", error);
+            setProduct(null);
+          }
+        });
+
+        return unsubscribe;
+      }, [navigation]);
+
     return (
         <ScrollView>
+            <CLoading loading={isLoading}/>
             <View style={styles.container}>
                 <View >
                     <TouchableOpacity onPress={() => handleNavigationToListChecked()} style={styles.head}>
@@ -33,43 +181,43 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                 <View style={styles.body}>
                     <View style={styles.area}>
-                        <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Vị trí quét" />
+                        <CCustomInput onChangeValue={(value) => handleInputChange('Location', value)} value={product?.Location} titleLockChecked='Khóa nhập vị trí quét' showLockChecked={true} height={40} label="Vị trí quét" />
                     </View>
 
                     <View style={[styles.area, styles.productIDArea]}>
                         <View style={styles.inputIdProduct}>
-                            <CCustomInput height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
+                            <CCustomInput value={product? product?.Barcode : barcode} onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
                             <View style={[styles.area, styles.nameProductArea]}>
-                            <Text style={styles.textProduct}>Tên sản phẩm</Text>
-                            <Text numberOfLines={2} style={styles.textProduct}>
-                                Kẹo nổ Meisan vị nho 5g
-                            </Text>
-                    </View>
+                                <Text style={styles.textProduct}>Tên sản phẩm</Text>
+                                <Text numberOfLines={2} style={styles.textProduct}>
+                                    {product?.ProductName}
+                                </Text>
+                            </View>
                         </View>
                         <View>
-                            <Image source={{ uri: 'https://cellphones.com.vn/sforum/wp-content/uploads/2024/02/avatar-anh-meo-cute-3.jpg' }} style={styles.imageProduct} />
+                            {product?.ImageURL ? (<Image source={{ uri: product?.ImageURL }} style={styles.imageProduct} />) : <Text></Text>} 
                         </View>
                     </View>
 
 
 
                     <View style={styles.area}>
-                        <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={true} />
+                        <CCustomInput onChangeValue={(value) => handleInputChange('Quantity', value)} value={product?.Quantity > 0 ? product?.Quantity.toString() : '1' } titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomDatePicker label="Date sản phẩm" titleLockChecked="Khóa nhập date" showLockChecked={true} />
+                        <CCustomDatePicker resetDate={resetDate} onChangeValue={(value) => handleInputChange('ExpiredDate', value)} initialDate={product?.ExpiredDate ? new Date(product.ExpiredDate) : undefined}  label="Date sản phẩm" titleLockChecked="Khóa nhập date" showLockChecked={true} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput titleLockChecked='Khóa nhập ghi chú' showLockChecked={true} height={40} label="Ghi chú" />
+                        <CCustomInput onChangeValue={(value) => handleInputChange('Remark', value)} value={product?.Remark} titleLockChecked='Khóa nhập ghi chú' showLockChecked={true} height={40} label="Ghi chú" />
                     </View>
                 </View>
 
                 {/* Các nút Action */}
                 <View style={styles.btnArea}>
-                    <TouchableOpacity style={[styles.btnAction, styles.btnUpdate]}>
-                        <Text style={styles.textBtn}>CẬP NHẬT</Text>
+                    <TouchableOpacity onPress={() => handleUpdateProductList()} style={[styles.btnAction, styles.btnUpdate, product ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
+                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>

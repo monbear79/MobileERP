@@ -52,6 +52,7 @@ const styles = StyleSheet.create({
     textProduct:{
         fontSize: 14,
         fontWeight: 'bold',
+        color: palette.Black
     },
 
     nameProductArea:{

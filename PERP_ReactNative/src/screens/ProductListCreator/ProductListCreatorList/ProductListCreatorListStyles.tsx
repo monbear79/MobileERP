@@ -64,7 +64,8 @@ const styles = StyleSheet.create({
         padding: 7,
         paddingBottom: 15,
         borderBottomWidth: 1,
-        borderBottomColor: palette.Gray_500
+        borderBottomColor: palette.Gray_500,
+        backgroundColor: palette.White
     },
 
     itemRow1:{
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
 
     textItem:{
         fontSize: 14,
-        color: palette.Black
+        color: palette.Black,
     },
 
     textQuanlity:{
@@ -90,7 +91,103 @@ const styles = StyleSheet.create({
 
     itemRow2:{
         marginTop: 2
+    },
+    item: {
+        backgroundColor: '#fff',
+        borderBottomWidth: 1,
+        borderBottomColor: '#ccc',
+      },
+      itemText: {
+        fontSize: 18,
+      },
+      hiddenItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        zIndex: -1
+      },
+
+      editButton: {
+        backgroundColor: palette.DarkGreen,
+        height: 65,
+        flexDirection:'row',
+        alignItems:'center',
+        width: 50,
+        justifyContent:'center'
+        // padding: 10,
+      },
+      deleteButton: {
+        backgroundColor: palette.Red_500,
+        height: 65,
+                flexDirection:'row',
+        alignItems:'center',
+        width: 50,
+        justifyContent:'center'
+        // padding: 10,
+      },
+      buttonText: {
+        color: '#fff',
+        fontSize: 16,
+      },
+
+      centeredView: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      },
+      modalView: {
+        width: 300,
+        backgroundColor: 'white',
+        borderRadius: 20,
+        padding: 35,
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: {
+          width: 0,
+          height: 2,
+        },
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+        elevation: 5,
+      },
+      modalTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 15,
+      },
+      modalText: {
+        marginBottom: 15,
+        textAlign: 'center',
+      },
+      button: {
+        backgroundColor: palette.DarkGreen,
+        borderRadius: 10,
+        padding: 10,
+        elevation: 2,
+        flexDirection:'row',
+        alignItems:'center', 
+        gap: 5
+      },
+      notBold: {
+        fontWeight: 'bold',
+        color: palette.Red_600 
+    },
+
+    btnPopArea:{
+        display:'flex',
+        flexDirection: 'row',
+        gap: 20
+    },
+
+    btnDelete:{
+        backgroundColor: palette.Red_500
     }
+    //   buttonText: {
+    //     color: 'white',
+    //     fontWeight: 'bold',
+    //     textAlign: 'center',
+    //   },
     
     // btnBack:{
     //     width: '49%',

@@ -1,13 +1,30 @@
 import { palette } from '@/theme/themes';
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Dimensions, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 class CCustomSearchProps{
     height?: number
     placeholder?: string 
+    onBlurValue?: (text: string) => void;
+    value?: string;
+    onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
 }
 
-const CCustomSearch: React.FC<CCustomSearchProps> = ({height = 35, placeholder = ''}) => {
+const CCustomSearch: React.FC<CCustomSearchProps> = ({height = 35, placeholder = '', onBlurValue, onChangeValue , value = ''}) => {
     const [isFocusInput, setIsFocusInput] = useState(false)
+    const [valueInput, setValueInput] = useState('')
+    
+      // Hàm xử lý khi giá trị thay đổi
+      const handleChangeText = (data: string) => {
+        setValueInput(data)
+        if (onChangeValue) {
+            onChangeValue(data);
+        }
+    };
+
+    useEffect(() => {
+        setValueInput(value)
+    }, [value])
+    
     return(
         <View style={styles.container}>
             <TextInput
@@ -18,7 +35,13 @@ const CCustomSearch: React.FC<CCustomSearchProps> = ({height = 35, placeholder =
                 ]}
                 placeholder={placeholder}
                 onFocus={() => setIsFocusInput(true)}
-                onBlur={() => setIsFocusInput(false)}
+                onBlur={() => {
+                    setIsFocusInput(false);
+                    if (onBlurValue) {
+                        onBlurValue(valueInput);
+                    }
+                }}
+                onChangeText={handleChangeText}
             />
         </View>
     )
