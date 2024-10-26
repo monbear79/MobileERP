@@ -9,7 +9,7 @@ export default class MFunctionModuleModel {
     ImageSetting: string = '';
     ActivityID: number = null;
     DLLPackage: string = '';
-    ListAPI: []
+    ListAPI: MFunctionAPIModel[]
 }
 
 export class MFunctionAPIModel{

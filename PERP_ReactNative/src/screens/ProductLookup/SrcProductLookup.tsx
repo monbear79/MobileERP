@@ -13,13 +13,13 @@ import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { MWareHouseStockModel } from "./shared/models/M-WareHouseStock.model";
 import MReponseModel from "@/shared/models/M-Reponse.model";
 import useApiHook from "@/shared/services/axios-service";
-import { API_LIST } from "@/shared/constant/api-list.const";
 import { API_METHOD_ENUM } from "@/shared/enum/api-method.enum";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import CToast from "@/shared/components/C-Toast/C-CustomToast/C-CustomToast";
 import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
+import { useApiService } from "@/shared/services/api-service";
 
 
 const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
@@ -42,10 +42,9 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   const [showDialog, setShowDialog] = React.useState(false)
   const [messageDialog, setMessageDialog] = React.useState('')
 
-
-  if (route) {
-    // console.log(route.params.dataFunction.ListAPI)
-  }
+  const apiService = useApiService();
+  const apis = apiService.function(route.params.dataFunction.ListAPI);
+  
 
 
   //#region API

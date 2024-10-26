@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
       marginBottom: 5,
     },
     groupButton:{
-      width:'49%',
+      width:'49.5%',
       display:'flex',
       flexDirection:'row',
       alignSelf: 'flex-start',

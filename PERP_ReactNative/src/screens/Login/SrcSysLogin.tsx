@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as React from 'react';
 import styles from "./SysLoginStyles";
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
@@ -14,60 +14,120 @@ import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import Validator from '@/shared/utils/dataValidate';
 import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
-import { NavigationProp, ParamListBase, useNavigation } from '@react-navigation/native';
 import CLoading from '@/shared/components/C-Loading/C-Loading';
-import useApiHook from '@/shared/services/axios-service';
-import { API_LIST } from '@/shared/constant/api-list.const';
-import { API_METHOD_ENUM } from '@/shared/enum/api-method.enum';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
-import TokenModel from './shared/models/M-Token.model';
+import { useApiService } from '@/shared/services/api-service';
+
 
 const SrcSysLogin: React.FC = (props: any) => {
-    const [email, setEmail] = useState('quoc.ct');
-    const [password, setPassword] = useState('100189');
+    const [email, setEmail] = useState(null);
+    const [password, setPassword] = useState(null);
     const [showPassword, setShowPassword] = useState(false);
     const [emailFocused, setEmailFocused] = useState(false);
     const [passwordFocused, setPasswordFocused] = useState(false);
+    const [loginParams, setLoginParams] = useState(null); 
 
     //toast
     const { showToast } = useToast();
 
-    const [loginParams, setLoginParams] = useState(null); // State for login parameters
-
-    // API call using your custom hook
-    const { data: loginData, loading, error } = useApiHook<TokenModel>({
-      url: API_LIST.GetToken,
-      method: API_METHOD_ENUM.POST,
-      params: loginParams,
-    });
-
-
-    useEffect(() => {
-      if (loginData) {
-          const token = loginData.access_token;
-          const refreshToken = loginData.refresh_token;
-          zustandMMKVStorage.setItem('token', token);
-          zustandMMKVStorage.setItem('refreshToken', refreshToken);
-          props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
-          showToast("Đăng nhập thành công", ENumToastType.SUCCESS);
-          setEmail(null);
-          setPassword(null);
-          setLoginParams(null);
-        }
-    }, [loginData]);
-
-
-    const handleLoginPress = useCallback(() => {
-      setLoginParams(null)
-      if (!Validator.hasValue(email)) {
-        showToast("Bạn chưa nhập vào Tài khoản", ENumToastType.WARNING);
-      } else if (!Validator.hasValue(password)) {
-        showToast("Bạn chưa nhập vào Mật khẩu", ENumToastType.WARNING);
-      } else {
-        setLoginParams({[email]: password}); 
-       
+    //api
+    const apiService = useApiService();
+    const module = 
+      {
+        ListAPI: [
+          {
+            Code: 1,
+            Name:  'api 1',
+            Variable:  'getListA',
+            API:  'http://getListA',
+          },
+          {
+            Code: 2,
+            Name:  'api 2',
+            Variable:  'getListB',
+            API:  'http://getListB',
+          },
+          {
+            Code: 3,
+            Name:  'api 3',
+            Variable:  'getListC',
+            API:  'http://getListC',
+          }
+        ]
       }
-    }, [email, password]);
+
+
+   const apis = apiService.function(module.ListAPI);
+    
+  //  const handleSomeAction = async () => {
+  //    try {
+  //      // Giả sử có API "GetData" trong module.ListAPI
+  //      const response = await apis.getListA({ someParam: 'value' });
+  //      console.log(response)
+  //      // Xử lý response
+  //    } catch (error) {
+  //      // Xử lý error
+  //    }
+  //  };
+
+   const { fetchData,data:loginData, loading, error } = apiService.auth.GetToken(loginParams);
+
+   useEffect(() => {
+    if (loginParams) {
+        fetchData();
+    }
+}, [loginParams]); // Dependency là loginParams
+
+// Effect xử lý khi có loginData
+useEffect(() => {
+    if (loginData) {
+        const token = loginData.access_token;
+        const refreshToken = loginData.refresh_token;
+        
+        if (token && refreshToken) {
+            zustandMMKVStorage.setItem('token', token);
+            zustandMMKVStorage.setItem('refreshToken', refreshToken);
+            props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
+            showToast("Đăng nhập thành công", ENumToastType.SUCCESS);
+            setEmail(null);
+            setPassword(null);
+            setLoginParams(null);
+        }
+    }
+}, [loginData]);
+
+// Handle login errors
+useEffect(() => {
+    if (error) {
+        console.error('Login error details:', error);
+        showToast("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin đăng nhập.", ENumToastType.ERROR);
+    }
+}, [error]);
+
+const handleLoginPress = useCallback(() => {
+    if (!Validator.hasValue(email)) {
+        showToast("Bạn chưa nhập vào Tài khoản", ENumToastType.WARNING);
+        return;
+    }
+    
+    if (!Validator.hasValue(password)) {
+        showToast("Bạn chưa nhập vào Mật khẩu", ENumToastType.WARNING);
+        return;
+    }
+
+    try {
+        const params = {
+            [email]:password
+        };
+        
+        // console.log('Sending login params:', params);
+        setLoginParams(params); // Chỉ cần set loginParams, useEffect sẽ tự động gọi fetchData
+    } catch (err) {
+        console.error('Login error:', err);
+        showToast("Đăng nhập thất bại", ENumToastType.ERROR);
+    }
+}, [email, password]);
+
 
     const handleEmailChange = useCallback((text) => {
       setEmail(text);
@@ -79,10 +139,10 @@ const SrcSysLogin: React.FC = (props: any) => {
 
 
 
-
+    // <CLoading loading={loading} />
     return (
         <View style={styles.container}>
-          <CLoading loading={loading} />
+         
 
          <Image source={require('@/assets/images/bps_logo.jpg')} style={styles.logo}/>
       

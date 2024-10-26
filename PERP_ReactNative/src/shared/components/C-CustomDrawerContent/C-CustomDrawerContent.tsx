@@ -5,20 +5,35 @@ import { Dropdown } from 'react-native-element-dropdown';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 import CFunctionDashboardList from '@/screens/Dashborad/shared/components/C-FunctionDashboardList';
 import useApiHook from '@/shared/services/axios-service';
-import { API_LIST } from '@/shared/constant/api-list.const';
+// import { API_LIST } from '@/shared/constant/api-list.const';
 import { API_METHOD_ENUM } from '@/shared/enum/api-method.enum';
 import MCompanyModel from '@/shared/models/MCompanyModel';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { CommonActions } from '@react-navigation/native';
+import { useApiList } from '@/shared/constant/api-list.const';
+import { useApiService } from '@/shared/services/api-service';
 
 
 function CCustomDrawerContent(props) {
 
+	const apiService = useApiService();
 	//#region  API
-	const { data, loading, error } = useApiHook<MCompanyModel[]>({
-		url: API_LIST.GetCompany,
-		method: API_METHOD_ENUM.POST,
-	  });
+	const { fetchData,data: data, loading, error } = apiService.admin.GetCompany();
+	// Gọi API và cập nhật state khi có dữ liệu
+    useEffect(() => {
+		const fetchApiData = async () => {
+			try {
+				await fetchData();
+			} catch (error) {
+				console.error('Error fetching data:', error);
+			}
+		};
+  
+		fetchApiData();
+	  }, []);
+  
+
+	  
 	//#endregion
 
 	  const [selectedDropdownValue, setSelectedDropdownValue] = useState(null);

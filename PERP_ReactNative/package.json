@@ -38,6 +38,7 @@
     "react-native": "0.73.4",
     "react-native-camera": "^4.2.1",
     "react-native-date-picker": "^5.0.7",
+    "react-native-device-info": "^13.1.0",
     "react-native-element-dropdown": "^2.12.1",
     "react-native-fast-image": "^8.6.3",
     "react-native-gesture-handler": "^2.18.1",

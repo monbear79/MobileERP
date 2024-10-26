@@ -107,6 +107,7 @@ function ApplicationNavigator() {
 			return {
 			  headerStyle: styles.headerStyle,
 			  headerTintColor: 'white',
+			  swipeEnabled: route.name !== ENUM_SCREEN_NAME.LOGIN_SCREEN && route.name !== ENUM_SCREEN_NAME.CONFIG_SCREEN
 			};
 		  }}
 		  drawerContent={(props) => (
@@ -128,6 +129,7 @@ function ApplicationNavigator() {
 				// )}
 				options={{
 					headerShown: screen.isDrawerShow,
+					
 					headerTitle: screen.name === ENUM_SCREEN_NAME.DASHBOARD_SCREEN ? () => (
 					<View>
 						<Text style={styles.title}>{selectedDropdownValue}</Text>

@@ -1,34 +1,93 @@
-import React, { useState } from 'react';
-import styles from './SysLoginStyles'; 
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Image,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
-} from 'react-native';
+// src/screens/SrcSysConfig.tsx
+import React, { useEffect, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, Image, KeyboardAvoidingView, ScrollView, Platform, Alert } from 'react-native';
+import DeviceInfo from 'react-native-device-info';
+import { zustandMMKVStorage } from '@/shared/utils/storage';
+import { DEFAULT_CONFIG } from '@/shared/constant/value.const';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
+import styles from './SysLoginStyles';
+import { useConfigStore } from '@/shared/contexts/configServer.context';
 
 
 const SrcSysConfig: React.FC = (props: any) => {
-  const [serverWeb, setServerWeb] = useState('http://172.16.10.86:71/');
-  const [serverStore, setServerStore] = useState('http://172.16.10.86:71/pos/onl/');
-  const [imeCode, setImeCode] = useState('946122029688289');
+  const { AUTHEN_BASE_URL, SERVICE_BASE_URL, setConfig } = useConfigStore(); // Sử dụng store
+  // State để lưu giá trị tạm thời của config
+  const [configUrls, setConfigUrls] = useState({
+    AUTHEN_BASE_URL: AUTHEN_BASE_URL || DEFAULT_CONFIG.AUTHEN_BASE_URL,
+    SERVICE_BASE_URL: SERVICE_BASE_URL || DEFAULT_CONFIG.SERVICE_BASE_URL,
+  });
+  const [imeCode, setImeCode] = useState('');
   const [configOrderFocused, setConfigOrderFocused] = useState(false);
   const [configStoreFocused, setConfigStoreFocused] = useState(false);
+
+  
+
+  useEffect(() => {
+    getAndroidId();
+    loadSavedConfig();
+  }, []);
+
+  const getAndroidId = async () => {
+    try {
+      const id = await DeviceInfo.getUniqueId();
+      setImeCode(id);
+    } catch (error) {
+      console.error('Error getting Android ID:', error);
+    }
+  };
+
+  // Load config đã lưu
+  const loadSavedConfig = async () => {
+    try {
+      const savedConfig = await zustandMMKVStorage.getItem('APP_CONFIG');
+      if (savedConfig) {
+        const parsed = JSON.parse(savedConfig);
+        setConfigUrls(parsed);
+      }
+    } catch (error) {
+      console.error('Error loading config:', error);
+    }
+  };
+
+  const handleSave = async () => {
+    try {
+      if (!configUrls.AUTHEN_BASE_URL || !configUrls.SERVICE_BASE_URL) {
+        Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ thông tin cấu hình');
+        return;
+      }
+
+      // Lưu vào Storage và set global variable
+      await zustandMMKVStorage.setItem('APP_CONFIG', JSON.stringify(configUrls));
+      setConfig(configUrls.AUTHEN_BASE_URL, configUrls.SERVICE_BASE_URL);
+      
+
+      Alert.alert('Thành công', 'Đã lưu cấu hình thành công', [
+        {
+          text: 'OK',
+          onPress: () => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN),
+        },
+      ]);
+    } catch (error) {
+      console.error('Error saving config:', error);
+      Alert.alert('Lỗi', 'Không thể lưu cấu hình. Vui lòng thử lại');
+    }
+  };
+
+  const handleCancel = async () => {
+    const savedConfig = await zustandMMKVStorage.getItem('APP_CONFIG');
+      if (savedConfig) {
+        const parsed = JSON.parse(savedConfig);
+        setConfigUrls(parsed);
+      }
+    props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
+  }
+  
   return (
     <KeyboardAvoidingView 
-    behavior={Platform.OS === "ios" ? "padding" : "height"}
-    style={{flex: 1}}
-    keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
-  >
-    <ScrollView 
-      contentContainerStyle={{flexGrow: 1, justifyContent: 'center',}}
-      keyboardShouldPersistTaps="handled"
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{flex: 1}}
     >
+      <ScrollView contentContainerStyle={{flexGrow: 1, justifyContent: 'center'}}>
         <View style={styles.container}>
           <Image
             source={require('@/assets/images/bps_logo.jpg')}
@@ -42,9 +101,11 @@ const SrcSysConfig: React.FC = (props: any) => {
           </View>
           <View style={[styles.inputContainer, configOrderFocused && styles.inputFocused]}>
             <TextInput
-              style={[styles.input]}
-              value={serverWeb}
-              onChangeText={setServerWeb}
+              style={styles.input}
+              value={configUrls.AUTHEN_BASE_URL}
+              onChangeText={(value) => 
+                setConfigUrls(prev => ({ ...prev, AUTHEN_BASE_URL: value }))
+              }
               onFocus={() => setConfigOrderFocused(true)}
               onBlur={() => setConfigOrderFocused(false)}
             />
@@ -55,20 +116,22 @@ const SrcSysConfig: React.FC = (props: any) => {
           </View>
           <View style={[styles.inputContainer, configStoreFocused && styles.inputFocused]}>
             <TextInput
-              style={[styles.input]}
-              value={serverStore}
-              onChangeText={setServerStore}
+              style={styles.input}
+              value={configUrls.SERVICE_BASE_URL}
+              onChangeText={(value) => 
+                setConfigUrls(prev => ({ ...prev, SERVICE_BASE_URL: value }))
+              }
               onFocus={() => setConfigStoreFocused(true)}
               onBlur={() => setConfigStoreFocused(false)}
             />
           </View>
 
           <View style={styles.widthFull}>
-            <Text style={styles.labelText}>Mã máy IME</Text>
+            <Text style={styles.labelText}>Mã máy IMEI</Text>
           </View>
-          <View style={[styles.inputContainer]}>
+          <View style={styles.inputContainer}>
             <TextInput
-              style={[styles.input, { backgroundColor: '#E5E5E5' }]}
+              style={[styles.input, { backgroundColor: '#f0f3f5', color: 'black' }]}
               value={imeCode}
               editable={false}
             />
@@ -77,20 +140,20 @@ const SrcSysConfig: React.FC = (props: any) => {
           <View style={styles.groupButton}>
             <TouchableOpacity
               style={styles.loginButton}
-              onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)}
+              onPress={handleCancel}
             >
               <Text style={styles.loginButtonText}>HỦY</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.loginButton}
-              onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)}
+              onPress={handleSave}
             >
               <Text style={styles.loginButtonText}>LƯU</Text>
             </TouchableOpacity>
           </View>
         </View>
-        </ScrollView>
-        </KeyboardAvoidingView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 

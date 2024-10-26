@@ -13,6 +13,7 @@ import CToast from './shared/components/C-Toast/C-CustomToast/C-CustomToast';
 const queryClient = new QueryClient();
 
 function App() {
+	
 	return (
 		<QueryClientProvider client={queryClient}>
 			<ThemeProvider storage={zustandMMKVStorage}>
