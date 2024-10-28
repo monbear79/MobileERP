@@ -20,8 +20,8 @@ import { useApiService } from '@/shared/services/api-service';
 
 
 const SrcSysLogin: React.FC = (props: any) => {
-    const [email, setEmail] = useState(null);
-    const [password, setPassword] = useState(null);
+    const [email, setEmail] = useState('quoc.ct');
+    const [password, setPassword] = useState('100189');
     const [showPassword, setShowPassword] = useState(false);
     const [emailFocused, setEmailFocused] = useState(false);
     const [passwordFocused, setPasswordFocused] = useState(false);

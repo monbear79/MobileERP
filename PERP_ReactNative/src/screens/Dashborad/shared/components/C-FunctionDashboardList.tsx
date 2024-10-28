@@ -95,7 +95,7 @@ const CFunctionDashboardList = ({isDrawer}) => {
                     keyExtractor={(item, index) => index.toString()}
                     renderItem={({ item }) => (
                         <View style={[styles.item, { width: (windowWidth / 3) }]}>
-                            <CFunctionDashboardItem dataFunction={item} navigation={navigation} />
+                            <CFunctionDashboardItem dataFunction={item} navigation={navigation}/>
                         </View>
                     )}
                 />

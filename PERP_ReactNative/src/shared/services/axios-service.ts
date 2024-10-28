@@ -140,8 +140,8 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     // fetchData
     const fetchData = async (): Promise<T> => {
         try {
-            console.log('fetchData called with params:', params); // Thêm log
-            console.log("api: ", url)
+            // console.log('fetchData called with params:', params); // Thêm log
+            // console.log("api: ", url)
             setLoading(true);
             setError(null);
 
