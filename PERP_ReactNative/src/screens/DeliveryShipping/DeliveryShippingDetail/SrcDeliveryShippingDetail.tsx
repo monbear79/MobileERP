@@ -6,10 +6,12 @@ import styles from "./SrcDeliveryShippingDetailStyles";
 import CCustomList from "@/shared/components/C-CustomList/CCustomList";
 import { useNavigation } from "@react-navigation/native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+import { useEffect, useState } from "react";
 
 
-const SrcDeliveryShippingDetail: React.FC= () => {
-
+const SrcDeliveryShippingDetail: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
+    
+    
     const data = [
         { text: "Khám phá những bí ẩn của vũ trụ và những hành tinh xa xôi", value: 1 },
         { text: "Hành trình tìm hiểu lịch sử nhân loại qua các thời kỳ", value: 2 },
@@ -27,18 +29,26 @@ const SrcDeliveryShippingDetail: React.FC= () => {
         { text: "Sự thay đổi của các thành phố thông minh và cuộc sống đô thị", value: 14 },
         { text: "Bí mật của các nền văn minh cổ đại và các di tích lịch sử", value: 15 }
     ];
-    const navigation = useNavigation()
+    const [shipper, setShipper ] = useState(null);
+    const itemRouter = route.params.item
+
+    useEffect(() => {
+        if(itemRouter){
+            setShipper(itemRouter)
+        }
+    },[itemRouter])
 
     const handleBack = () => {
-    navigation.goBack()
+        navigation.goBack()
     }
+
     return (
         <View style={styles.container}>
             {/* Đơn vị vận chuyển */}
             <View style={styles.area}>
                 <Text style={styles.title}>Đơn vị vận chuyển</Text>
                 <View>
-                    <Text style={styles.textShipping}>Giao hàng tiết kiệm</Text>
+                    <Text style={styles.textShipping}>{shipper ? shipper.VNName : ""}</Text>
                 </View>
             </View>
 
@@ -62,7 +72,7 @@ const SrcDeliveryShippingDetail: React.FC= () => {
             <View style={styles.area}>
                 <Text style={styles.title}>Danh sách đơn hàng cần giao</Text>
                 <View style={styles.orderListArea}>
-                    <CCustomList data={data} type={100}/>
+                    <CCustomList data={data} textField='text'  type={100}/>
                 </View>
             </View>
 

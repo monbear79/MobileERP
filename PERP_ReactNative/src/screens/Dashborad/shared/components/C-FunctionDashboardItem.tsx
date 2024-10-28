@@ -1,3 +1,4 @@
+import { zustandMMKVStorage } from "@/shared/utils/storage";
 import * as React from "react"
 import { useEffect, useState } from "react";
 import { Animated, Image, StyleSheet, Text, TouchableWithoutFeedback, View } from "react-native"
@@ -8,6 +9,7 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
 
     const onPress = () => {
         if (dataFunction) {
+            zustandMMKVStorage.setItem("FunctionInModule",JSON.stringify(dataFunction))
             navigation.navigate(dataFunction.DLLPackage,{dataFunction});
         }
     }

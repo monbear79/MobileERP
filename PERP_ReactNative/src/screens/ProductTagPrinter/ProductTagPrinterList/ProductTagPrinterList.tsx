@@ -2,7 +2,6 @@ import { Button, Dimensions, FlatList, Image, ScrollView, Text, TextInput, Touch
 import * as React from 'react'
 import styles from "./ProductTagPrinterListStyles"
 import CCustomSearch from "@/shared/components/C-CustomSearch/CCustomSearch"
-import { CCustomList } from "@/shared/components/C-CustomList/CCustomList"
 import { useNavigation } from "@react-navigation/native"
 import { Dropdown } from "react-native-element-dropdown"
 import { palette } from "@/theme/themes"

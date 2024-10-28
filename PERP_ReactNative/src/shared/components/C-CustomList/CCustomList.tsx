@@ -27,7 +27,7 @@ const CCustomList:React.FC<CCustomListProp> = ({data, type, textField}) => {
             await zustandMMKVStorage.setItem('warehouseReceive', JSON.stringify(item) )
             navigation.navigate(ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN,{item})
         }else if(typeData == 1){
-            navigation.navigate(ENUM_SCREEN_NAME.DELIVERY_SHIPPING_DETAIL_SREEN)
+            navigation.navigate(ENUM_SCREEN_NAME.DELIVERY_SHIPPING_DETAIL_SREEN,{item})
         }
     }
       
