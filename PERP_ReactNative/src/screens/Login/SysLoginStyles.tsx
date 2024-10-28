@@ -59,11 +59,19 @@ const styles = StyleSheet.create({
       width: 20,
       height: 20,
     },
-    loginButton: {
+    button: {
       backgroundColor: palette.Darkgreen_650,
       padding: 15,
       borderRadius: 5,
       width: '100%',
+    },
+    cancelButton:{
+      backgroundColor:'white',
+      borderWidth:1,
+      borderColor:palette.Darkgreen_650
+    },
+    cancelText:{
+      color:palette.Darkgreen_650
     },
     loginButtonText: {
       color: '#fff',

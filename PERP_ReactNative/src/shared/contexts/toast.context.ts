@@ -25,7 +25,7 @@ export const useToastLogic = (): ToastContextType => {
     setToast({ message, visible: true, type });
     setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
-    }, 1500);
+    }, 2000);
   };
 
   return { toast, showToast };

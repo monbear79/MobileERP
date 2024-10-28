@@ -3,7 +3,7 @@ import * as React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
 import { faQrcode } from '@fortawesome/free-solid-svg-icons';
 import styles from "./SrcDeliveryShippingDetailStyles";
-import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
+import CCustomList from "@/shared/components/C-CustomList/CCustomList";
 import { useNavigation } from "@react-navigation/native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 

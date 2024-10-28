@@ -140,6 +140,8 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     // fetchData
     const fetchData = async (): Promise<T> => {
         try {
+            console.log('fetchData called with params:', params); // Thêm log
+            console.log("api: ", url)
             setLoading(true);
             setError(null);
 
@@ -163,6 +165,7 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
             } catch (error) {
                 if (axios.isAxiosError(error) && error.response?.status === 401) {
                     // Token expired, try to refresh
+                    
                     const newToken = await refreshToken();
                     //todo- check token refresh để đăng xuất về login nếu không token fail
                     const newConfig = createAxiosConfig(newToken);
@@ -178,7 +181,7 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
                 errorMessage = error.response?.data?.message || 'Request failed';
             }
             setError(errorMessage);
-            throw new Error(errorMessage);
+            // throw new Error(errorMessage);
         } finally {
             setLoading(false);
         }

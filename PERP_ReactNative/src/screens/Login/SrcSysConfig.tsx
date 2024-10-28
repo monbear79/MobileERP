@@ -7,6 +7,8 @@ import { DEFAULT_CONFIG } from '@/shared/constant/value.const';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 import styles from './SysLoginStyles';
 import { useConfigStore } from '@/shared/contexts/configServer.context';
+import { useToast } from '@/shared/contexts/toast.context';
+import { ENumToastType } from '@/shared/enum/toast-type.enum';
 
 
 const SrcSysConfig: React.FC = (props: any) => {
@@ -20,7 +22,8 @@ const SrcSysConfig: React.FC = (props: any) => {
   const [configOrderFocused, setConfigOrderFocused] = useState(false);
   const [configStoreFocused, setConfigStoreFocused] = useState(false);
 
-  
+   //toast
+   const { showToast } = useToast();
 
   useEffect(() => {
     getAndroidId();
@@ -32,7 +35,7 @@ const SrcSysConfig: React.FC = (props: any) => {
       const id = await DeviceInfo.getUniqueId();
       setImeCode(id);
     } catch (error) {
-      console.error('Error getting Android ID:', error);
+      showToast(`Không thể lấy thông tin mã máy: ${error}`)
     }
   };
 
@@ -43,6 +46,7 @@ const SrcSysConfig: React.FC = (props: any) => {
       if (savedConfig) {
         const parsed = JSON.parse(savedConfig);
         setConfigUrls(parsed);
+        setConfig(parsed.AUTHEN_BASE_URL, parsed.SERVICE_BASE_URL);
       }
     } catch (error) {
       console.error('Error loading config:', error);
@@ -52,7 +56,7 @@ const SrcSysConfig: React.FC = (props: any) => {
   const handleSave = async () => {
     try {
       if (!configUrls.AUTHEN_BASE_URL || !configUrls.SERVICE_BASE_URL) {
-        Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ thông tin cấu hình');
+        showToast("Vui lòng nhập đầy đủ thông tin cấu hình", ENumToastType.WARNING);
         return;
       }
 
@@ -60,16 +64,10 @@ const SrcSysConfig: React.FC = (props: any) => {
       await zustandMMKVStorage.setItem('APP_CONFIG', JSON.stringify(configUrls));
       setConfig(configUrls.AUTHEN_BASE_URL, configUrls.SERVICE_BASE_URL);
       
-
-      Alert.alert('Thành công', 'Đã lưu cấu hình thành công', [
-        {
-          text: 'OK',
-          onPress: () => props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN),
-        },
-      ]);
+      showToast("Đã lưu cấu hình thành công",ENumToastType.SUCCESS)
+      props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
     } catch (error) {
-      console.error('Error saving config:', error);
-      Alert.alert('Lỗi', 'Không thể lưu cấu hình. Vui lòng thử lại');
+      showToast(`Không thể lưu cấu hình. Vui lòng thử lại: ${error}`)
     }
   };
 
@@ -139,13 +137,13 @@ const SrcSysConfig: React.FC = (props: any) => {
 
           <View style={styles.groupButton}>
             <TouchableOpacity
-              style={styles.loginButton}
+              style={[styles.button,styles.cancelButton]}
               onPress={handleCancel}
             >
-              <Text style={styles.loginButtonText}>HỦY</Text>
+              <Text style={[styles.loginButtonText,styles.cancelText]}>HỦY</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.loginButton}
+              style={styles.button}
               onPress={handleSave}
             >
               <Text style={styles.loginButtonText}>LƯU</Text>

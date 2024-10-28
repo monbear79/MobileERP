@@ -20,6 +20,8 @@ function CCustomDrawerContent(props) {
 	//#region  API
 	const { fetchData,data: data, loading, error } = apiService.admin.GetCompany();
 	// Gọi API và cập nhật state khi có dữ liệu
+	const state = zustandMMKVStorage.getItem('stateLogin')
+	
     useEffect(() => {
 		const fetchApiData = async () => {
 			try {
@@ -28,9 +30,11 @@ function CCustomDrawerContent(props) {
 				console.error('Error fetching data:', error);
 			}
 		};
-  
-		fetchApiData();
-	  }, []);
+		
+		if(state && state == "true"){
+			fetchApiData();
+		}
+	  }, [state]);
   
 
 	  
@@ -63,8 +67,9 @@ function CCustomDrawerContent(props) {
 
 	  const onLogOut = () => {
 		//todo
-		// zustandMMKVStorage.removeItem('token');
-        // zustandMMKVStorage.removeItem('refreshToken');
+		zustandMMKVStorage.removeItem('stateLogin')
+		zustandMMKVStorage.removeItem('token');
+        zustandMMKVStorage.removeItem('refreshToken');
 		props.navigation.dispatch(
 			CommonActions.reset({
 			  index: 0,

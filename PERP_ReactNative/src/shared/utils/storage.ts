@@ -22,7 +22,7 @@ export const zustandMMKVStorage: StateStorage = {
         return appPersistStorage.set(name, value);
     },
 
-    getItem: (name: string) => {
+    getItem: (name: string): string | null => {
         const value = appPersistStorage.getString(name);
         return value ?? null;
     },
@@ -30,6 +30,7 @@ export const zustandMMKVStorage: StateStorage = {
     removeItem: (name: string) => {
         return appPersistStorage.delete(name);
     },
+    
 };
 
 

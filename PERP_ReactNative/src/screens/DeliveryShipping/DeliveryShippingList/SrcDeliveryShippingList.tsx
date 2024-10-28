@@ -1,6 +1,6 @@
 import {Button, StyleSheet, Text, View} from "react-native"
 import * as React from 'react';
-import { CCustomList } from "@/shared/components/C-CustomList/CCustomList";
+import CCustomList from "@/shared/components/C-CustomList/CCustomList";
 
 const SrcDeliveryShippingList: React.FC = (props: any) => {
     const data = [

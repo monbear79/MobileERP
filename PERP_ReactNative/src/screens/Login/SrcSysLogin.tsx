@@ -32,32 +32,6 @@ const SrcSysLogin: React.FC = (props: any) => {
 
     //api
     const apiService = useApiService();
-    const module = 
-      {
-        ListAPI: [
-          {
-            Code: 1,
-            Name:  'api 1',
-            Variable:  'getListA',
-            API:  'http://getListA',
-          },
-          {
-            Code: 2,
-            Name:  'api 2',
-            Variable:  'getListB',
-            API:  'http://getListB',
-          },
-          {
-            Code: 3,
-            Name:  'api 3',
-            Variable:  'getListC',
-            API:  'http://getListC',
-          }
-        ]
-      }
-
-
-   const apis = apiService.function(module.ListAPI);
     
   //  const handleSomeAction = async () => {
   //    try {
@@ -70,21 +44,22 @@ const SrcSysLogin: React.FC = (props: any) => {
   //    }
   //  };
 
-   const { fetchData,data:loginData, loading, error } = apiService.auth.GetToken(loginParams);
+   const { fetchData, data:loginData, loading, error } = apiService.auth.GetToken(loginParams);
 
    useEffect(() => {
+    zustandMMKVStorage.removeItem("stateLogin")
     if (loginParams) {
         fetchData();
     }
-}, [loginParams]); // Dependency là loginParams
+}, [loginParams]);
 
 // Effect xử lý khi có loginData
 useEffect(() => {
     if (loginData) {
         const token = loginData.access_token;
         const refreshToken = loginData.refresh_token;
-        
         if (token && refreshToken) {
+            zustandMMKVStorage.setItem('stateLogin', "true");
             zustandMMKVStorage.setItem('token', token);
             zustandMMKVStorage.setItem('refreshToken', refreshToken);
             props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
@@ -98,9 +73,8 @@ useEffect(() => {
 
 // Handle login errors
 useEffect(() => {
-    if (error) {
-        console.error('Login error details:', error);
-        showToast("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin đăng nhập.", ENumToastType.ERROR);
+    if (error && loginParams) {
+        showToast("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server", ENumToastType.ERROR);
     }
 }, [error]);
 
@@ -116,15 +90,10 @@ const handleLoginPress = useCallback(() => {
     }
 
     try {
-        const params = {
-            [email]:password
-        };
-        
-        // console.log('Sending login params:', params);
-        setLoginParams(params); // Chỉ cần set loginParams, useEffect sẽ tự động gọi fetchData
+        const params = {[email]:password};
+        setLoginParams(params);
     } catch (err) {
-        console.error('Login error:', err);
-        showToast("Đăng nhập thất bại", ENumToastType.ERROR);
+        showToast(`Đăng nhập thất bại: ${err}`, ENumToastType.ERROR);
     }
 }, [email, password]);
 
@@ -139,11 +108,11 @@ const handleLoginPress = useCallback(() => {
 
 
 
-    // <CLoading loading={loading} />
+   
     return (
         <View style={styles.container}>
          
-
+         <CLoading loading={loading} />
          <Image source={require('@/assets/images/bps_logo.jpg')} style={styles.logo}/>
       
           <Text style={styles.title}>Đăng nhập</Text>
@@ -186,7 +155,7 @@ const handleLoginPress = useCallback(() => {
           <TouchableOpacity style={styles.settingsIcon} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.CONFIG_SCREEN)}>
             <FontAwesomeIcon icon={faCog} size={20} color="gray" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.loginButton} onPress={() => handleLoginPress()}>
+          <TouchableOpacity style={styles.button} onPress={() => handleLoginPress()}>
             <Text style={styles.loginButtonText}>ĐĂNG NHẬP</Text>
           </TouchableOpacity>
         </View>

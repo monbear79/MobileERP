@@ -71,6 +71,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
     const APIGUpdateMobileProduct = async (product: MMobileProductModel) => {
         setIsLoading(true)
+     
         try {
             const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetListUpdate', {
                 method: 'POST',
@@ -82,8 +83,9 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                     product
                 ),
             });
-            console.log(product)
+           
             const jsonData: MReponseModel = await response.json();
+           
             if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
                 Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
                 handleClearForm()
