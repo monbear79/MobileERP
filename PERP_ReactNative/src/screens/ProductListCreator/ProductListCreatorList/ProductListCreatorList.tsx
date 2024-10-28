@@ -159,19 +159,18 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
             </Text>
             <View style={styles.btnPopArea}>
               <TouchableOpacity
+                style={[styles.button, styles.btnCancel]}
+                onPress={() => hanldeCancelDelete()}
+              >
+                <FontAwesomeIcon icon={faCancel} color={palette.DarkGreen} />
+                <Text style={[styles.buttonText, styles.btnTextCancel]}>HỦY</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
                 style={[styles.button, styles.btnDelete]}
                 onPress={() => handleDeleteProduct(itemDelete)}
               >
                 <FontAwesomeIcon icon={faTrash} color="white" />
                 <Text style={styles.buttonText}>ĐỒNG Ý</Text>
-
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.button}
-                onPress={() => hanldeCancelDelete()}
-              >
-                <FontAwesomeIcon icon={faCancel} color="white" />
-                <Text style={styles.buttonText}>HỦY</Text>
 
               </TouchableOpacity>
             </View>
