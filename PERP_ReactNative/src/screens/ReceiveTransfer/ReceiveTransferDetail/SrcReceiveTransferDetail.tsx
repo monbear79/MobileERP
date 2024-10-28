@@ -17,7 +17,8 @@ import { createMaterialTopTabNavigator } from '@react-navigation/material-top-ta
 import { boolean } from "zod";
 import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
-import { useNavigation } from "@react-navigation/native";
+import { NavigationProp, useNavigation } from "@react-navigation/native";
+import { MBarcodeWarehouseModel } from "../shared/models/M-BarcodeWarehouse.model";
 
 const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
 
@@ -69,6 +70,7 @@ const ScanToRecive = (statusAction) => {
   const [isLoading, setIsLoading] = React.useState(false)
 
   const token = zustandMMKVStorage.getItem('token');
+  const [warehouse, setWarehouse] = React.useState<MWarehouseModel>()
   const [editableBarcode, setEditableBarcode] = React.useState(true)
   const [listOfOrder, setListOfOrder] = React.useState<MOrderModel[]>([])
   const [currentOrder, setCurrentOrder] = React.useState<MOrderModel>()
@@ -80,7 +82,7 @@ const ScanToRecive = (statusAction) => {
 
   const Toast = useToast()
 
-  const APIGetMobProductTranfer = async (barcode: string) => {
+  const APIGetMobProductTranfer = async (BarcodeWarehouse: MBarcodeWarehouseModel) => {
     setIsLoading(true)
     try {
       const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobProductTranfer', {
@@ -89,15 +91,21 @@ const ScanToRecive = (statusAction) => {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          barcode
-        }),
+        body: JSON.stringify(BarcodeWarehouse),
       });
       const jsonData = await response.json();
-      setListOfOrder(jsonData.ListOfOrders)
-      setCurrentOrder(jsonData.ListOfOrders[0])
+      if(!jsonData){
+        Toast.showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING)
+      }else{
+        setEditableBarcode(false)
+        setListOfOrder(jsonData.ListOfOrders)
+        setCurrentOrder(jsonData.ListOfOrders[0])
+        Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
+
+      }
       setIsLoading(false)
-    } catch {
+    } catch(error) {
+      Toast.showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING)
       setIsLoading(false)
     }
   }
@@ -118,11 +126,35 @@ const ScanToRecive = (statusAction) => {
       const jsonData = await response.json();
       if(!jsonData){
         Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING)
-        // setIsStaff(true)
+        setIsStaff(true)
+        handleObjectOrderChange('StaffID', StaffID)
       }else{
         Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS)
+        handleObjectOrderChange('StaffID', StaffID)
         setIsStaff(jsonData)
       }
+
+      setIsLoading(false)
+    } catch {
+      setIsLoading(false)
+    }
+  }
+
+  const APIUpdateMobProductTranfer = async (order: MOrderModel) => {
+    setIsLoading(true)
+    try {
+      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/UpdateMobProductTranfer', {
+        method: 'POST', // Phương thức là POST
+        headers: {
+          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(
+          'IM77135'
+        ),
+      });
+      const jsonData = await response.json();
+      console.log(jsonData)
 
       setIsLoading(false)
     } catch {
@@ -144,25 +176,61 @@ const ScanToRecive = (statusAction) => {
 
   const handleGetStaffID = (data) => {
     setStaffID(data)
-  
+ 
   }
+
+    // Hàm để cập nhật giá trị của các trường trong order
+    const handleObjectOrderChange = (field, value) => {
+      setCurrentOrder(prevOrder => ({
+          ...prevOrder,
+          [field]: value,
+      }));
+  };
 
   const handleClear = () => {
     setBarcodeValue(null)
     setListOfOrder([])
     setCurrentOrder(null)
     setStatusInput(1)
+    setStaffID(null)
+    setIsStaff(false)
   }
 
   const handleRequestStaff = () => {
+    handleObjectOrderChange('Barcode', barcodeValue)
     setStatusInput(0)
     setEditableBarcode(true)
   }
 
+  const handleUpdateOrder = (order: MOrderModel) => {
+    APIUpdateMobProductTranfer(order)
+  }
+
+  const fetchWarehouse = async () => {
+    const fetchedWarehouseString = await zustandMMKVStorage.getItem('warehouseReceive');
+    
+    // Kiểm tra nếu fetchedWarehouseString là một chuỗi không rỗng
+    if (fetchedWarehouseString) {
+      try {
+        const fetchedWarehouse: MWarehouseModel = JSON.parse(fetchedWarehouseString);
+        setWarehouse(fetchedWarehouse);
+      } catch (error) {
+        console.error('Error parsing warehouse data:', error);
+        setWarehouse(null); // Hoặc xử lý lỗi theo cách bạn muốn
+      }
+    } else {
+      setWarehouse(null); // Nếu không có dữ liệu, set warehouse thành null
+    }
+  };
+
   React.useEffect(() => {
-    if (barcodeValue) {
-      APIGetMobProductTranfer(barcodeValue)
-      setEditableBarcode(false)
+    fetchWarehouse()
+  }, []);
+
+  React.useEffect(() => {
+    if (barcodeValue && warehouse.Code) {
+      const barCodeWarehouse: MBarcodeWarehouseModel = new MBarcodeWarehouseModel(barcodeValue, warehouse.Code)
+      APIGetMobProductTranfer(barCodeWarehouse)
     } else {
       setEditableBarcode(true)
     }
@@ -203,19 +271,12 @@ const ScanToRecive = (statusAction) => {
               value={currentOrder}
               onChange={item => {
                 setCurrentOrder(item)
-                // setValue(item.value);
-                // setIsFocus(false);
               }}
             />
           </View>
 
           <View style={[styles.area, styles.areaOrder]}>
-            {/* <Text style={styles.title}>Số lượng</Text>
-          <TextInput
-            editable={editableQuantity}
-            style={editableQuantity ? styles.inputQuantity : styles.inputQuantityDisable}
-          /> */}
-            <CCustomInput typeInput="number" value={currentOrder?.QtyReceived.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
+            <CCustomInput onBlurValue={(value) => handleObjectOrderChange('Quantity', value)} typeInput="number" value={currentOrder?.QtyReceived.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
           </View>
         </View>
 
@@ -247,7 +308,7 @@ const ScanToRecive = (statusAction) => {
         <TouchableOpacity onPress={() => handleRequestStaff()} style={[styles.btnAction, styles.btnDelete, listOfOrder.length > 0 ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
           <Text style={styles.textBtn}>SỬA SL</Text>
         </TouchableOpacity>
-        <TouchableOpacity  style={[styles.btnAction, styles.btnNext, isStaff ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
+        <TouchableOpacity onPress={() => handleUpdateOrder(currentOrder)}  style={[styles.btnAction, styles.btnNext, isStaff ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
           <Text style={styles.textBtn}>LƯU</Text>
         </TouchableOpacity>
       </View>
@@ -256,7 +317,7 @@ const ScanToRecive = (statusAction) => {
 }
 
 const ListProductReceived = () => {
-  const naviagtion = useNavigation()
+  const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
   const Toast = useToast()
 
   const [listTransfer, setListTransfer] = React.useState([])
@@ -281,9 +342,9 @@ const ListProductReceived = () => {
       const jsonData = await response.json();
       if(!jsonData.Message){
         setListTransfer(jsonData)
-        // Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
+        Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
       }else{
-        // Toast.showToast('Lấy data thất bại!', ENumToastType.ERROR)
+        Toast.showToast('Lấy data thất bại!', ENumToastType.ERROR)
       }
       setIsLoading(false)
     } catch {
@@ -307,9 +368,9 @@ const ListProductReceived = () => {
       const jsonData = await response.json();
       if(!jsonData.Message){
         setListTransferReceiving(jsonData)
-        // Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
+        Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
       }else{
-        // Toast.showToast('Lấy data thất bại!', ENumToastType.ERROR)
+        Toast.showToast('Lấy data thất bại!', ENumToastType.ERROR)
       }
       setIsLoading(false)
     } catch {
@@ -329,38 +390,36 @@ const ListProductReceived = () => {
   };
 
   const handleBack = () => {
-    // setStatusActive(0)
+    navigation.navigate('QUÉT NHẬN HÀNG')
   }
 
   const fetchWarehouse = async () => {
       const fetchedWarehouseString = await zustandMMKVStorage.getItem('warehouseReceive');
-      
-      // Kiểm tra nếu fetchedWarehouseString là một chuỗi không rỗng
       if (fetchedWarehouseString) {
         try {
           const fetchedWarehouse: MWarehouseModel = JSON.parse(fetchedWarehouseString);
           setWarehouse(fetchedWarehouse);
         } catch (error) {
           console.error('Error parsing warehouse data:', error);
-          setWarehouse(null); // Hoặc xử lý lỗi theo cách bạn muốn
+          setWarehouse(null);
         }
       } else {
-        setWarehouse(null); // Nếu không có dữ liệu, set warehouse thành null
+        setWarehouse(null);
       }
     };
 
   React.useEffect(() => {
-    const unsubscribe = naviagtion.addListener('focus', () => {
+    const unsubscribe = navigation.addListener('focus', () => {
       fetchWarehouse();
     });
 
     return unsubscribe
-  }, [naviagtion]);
+  }, [navigation]);
 
   React.useEffect(() => {
     if (warehouse) {
       GetMobAllTranfer(warehouse.Code);
-      GetMobAllTranferReceiving(warehouse.Code)
+      // GetMobAllTranferReceiving(warehouse.Code)
     }
   }, [warehouse]);
 
@@ -378,7 +437,7 @@ const ListProductReceived = () => {
           showsVerticalScrollIndicator={false}
           scrollEnabled={true}
           renderItem={({ item }) =>
-            <TouchableOpacity style={styles.itemList}>
+            <TouchableOpacity onPress={() => handleValueChange(item.Code, !item.checked)} style={styles.itemList}>
               <CheckBox
                 tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
                 disabled={false}

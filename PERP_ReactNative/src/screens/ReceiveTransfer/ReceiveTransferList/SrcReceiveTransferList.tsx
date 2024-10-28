@@ -3,6 +3,7 @@ import * as React from 'react';
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { MWarehouseModel } from "../shared/models/M-Warehouse.model";
 import CCustomList from "@/shared/components/C-CustomList/CCustomList";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
 
 const SrcRecieveTranferList: React.FC = (props: any) => {
     //#region  Varible
@@ -41,6 +42,7 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
     //#region UI
   return (
     <View style={styles.container}>
+      <CLoading loading={loading}/>
       <CCustomList data={listWarehouse} textField={'WHName'} type={0}/>
     </View>
 

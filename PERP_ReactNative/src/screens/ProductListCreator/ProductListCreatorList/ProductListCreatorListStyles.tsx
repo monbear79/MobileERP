@@ -182,6 +182,16 @@ const styles = StyleSheet.create({
 
     btnDelete:{
         backgroundColor: palette.Red_500
+    },
+
+    btnCancel:{
+      backgroundColor:palette.White,
+      borderColor: palette.DarkGreen,
+      borderWidth: 2
+    },
+
+    btnTextCancel:{
+      color: palette.DarkGreen
     }
     //   buttonText: {
     //     color: 'white',
