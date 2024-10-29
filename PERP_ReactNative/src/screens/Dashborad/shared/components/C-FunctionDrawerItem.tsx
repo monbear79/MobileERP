@@ -25,27 +25,21 @@ const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
         activeOpacity={0.5}
         onPress={onPress}>
             <View style={styleFunctionItem.card}>
-                <Image 
-                    style={styleFunctionItem.imageFunction}
-                    source={{
-                        uri: dataFunction.ImageSetting
-                    }}
-                    // tintColor="white"
-                />
+                <View style={styleFunctionItem.imageFunction}>
+                    <Image 
+                        style={styleFunctionItem.image}
+                        source={{
+                            uri: dataFunction.ImageSetting
+                        }}
+                        // tintColor="white"
+                    />
+                </View>
+               
                 <Text style={styleFunctionItem.nameFunction}>
                     {dataFunction.Vietnamese}
                 </Text>
             </View>
-            {/* <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text>
-            <Text style={{ fontSize: 24 }}>This is some sample text</Text> */}
+          
         </TouchableOpacity>
         
         
@@ -68,9 +62,15 @@ const styleFunctionItem = StyleSheet.create({
 		backgroundColor: 'silver', // Màu nền khi nhấn
 	},
     imageFunction: {
+        backgroundColor:"white",
+        marginRight: 10,
+        padding:1,
+        borderRadius:2
+    },
+    image:{
+       
         height: 20,
         width: 20,
-        marginRight: 10,
     },
     nameFunction: {
         color:'white',

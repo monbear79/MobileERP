@@ -10,6 +10,7 @@ import MReponseModel from "@/shared/models/M-Reponse.model";
 import MFunctionModuleModel from "../models/M-FunctionModule.model";
 import { useApiService } from "@/shared/services/api-service";
 import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
+import { zustandMMKVStorage } from "@/shared/utils/storage";
 
 
 const getWidth = () => {
@@ -22,22 +23,19 @@ const CFunctionDashboardList = ({isDrawer}) => {
   
   const apiService = useApiService();
   const { fetchData,data: apiData, loading, error } = apiService.admin.GetFunctionsInModule(19);
-
+  const state = zustandMMKVStorage.getItem('stateLogin')
 //#region api
 
 
     // Gọi API và cập nhật state khi có dữ liệu
     useEffect(() => {
       const fetchApiData = async () => {
-          try {
               await fetchData();
-          } catch (error) {
-              console.error('Error fetching data:', error);
-          }
       };
-
-      fetchApiData();
-    }, []);
+      if(state && state == "true"){
+          fetchApiData();
+      }
+    }, [state]);
 
     // Cập nhật state data khi apiData thay đổi
     useEffect(() => {
@@ -97,7 +95,7 @@ const CFunctionDashboardList = ({isDrawer}) => {
                     keyExtractor={(item, index) => index.toString()}
                     renderItem={({ item }) => (
                         <View style={[styles.item, { width: (windowWidth / 3) }]}>
-                            <CFunctionDashboardItem dataFunction={item} navigation={navigation} />
+                            <CFunctionDashboardItem dataFunction={item} navigation={navigation}/>
                         </View>
                     )}
                 />

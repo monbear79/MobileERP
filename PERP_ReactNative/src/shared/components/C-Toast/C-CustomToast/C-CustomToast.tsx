@@ -30,9 +30,9 @@ const CToast: React.FC = () => {
       case ENumToastType.SUCCESS:
         return palette.Darkgreen_650;
       case ENumToastType.ERROR:
-        return 'rgba(255, 0, 0, 0.8)';
+        return 'rgba(255, 0, 0, 1)';
       case ENumToastType.WARNING:
-        return 'rgba(255, 165, 0, 0.8)';
+        return 'rgba(255, 165, 0, 1)';
       default:
         return palette.Gray_300;
     }
