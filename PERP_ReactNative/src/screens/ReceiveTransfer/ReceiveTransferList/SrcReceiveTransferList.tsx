@@ -52,6 +52,7 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
 //#region Style
 const styles = StyleSheet.create({
   container: {
+    height: '100%',
     backgroundColor:'white',
     padding: 7
   }

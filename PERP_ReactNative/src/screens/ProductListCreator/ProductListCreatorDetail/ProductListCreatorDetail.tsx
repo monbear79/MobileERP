@@ -216,12 +216,13 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                 {/* Các nút Action */}
                 <View style={styles.btnArea}>
-                    <TouchableOpacity onPress={() => handleUpdateProductList()} style={[styles.btnAction, styles.btnUpdate, product ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
-                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
-                    </TouchableOpacity>
                     <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
                     </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleUpdateProductList()} style={[styles.btnAction, styles.btnUpdate, product ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
+                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
+                    </TouchableOpacity>
+                   
                 </View>
             </View>
         </ScrollView>
