@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
       textAlign: 'center',
     },
     button: {
+      width:120,
       backgroundColor: palette.DarkGreen,
       borderRadius: 10,
       padding: 10,

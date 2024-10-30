@@ -1,4 +1,4 @@
-import { Dimensions, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Dimensions, NativeSyntheticEvent, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
 import React, { useEffect, useState } from 'react';
 import { palette } from "@/theme/themes";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -13,10 +13,11 @@ class CCustomInputProps {
     showLockChecked?: boolean;
     titleLockChecked?: string;
     typeInput?: string;
-    value?: string; // Thay đổi kiểu value thành string
+    value?: string | number; 
     onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
     onBlurValue?: (text: string) => void;
-    secureTextEntry?: boolean
+    secureTextEntry?: boolean;
+    isNumber?:boolean;
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -30,17 +31,27 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
     typeInput = 'string',
-    secureTextEntry = false
+    secureTextEntry = false,
+    isNumber = false
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
-    const [valueInput, setValueInput] = useState('')
+    const [valueInput, setValueInput] = useState(null)
 
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
-        setValueInput(data)
-        if (onChangeValue) {
-            onChangeValue(data); // Gọi hàm truyền giá trị về cha
+        if (isNumber) {
+            if (/^\d*$/.test(data)) {  // Chỉ cho phép số nguyên
+                setValueInput(data);
+                if (onChangeValue) {
+                    onChangeValue(data);
+                }
+            }
+        } else {
+            setValueInput(data);
+            if (onChangeValue) {
+                onChangeValue(data);
+            }
         }
     };
 
@@ -86,7 +97,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             isFocusInput && styles.focusedInput,
                             typeInput == 'number' ? {textAlign: 'right'} : {}
                         ]}
-                        value={valueInput} // Gán giá trị từ props
+                        value={typeof valueInput === 'number' ? valueInput.toString() : valueInput || ''} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {
                             setIsFocusInput(false);

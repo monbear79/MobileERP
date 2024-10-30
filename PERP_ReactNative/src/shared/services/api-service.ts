@@ -80,7 +80,7 @@ export const useApiService = () => {
 
     apiList?.forEach((api) => {
       dynamicApis[api.Variable] = (params?: any) => {
-        return useApiHook({
+        return useApiHook<MReponseModel>({
           url: api.API,
           method: API_METHOD_ENUM.POST,
           params: params

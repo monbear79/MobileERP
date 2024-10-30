@@ -1,7 +1,6 @@
 // src/screens/SrcSysConfig.tsx
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Image, KeyboardAvoidingView, ScrollView, Platform, Alert } from 'react-native';
-import DeviceInfo from 'react-native-device-info';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { DEFAULT_CONFIG } from '@/shared/constant/value.const';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
@@ -11,7 +10,7 @@ import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
 
 
-const SrcSysConfig: React.FC = (props: any) => {
+const SrcSysConfig: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) =>  {
   const { AUTHEN_BASE_URL, SERVICE_BASE_URL, setConfig } = useConfigStore(); // Sử dụng store
   // State để lưu giá trị tạm thời của config
   const [configUrls, setConfigUrls] = useState({
@@ -26,18 +25,11 @@ const SrcSysConfig: React.FC = (props: any) => {
    const { showToast } = useToast();
 
   useEffect(() => {
-    getAndroidId();
     loadSavedConfig();
+    setImeCode(route.params.imeCode)
   }, []);
 
-  const getAndroidId = async () => {
-    try {
-      const id = await DeviceInfo.getUniqueId();
-      setImeCode(id);
-    } catch (error) {
-      showToast(`Không thể lấy thông tin mã máy: ${error}`)
-    }
-  };
+
 
   // Load config đã lưu
   const loadSavedConfig = async () => {
@@ -65,7 +57,7 @@ const SrcSysConfig: React.FC = (props: any) => {
       setConfig(configUrls.AUTHEN_BASE_URL, configUrls.SERVICE_BASE_URL);
       
       showToast("Đã lưu cấu hình thành công",ENumToastType.SUCCESS)
-      props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
+      navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
     } catch (error) {
       showToast(`Không thể lưu cấu hình. Vui lòng thử lại: ${error}`)
     }
@@ -77,7 +69,7 @@ const SrcSysConfig: React.FC = (props: any) => {
         const parsed = JSON.parse(savedConfig);
         setConfigUrls(parsed);
       }
-    props.navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
+    navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
   }
   
   return (

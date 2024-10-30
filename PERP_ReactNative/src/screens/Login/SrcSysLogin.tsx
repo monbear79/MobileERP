@@ -17,6 +17,7 @@ import { ENumToastType } from '@/shared/enum/toast-type.enum';
 import CLoading from '@/shared/components/C-Loading/C-Loading';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { useApiService } from '@/shared/services/api-service';
+import DeviceInfo from 'react-native-device-info';
 
 
 const SrcSysLogin: React.FC = (props: any) => {
@@ -26,7 +27,7 @@ const SrcSysLogin: React.FC = (props: any) => {
     const [emailFocused, setEmailFocused] = useState(false);
     const [passwordFocused, setPasswordFocused] = useState(false);
     const [loginParams, setLoginParams] = useState(null); 
-
+    const [imeCode, setImeCode] = useState('');
     //toast
     const { showToast } = useToast();
 
@@ -52,6 +53,21 @@ const SrcSysLogin: React.FC = (props: any) => {
         fetchData();
     }
 }, [loginParams]);
+
+
+useEffect(() => {
+  getAndroidId();
+}, []);
+
+const getAndroidId = async () => {
+  try {
+    const id = await DeviceInfo.getUniqueId();
+    zustandMMKVStorage.setItem("IMEI",JSON.stringify(id))
+    setImeCode(id)
+  } catch (error) {
+    showToast(`Không thể lấy thông tin mã máy: ${error}`)
+  }
+};
 
 // Effect xử lý khi có loginData
 useEffect(() => {
@@ -152,7 +168,7 @@ const handleLoginPress = useCallback(() => {
 
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.settingsIcon} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.CONFIG_SCREEN)}>
+          <TouchableOpacity style={styles.settingsIcon} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.CONFIG_SCREEN,{imeCode})}>
             <FontAwesomeIcon icon={faCog} size={20} color="gray" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.button} onPress={() => handleLoginPress()}>
