@@ -193,12 +193,12 @@ const ScanToRecive = (statusAction) => {
  
   }
 
-    // Hàm để cập nhật giá trị của các trường trong order
-    const handleObjectOrderChange = (field, value) => {
-      setCurrentOrder(prevOrder => ({
-          ...prevOrder,
-          [field]: value,
-      }));
+  // Hàm để cập nhật giá trị của các trường trong order
+  const handleObjectOrderChange = (field, value) => {
+    setCurrentOrder(prevOrder => ({
+      ...prevOrder,
+      [field]: value,
+    }));
   };
 
   const handleClear = () => {
@@ -369,7 +369,7 @@ const ListProductReceived = () => {
   const GetMobAllTranfer = async (CodeWarehouse: number) => {
     setIsLoading(true)
     try {
-      const response = await fetch('http://172.16.10.86:71/pos/onl/wms/api/mob/GetMobAllTranfer', {
+      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobAllTranfer', {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi

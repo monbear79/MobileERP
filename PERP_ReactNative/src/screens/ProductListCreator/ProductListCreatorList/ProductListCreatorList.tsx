@@ -46,6 +46,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
         }),
       });
       const jsonData: MReponseModel = await response.json();
+      if(jsonData.StatusCode == 0 && jsonData.ErrorString)
       setListProduct(jsonData.ObjectReturn)
       setListProductFiler(jsonData.ObjectReturn)
       setIsLoading(false)
@@ -155,7 +156,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
           <View style={styles.modalView}>
             <Text style={styles.modalTitle}>Bạn chắc chắn muốn xóa</Text>
             <Text numberOfLines={10} style={styles.modalText}>
-              Dữ liệu bị xóa sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> phục hồi lại
+              Dữ liệu  <Text style={styles.notBold}>{itemDelete?.Barcode}</Text> bị xóa sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> phục hồi lại
             </Text>
             <View style={styles.btnPopArea}>
               <TouchableOpacity

@@ -157,7 +157,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
             const productFromStorage = await zustandMMKVStorage.getItem('ItemProductListCreator');
             if (productFromStorage) {
               const parsedProduct: MMobileProductModel = JSON.parse(productFromStorage);
-              console.log(parsedProduct)
+            //   console.log(parsedProduct)
               setProduct(parsedProduct)
               zustandMMKVStorage.removeItem('ItemProductListCreator')
             }
