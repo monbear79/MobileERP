@@ -27,8 +27,11 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const [itemDelete, setItemDelete] = React.useState<MMobileProductModel>()
   const [isShowPopDelete, setIsShowPopDelete] = React.useState(false)
 
+  const swipeListRef = React.useRef(null);
+
   const handleBack = () => {
     navigation.goBack()
+    swipeListRef.current.closeAllOpenRows()
   }
 
 
@@ -107,6 +110,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const handleEditProduct = (item: MMobileProductModel) => {
     zustandMMKVStorage.setItem('ItemProductListCreator', JSON.stringify(item));
     navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_DETAIL_SCREEN)
+    swipeListRef.current.closeAllOpenRows()
   };
 
   const hanldeChoseItemDelete = async (item: MMobileProductModel) => {
@@ -190,6 +194,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
 
       <View style={styles.listArea}>
         <SwipeListView
+          ref={swipeListRef}
           removeClippedSubviews={true}
           data={listProductFiler}
           keyExtractor={(item, index) => index.toString()}

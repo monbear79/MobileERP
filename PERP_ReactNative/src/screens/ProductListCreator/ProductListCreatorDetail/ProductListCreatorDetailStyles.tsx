@@ -65,9 +65,11 @@ const styles = StyleSheet.create({
         flexDirection:'row',
         justifyContent: 'space-between',
         alignItems:'center',
+        gap: 5
 
     },
     btnAction:{
+        flex: 1,
         backgroundColor:palette.DarkGreen,
         height: 40,
         flexDirection:'row',
@@ -84,13 +86,13 @@ const styles = StyleSheet.create({
     },
 
     btnUpdate:{
-        width: '70%',
+        // width: '70%',
         flexDirection:'row',
         justifyContent:'center'
     },
 
     btnClose:{
-        width: '29%',
+        // width: '29%',
         flexDirection:'row',
         justifyContent:'center'
     }
