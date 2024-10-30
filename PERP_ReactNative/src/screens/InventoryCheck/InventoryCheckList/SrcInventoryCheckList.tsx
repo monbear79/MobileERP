@@ -2,7 +2,7 @@ import { Button, Dimensions, Image, Modal, ScrollView, Text, TextInput, Touchabl
 import * as React from 'react';
 import CCustomSearch from "@/shared/components/C-CustomSearch/CCustomSearch";
 import styles from "./SrcInventoryCheckListStyles";
-import { NavigationProp, useNavigation } from "@react-navigation/native";
+import { NavigationProp, StackActions, useNavigation } from "@react-navigation/native";
 import CCustomList from "@/shared/components/C-CustomList/CCustomList";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { useToast } from "@/shared/contexts/toast.context";
@@ -18,6 +18,7 @@ import { SwipeListView } from "react-native-swipe-list-view";
 
 
 const SrcInventoryCheckList: React.FC = (props: any) => {
+    // const navigation = useNavigation()
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
     const [isLoading, setIsLoading] = React.useState(false)
     const [listInventory, setListInventory] = React.useState<MInventoryModel[]>([])
@@ -28,9 +29,8 @@ const SrcInventoryCheckList: React.FC = (props: any) => {
     const [itemDelete, setItemDelete] = React.useState<MInventoryModel>()
     const [isShowPopDelete, setIsShowPopDelete] = React.useState(false)
 
-    const handleBack = () => {
-        navigation.goBack()
-    }
+    
+    const swipeListRef = React.useRef(null);
 
     const inventoryList: MInventoryModel[] = [
         {
@@ -123,6 +123,11 @@ const SrcInventoryCheckList: React.FC = (props: any) => {
     }
 
 
+    const handleBack = () => {
+        navigation.goBack()
+        swipeListRef.current.closeAllOpenRows()
+    }
+
     const filterProducts = (query: string) => {
         if (!query) {
             APIGetInventoryGetList('358240051111110')
@@ -148,7 +153,9 @@ const SrcInventoryCheckList: React.FC = (props: any) => {
 
     const handleEditProduct = (item: MInventoryModel) => {
         zustandMMKVStorage.setItem('ItemInventory', JSON.stringify(item));
+        // navigation.dispatch(StackActions.replace(ENUM_SCREEN_NAME.INVENTORY_CHECK_DETAIL_SCREEN))
         navigation.navigate(ENUM_SCREEN_NAME.INVENTORY_CHECK_DETAIL_SCREEN)
+        swipeListRef.current.closeAllOpenRows()
     };
 
     const hanldeChoseItemDelete = async (item: MInventoryModel) => {
@@ -176,6 +183,7 @@ const SrcInventoryCheckList: React.FC = (props: any) => {
     React.useEffect(() => {
         const unsubscribe = navigation.addListener('focus', () => {
             APIGetInventoryGetList('358240051111110');
+      
         });
         return unsubscribe
     }, [navigation]);
@@ -183,7 +191,6 @@ const SrcInventoryCheckList: React.FC = (props: any) => {
     React.useEffect(() => {
         APIGetInventoryGetList('358240051111110')
     }, [])
-
 
     return (
         <View style={styles.container}>
@@ -232,6 +239,7 @@ const SrcInventoryCheckList: React.FC = (props: any) => {
 
             <View style={styles.listArea}>
                 <SwipeListView
+                    ref={swipeListRef}
                     removeClippedSubviews={true}
                     data={listInventoryFiler}
                     keyExtractor={(item, index) => index.toString()}
