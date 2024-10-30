@@ -138,6 +138,7 @@ const ScanToRecive = (statusAction) => {
       if(!jsonData){
         Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING)
         setIsStaff(true)
+        enableInputQuantity(currentOrder.QtyRemain)
         handleObjectOrderChange('StaffID', StaffID)
       }else{
         Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS)
@@ -168,8 +169,8 @@ const ScanToRecive = (statusAction) => {
       const jsonData = await response.json();
       Toast.showToast('Cập nhật số lượng nhận thành công',ENumToastType.SUCCESS)
       const barCodeWarehouse: MBarcodeWarehouseModel = new MBarcodeWarehouseModel(barcodeValue, warehouse.Code)
-      APIGetMobProductTranfer(barCodeWarehouse)
-      // handleClear()
+      // APIGetMobProductTranfer(barCodeWarehouse)
+      handleClear()
       setIsLoading(false)
     } catch {
       setIsLoading(false)
@@ -228,7 +229,6 @@ const ScanToRecive = (statusAction) => {
   const handleUpdateOrder = (order: MOrderModel) => {
     APIUpdateMobProductTranfer(order)
   }
-
   const enableInputQuantity = (value) =>{
     if(value == 0){
       Toast.showToast("Số lượng nhập phải khác 0", ENumToastType.WARNING)
@@ -315,7 +315,7 @@ const ScanToRecive = (statusAction) => {
           </View>
 
           <View style={[styles.area, styles.areaOrder]}>
-            <CCustomInput onBlurValue={(value) => enableInputQuantity(value)} typeInput="number" value={currentOrder?.Quantity.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
+            <CCustomInput onBlurValue={(value) => enableInputQuantity(value)} typeInput="number" value={currentOrder?.QtyRemain.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
           </View>
         </View>
 
@@ -369,7 +369,7 @@ const ListProductReceived = () => {
   const GetMobAllTranfer = async (CodeWarehouse: number) => {
     setIsLoading(true)
     try {
-      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobAllTranfer', {
+      const response = await fetch('http://172.16.10.86:71/pos/onl/wms/api/mob/GetMobAllTranfer', {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -380,7 +380,7 @@ const ListProductReceived = () => {
         ),
       });
       const jsonData = await response.json();
-      console.log(jsonData)
+      // console.log(jsonData)
       if(!jsonData.Message){
         setListTransfer(jsonData)
         Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
