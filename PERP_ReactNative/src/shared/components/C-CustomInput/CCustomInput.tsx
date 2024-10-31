@@ -1,5 +1,5 @@
-import { Dimensions, KeyboardTypeOptions, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import React, { useEffect, useRef, useState } from 'react';
+import { Dimensions, KeyboardTypeOptions, NativeSyntheticEvent, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState, useRef } from 'react';
 import { palette } from "@/theme/themes";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
@@ -18,6 +18,7 @@ class CCustomInputProps {
     onBlurValue?: (text: string) => void;
     secureTextEntry?: boolean;
     isFocus?: boolean;
+    isNumber?:boolean;
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -32,7 +33,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     onBlurValue,
     typeInput = 'default',
     secureTextEntry = false,
-    isFocus = false
+    isFocus = false,
+    isNumber = false
     
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
@@ -42,9 +44,18 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
 
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
-        setValueInput(data)
-        if (onChangeValue) {
-            onChangeValue(data); // Gọi hàm truyền giá trị về cha
+        if (isNumber) {
+            if (/^\d*$/.test(data)) {  // Chỉ cho phép số nguyên
+                setValueInput(data);
+                if (onChangeValue) {
+                    onChangeValue(data);
+                }
+            }
+        } else {
+            setValueInput(data);
+            if (onChangeValue) {
+                onChangeValue(data);
+            }
         }
     };
 
@@ -100,7 +111,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             typeInput == 'numeric' ? {textAlign: 'right'} : {}
                         ]}
                         autoFocus={isFocus}
-                        value={valueInput} // Gán giá trị từ props
+                        // value={valueInput} // Gán giá trị từ props
+                        value={typeof valueInput === 'number' ? valueInput : valueInput || ''} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {
                             setIsFocusInput(false);

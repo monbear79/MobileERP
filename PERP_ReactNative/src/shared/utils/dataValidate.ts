@@ -20,18 +20,22 @@ const Validator = {
   },
     
   hasValue: (input: ValidatableInput): boolean => {
-      if (typeof input === 'string') {
-        // Kiểm tra string
-        return input.trim().length > 0;
-      } else if (typeof input === 'object' && input !== null) {
-        // Kiểm tra object
-        return Object.keys(input).length > 0 && Object.values(input).every(value => 
-          value !== null && value !== undefined && value !== ''
-        );
-      }
-
-      return false;
+    if (typeof input === 'string') {
+      // Kiểm tra string
+      return input.trim().length > 0;
+    } else if (typeof input === 'number') {
+      // Kiểm tra number
+      return !isNaN(input) && input !== null && input !== undefined;
+    } else if (typeof input === 'object' && input !== null) {
+      // Kiểm tra object
+      return Object.keys(input).length > 0 && Object.values(input).every(value => 
+        value !== null && value !== undefined && value !== ''
+      );
+    }
+  
+    return false;
   },
+  
   hasListValue: (arr: any[], options?: {
       minLength?: number,
       maxLength?: number,

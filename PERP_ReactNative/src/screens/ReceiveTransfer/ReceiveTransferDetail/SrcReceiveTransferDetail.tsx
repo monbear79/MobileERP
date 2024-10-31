@@ -315,7 +315,7 @@ const ScanToRecive = (statusAction) => {
           </View>
 
           <View style={[styles.area, styles.areaOrder]}>
-            <CCustomInput onBlurValue={(value) => enableInputQuantity(value)} typeInput="number" value={currentOrder?.QtyRemain.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
+            <CCustomInput onBlurValue={(value) => enableInputQuantity(value)} typeInput="numeric" value={currentOrder?.QtyRemain.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
           </View>
         </View>
 
@@ -365,11 +365,12 @@ const ListProductReceived = () => {
   const token = zustandMMKVStorage.getItem('token');
   const [warehouse, setWarehouse] = React.useState<MWarehouseModel | null>(null); 
   const [listCodeOrder, setListCodeOrder] = React.useState<any>([])
+  
 
   const GetMobAllTranfer = async (CodeWarehouse: number) => {
     setIsLoading(true)
     try {
-      const response = await fetch('http://172.16.10.86:71/pos/onl/wms/api/mob/GetMobAllTranfer', {
+      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobAllTranfer', {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -380,7 +381,7 @@ const ListProductReceived = () => {
         ),
       });
       const jsonData = await response.json();
-      // console.log(jsonData)
+      console.log(jsonData)
       if(!jsonData.Message){
         setListTransfer(jsonData)
         Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
@@ -408,6 +409,7 @@ const ListProductReceived = () => {
         ),
       });
       const jsonData = await response.json();
+      // console.log(jsonData)
       if(!jsonData.Message){
         setListTransferReceiving(jsonData)
         Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
@@ -416,6 +418,32 @@ const ListProductReceived = () => {
       }
       setIsLoading(false)
     } catch {
+      setIsLoading(false)
+    }
+  }
+
+  const APIUpdateMobFinishTranfer = async (intList: number[]) => {
+    setIsLoading(true)
+    try {
+      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/UpdateMobFinishTranfer', {
+        method: 'POST', // Phương thức là POST
+        headers: {
+          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(
+          intList
+        ),
+      });
+      const jsonData = await response.json();
+      if(!jsonData.Message){
+        Toast.showToast('Cập nhật thành công!', ENumToastType.SUCCESS)
+      }else{
+        Toast.showToast(jsonData.Message, ENumToastType.ERROR)
+      }
+      setIsLoading(false)
+    } catch(error) {
+      Toast.showToast(error, ENumToastType.ERROR)
       setIsLoading(false)
     }
   }
@@ -460,8 +488,14 @@ const ListProductReceived = () => {
       }
     };
 
+  const handleComplate = () =>{
+    console.log(listCodeOrder)
+    APIUpdateMobFinishTranfer(listCodeOrder)
+  }
+
   const log = () => {
     console.log(listCodeOrder)
+
   }
 
   React.useEffect(() => {
@@ -475,7 +509,7 @@ const ListProductReceived = () => {
   React.useEffect(() => {
     if (warehouse) {
       GetMobAllTranfer(warehouse.Code);
-      // GetMobAllTranferReceiving(warehouse.Code)
+      GetMobAllTranferReceiving(warehouse.Code)
     }
   }, [warehouse]);
 
@@ -535,7 +569,14 @@ const ListProductReceived = () => {
         <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBackRecieved]}>
           <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => log()} style={[styles.btnAction, styles.btnCompleteRecieved]}>
+        <TouchableOpacity
+           onPress={() => handleComplate()} 
+           style={[
+             styles.btnAction, 
+             styles.btnCompleteRecieved, 
+             listCodeOrder?.length > 0 ? {} : { opacity: 0.8, pointerEvents: 'none' }
+           ]}
+        >
           <Text style={styles.textBtn}>HOÀN TẤT</Text>
         </TouchableOpacity>
       </View>
