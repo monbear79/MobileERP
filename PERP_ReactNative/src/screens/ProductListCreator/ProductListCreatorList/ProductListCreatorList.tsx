@@ -27,8 +27,11 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const [itemDelete, setItemDelete] = React.useState<MMobileProductModel>()
   const [isShowPopDelete, setIsShowPopDelete] = React.useState(false)
 
+  const swipeListRef = React.useRef(null);
+
   const handleBack = () => {
     navigation.goBack()
+    swipeListRef.current.closeAllOpenRows()
   }
 
 
@@ -46,6 +49,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
         }),
       });
       const jsonData: MReponseModel = await response.json();
+      if(jsonData.StatusCode == 0 && jsonData.ErrorString)
       setListProduct(jsonData.ObjectReturn)
       setListProductFiler(jsonData.ObjectReturn)
       setIsLoading(false)
@@ -106,6 +110,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const handleEditProduct = (item: MMobileProductModel) => {
     zustandMMKVStorage.setItem('ItemProductListCreator', JSON.stringify(item));
     navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_DETAIL_SCREEN)
+    swipeListRef.current.closeAllOpenRows()
   };
 
   const hanldeChoseItemDelete = async (item: MMobileProductModel) => {
@@ -155,7 +160,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
           <View style={styles.modalView}>
             <Text style={styles.modalTitle}>Bạn chắc chắn muốn xóa</Text>
             <Text numberOfLines={10} style={styles.modalText}>
-              Dữ liệu bị xóa sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> phục hồi lại
+              Dữ liệu  <Text style={styles.notBold}>{itemDelete?.Barcode}</Text> bị xóa sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> phục hồi lại
             </Text>
             <View style={styles.btnPopArea}>
               <TouchableOpacity
@@ -189,6 +194,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
 
       <View style={styles.listArea}>
         <SwipeListView
+          ref={swipeListRef}
           removeClippedSubviews={true}
           data={listProductFiler}
           keyExtractor={(item, index) => index.toString()}

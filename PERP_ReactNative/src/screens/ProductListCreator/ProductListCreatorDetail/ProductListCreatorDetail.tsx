@@ -157,7 +157,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
             const productFromStorage = await zustandMMKVStorage.getItem('ItemProductListCreator');
             if (productFromStorage) {
               const parsedProduct: MMobileProductModel = JSON.parse(productFromStorage);
-              console.log(parsedProduct)
+            //   console.log(parsedProduct)
               setProduct(parsedProduct)
               zustandMMKVStorage.removeItem('ItemProductListCreator')
             }
@@ -221,9 +221,13 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                     <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
                     </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleClearForm()} style={[styles.btnAction, styles.btnClose]}>
+                        <Text style={styles.textBtn}>ĐẶT LẠI</Text>
+                    </TouchableOpacity>
                     <TouchableOpacity onPress={() => handleUpdateProductList()} style={[styles.btnAction, styles.btnUpdate, product ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
                          <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
+
                    
                 </View>
             </View>

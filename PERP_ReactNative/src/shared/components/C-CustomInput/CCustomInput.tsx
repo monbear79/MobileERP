@@ -1,5 +1,5 @@
-import { Dimensions, NativeSyntheticEvent, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
-import React, { useEffect, useState } from 'react';
+import { Dimensions, KeyboardTypeOptions, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef, useState } from 'react';
 import { palette } from "@/theme/themes";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
@@ -18,6 +18,7 @@ class CCustomInputProps {
     onBlurValue?: (text: string) => void;
     secureTextEntry?: boolean;
     isNumber?:boolean;
+    isFocus?: boolean;
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -30,13 +31,15 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     value = '', // Nhận giá trị từ props
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
-    typeInput = 'string',
+    typeInput,
     secureTextEntry = false,
-    isNumber = false
+    isNumber = false,
+    isFocus = false
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
-    const [valueInput, setValueInput] = useState(null)
+    const [valueInput, setValueInput] = useState(null);
+    const inputRef = useRef<TextInput>(null);
 
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
@@ -67,6 +70,12 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
         setValueInput(value)
     }, [value])
 
+    useEffect(() => {
+        if (isFocus) {
+            inputRef.current?.focus(); // Sử dụng optional chaining để tránh lỗi khi ref không được gán
+        }
+    }, [isFocus])
+
     return (
         <View style={styles.container}>
             <View style={styles.area}>
@@ -89,15 +98,20 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
 
                 <View style={[styles.orderArea, { height: height }]}>
                     <TextInput
+                        ref={inputRef}
                         secureTextEntry={secureTextEntry}
+                        // keyboardType={typeInput}
+                        
                         editable={editable && !lockChecked}
                         style={[
                             showScanButton ? styles.inputBarcode : styles.inputOrder,
                             editable === false || lockChecked ? styles.disableInput : null,
                             isFocusInput && styles.focusedInput,
-                            typeInput == 'number' ? {textAlign: 'right'} : {}
+                            typeInput == 'numeric' ? {textAlign: 'right'} : {}
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput || ''} // Gán giá trị từ props
+                        autoFocus={isFocus}
+                        // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {
                             setIsFocusInput(false);
