@@ -20,9 +20,10 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const Toast = useToast()
     const [isLoading, setIsLoading] = React.useState(false)
     const token = zustandMMKVStorage.getItem('token');
+    const [IMEI, setIMEI] = React.useState('')
 
-    const [ivnLocate, setIvnLocate] = React.useState<MInventoryLocationModel>()
-    const [inventory, setInventory] = React.useState<MInventoryModel>()
+    const [ivnLocate, setIvnLocate] = React.useState<MInventoryLocationModel>(new MInventoryLocationModel)
+    const [inventory, setInventory] = React.useState<MInventoryModel>(new MInventoryModel)
 
     const [isDisableBtnSave, setIsDisableBtnSave] = React.useState(true)
     const [editableInputProduct, setEditableInputProduct] = React.useState(false)
@@ -38,14 +39,16 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
         quantityRef: React.useRef<TextInput>(null),
     };
 
-    
-    const handleNavigationToListChecked = () => {
+
+    const handleNavigationToListChecked = async () => {
+        await zustandMMKVStorage.setItem("LocationID", inventory.LocationID.toString())
         navigation.navigate(ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN)
+
     }
 
     //#region API
     const APIGetInventoryLocation = async (location: string) => {
-
+        setIsFocusShelfPosition(false)
         setIsLoading(true)
         try {
             const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetInventoryLocation', {
@@ -60,10 +63,14 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
             });
             const jsonData: MReponseModel = await response.json();
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-                console.log(jsonData)
+                Toast.showToast("Lấy dữ liệu thành công", ENumToastType.SUCCESS)
+                setIvnLocate(jsonData.ObjectReturn)
+                handleObjectInventoryChange('LocationCode', jsonData.ObjectReturn.LocationCode)
             } else {
                 Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
                 handleObjectInventoryLocationChange('LocationCode', '')
+                handleObjectInventoryChange('LocationCode', '')
+                setIsFocusShelfPosition(true)
             }
             setIsLoading(false)
         } catch {
@@ -102,16 +109,16 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     }
 
     // Hàm để cập nhật giá trị của các trường trong order
-    const handleObjectInventoryLocationChange = (field:string, value: string) => {
+    const handleObjectInventoryLocationChange = (field: string, value: string) => {
         setIvnLocate(prevOrder => ({
             ...prevOrder,
             [field]: value,
         }));
     };
 
-    
+
     // Hàm để cập nhật giá trị của các trường trong order
-    const handleObjectInventoryChange = (field:string, value: any) => {
+    const handleObjectInventoryChange = (field: string, value: any) => {
         setInventory(prevOrder => ({
             ...prevOrder,
             [field]: value,
@@ -120,50 +127,88 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     const handleGetLoctionCodeInfo = (data) => {
-        if(data){
+        if (data) {
             handleObjectInventoryLocationChange('LocationCode', data)
+            handleObjectInventoryChange('LocationCode', data)
             APIGetInventoryLocation(data);
-        }else{
+        } else {
             Toast.showToast('Vui lòng nhập Vị trí quầy', ENumToastType.WARNING)
+            setIsFocusShelfPosition(true)
         }
     }
 
-    const handleGetQuantity = (quantity :number) => {
+    const handleGetInventoryCodeInfo = (data) => {
+        if (data) {
+            handleObjectInventoryChange('Barcode', data)
+            // APIGetInventoryLocation(data);
+        } else {
+            Toast.showToast('Vui lòng nhập Mã kiểm kê', ENumToastType.WARNING)
+        }
+    }
+
+    const handleGetQuantity = (quantity: number) => {
         handleObjectInventoryChange('Quantity', 1)
-        if(!quantity){
-            Toast.showToast('Vui lòng nhập số lượng', ENumToastType.WARNING) 
-        }else if(quantity <= 0){
-            Toast.showToast('Số lượng phải lớn hơn 0', ENumToastType.WARNING) 
-        }else if(quantity > 10000){
-            Toast.showToast('Số lượng phải bé hơn 10.000', ENumToastType.WARNING) 
-        }else{
+        if (!quantity) {
+            Toast.showToast('Vui lòng nhập số lượng', ENumToastType.WARNING)
+        } else if (quantity <= 0) {
+            Toast.showToast('Số lượng phải lớn hơn 0', ENumToastType.WARNING)
+        } else if (quantity > 10000) {
+            Toast.showToast('Số lượng phải bé hơn 10.000', ENumToastType.WARNING)
+        } else {
             handleObjectInventoryChange('Quantity', quantity)
         }
     }
 
-    const handleKeyPress = (event) => {
-        const { key } = event.nativeEvent;
-        setIsFocusQuantity(false)
-        setIsFocusShelfPosition(false)
-        setIsfocusLocationCode(false)
-        switch (key) {
-          case 'F2':
-            setIsFocusShelfPosition(true)
-            break;
-          case 'F4':
-            setIsFocusShelfPosition(true)
-            break;
-          case 'F3':
-            setIsfocusLocationCode(true)
-            break;
-          default:
-            break;
-        }
-      };
+    const handleUpdate = () => {
+        console.log(ivnLocate)
+        console.log(inventory)
 
-    const handleChange = () => {
+        APIGetInventoryUpdate(inventory)
+    }
+
+    const handleClearForm = () => {
+        setInventory(new MInventoryModel)
+        setIvnLocate(new MInventoryLocationModel)
+        if (!inventory?.Quantity) {
+            handleObjectInventoryChange('Quantity', 1)
+        }
 
     }
+
+    React.useEffect(() => {
+        const imei = zustandMMKVStorage.getItem("IMEI")
+        if (imei) {
+            setIMEI(imei.toString())
+        }
+
+        if (!inventory?.Quantity) {
+            handleObjectInventoryChange('Quantity', 1)
+        }
+
+    }, [])
+
+    React.useEffect(() => {
+        handleClearForm()
+        const unsubscribe = navigation.addListener('focus', async () => {
+            try {
+                const productFromStorage = await zustandMMKVStorage.getItem('ItemInventory');
+                if (productFromStorage) {
+                    const parsedProduct: MInventoryModel = JSON.parse(productFromStorage);
+                    console.log(parsedProduct)
+                    setInventory(parsedProduct)
+                    zustandMMKVStorage.removeItem('ItemInventory')
+                }
+            } catch (error) {
+                console.error("Error fetching or parsing product data: ", error);
+                setInventory(new MInventoryModel);
+            }
+        });
+
+        return unsubscribe;
+    }, [navigation]);
+
+
+
 
     // React.useEffect(() => {
     //     // Lắng nghe sự kiện phím
@@ -174,7 +219,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     //     //     console.log('F2 was pressed');
     //     //   }
     //     });
-    
+
     //     // Cleanup listener
     //     return () => {
     //       KeyEvent.removeKeyDownListener();
@@ -193,11 +238,11 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
                 <View style={styles.body}>
                     <View style={styles.area}>
-                        <CCustomInput isFocus={isFocusShelfPosition} value={ivnLocate?.LocationCode} onBlurValue={(value) => handleGetLoctionCodeInfo(value)} height={40} label="Vị trí quầy kệ (F2)" showScanButton={true} />
+                        <CCustomInput isFocus={isFocusShelfPosition} value={inventory?.LocationCode} onBlurValue={(value) => handleGetLoctionCodeInfo(value)} height={40} label="Vị trí quầy kệ (F2)" showScanButton={true} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput isFocus={isFocusLocationCode} editable={editableInputProduct} height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true} />
+                        <CCustomInput isFocus={isFocusLocationCode} value={inventory?.Barcode} onBlurValue={(value) => handleGetInventoryCodeInfo(value)} height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true} />
                     </View>
 
                     <View style={styles.area}>
@@ -207,10 +252,10 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
                 {/* Các nút Action */}
                 <View style={styles.btnArea}>
-                <TouchableOpacity onPress={() => handleChange()} style={[styles.btnAction, styles.btnClose]}>
+                    <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={[styles.btnAction, styles.btnUpdate, isDisableBtnSave ?  {opacity: 0.8, pointerEvents: 'none'}  : {}]}>
+                    <TouchableOpacity onPress={() => handleUpdate()} style={[styles.btnAction, styles.btnUpdate, isDisableBtnSave ? { opacity: 0.8, pointerEvents: 'auto' } : {}]}>
                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
 

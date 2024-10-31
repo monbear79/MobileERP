@@ -1,5 +1,5 @@
-import { Dimensions, KeyboardTypeOptions, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import React, { useEffect, useRef, useState } from 'react';
+import { Dimensions, KeyboardTypeOptions, NativeSyntheticEvent, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState, useRef } from 'react';
 import { palette } from "@/theme/themes";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
