@@ -18,6 +18,7 @@ import CLoading from '@/shared/components/C-Loading/C-Loading';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { useApiService } from '@/shared/services/api-service';
 import DeviceInfo from 'react-native-device-info';
+import { useApiList } from '@/shared/constant/api-list.const';
 
 
 const SrcSysLogin: React.FC = (props: any) => {
@@ -45,12 +46,13 @@ const SrcSysLogin: React.FC = (props: any) => {
   //    }
   //  };
 
-   const { fetchData, data:loginData, loading, error } = apiService.auth.GetToken(loginParams);
+   const getTokenAPI = apiService.auth.GetToken(loginParams);
 
    useEffect(() => {
     zustandMMKVStorage.removeItem("stateLogin")
+    
     if (loginParams) {
-        fetchData();
+      getTokenAPI.fetchData();
     }
 }, [loginParams]);
 
@@ -71,9 +73,9 @@ const getAndroidId = async () => {
 
 // Effect xử lý khi có loginData
 useEffect(() => {
-    if (loginData) {
-        const token = loginData.access_token;
-        const refreshToken = loginData.refresh_token;
+    if (getTokenAPI.data) {
+        const token = getTokenAPI.data.access_token;
+        const refreshToken = getTokenAPI.data.refresh_token;
         if (token && refreshToken) {
             zustandMMKVStorage.setItem('stateLogin', "true");
             zustandMMKVStorage.setItem('token', token);
@@ -85,14 +87,15 @@ useEffect(() => {
             setLoginParams(null);
         }
     }
-}, [loginData]);
+}, [getTokenAPI.data]);
 
 // Handle login errors
 useEffect(() => {
-    if (error && loginParams) {
-        showToast("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server", ENumToastType.ERROR);
+    if (getTokenAPI.error && loginParams) {
+      // Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server:
+        showToast(`Đăng nhập thất bại:  ${getTokenAPI.error} : ${JSON.stringify(loginParams)} : ${JSON.stringify(getTokenAPI.data)}`, ENumToastType.ERROR);
     }
-}, [error]);
+}, [getTokenAPI.error]);
 
 const handleLoginPress = useCallback(() => {
     if (!Validator.hasValue(email)) {
@@ -128,7 +131,7 @@ const handleLoginPress = useCallback(() => {
     return (
         <View style={styles.container}>
          
-         <CLoading loading={loading} />
+         <CLoading loading={getTokenAPI.loading} />
          <Image source={require('@/assets/images/bps_logo.jpg')} style={styles.logo}/>
       
           <Text style={styles.title}>Đăng nhập</Text>

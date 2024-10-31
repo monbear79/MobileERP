@@ -84,6 +84,12 @@ android {
         missingDimensionStrategy 'react-native-camera', 'general'
     }
     signingConfigs {
+        release{
+            storeFile file('my-upload-key.keystore')
+            storePassword 'password'
+            keyAlias 'new_key'
+            keyPassword 'password'
+        }
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'

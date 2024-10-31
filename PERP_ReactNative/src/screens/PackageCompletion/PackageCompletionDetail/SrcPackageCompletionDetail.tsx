@@ -80,11 +80,11 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                     <View style={styles.printerArea}>
                         <View style={styles.inputPrintArea}>
-                            <CCustomInput onBlurValue={handleGetCodePrinter} editable={editablePrinterInput} label="Mã máy in"/>
+                            <CCustomInput onBlurValue={handleGetCodePrinter} editable={false} showScanButton={true} label="Mã máy in"/>
                         </View>
-                        <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
+                        {/* <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
                             <FontAwesomeIcon style={styles.iconPrinter} icon={faLockOpen}/>
-                        </TouchableOpacity>
+                        </TouchableOpacity> */}
                     </View>
                     
                 </View>
