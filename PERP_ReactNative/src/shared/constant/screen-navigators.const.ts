@@ -1,7 +1,7 @@
 import { MScreenModel } from "@/shared/models/M-Screen.model.ts";
 import { LoginScreen } from "@/screens";
 import { ConfigScreen } from "@/screens/Login";
-import { DashboardScreen, EndShiftScreen, HomeScreen } from "@/screens";
+import { DashboardScreen, EndShiftScreen } from "@/screens";
 import { ProductDetailScreen } from "@/screens/Product";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import { ReceiveTranferDetailScreen, ReceiveTranferListScreen } from "@/screens/ReceiveTransfer";

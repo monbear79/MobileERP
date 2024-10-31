@@ -1,7 +1,7 @@
 import { MMKV } from 'react-native-mmkv'
 import {STORAGE_CONFIG} from "@/shared/constant/value.const.ts";
 import {create} from "zustand";
-import {persist, StateStorage} from "zustand/middleware";
+import {persist, StateStorage,} from "zustand/middleware";
 
 //https://levelup.gitconnected.com/stop-using-react-native-async-storage-fdbcc05a6de3
 //https://docs.pmnd.rs/zustand/getting-started/comparison

@@ -1,4 +1,4 @@
-import { useConfigStore } from '../contexts/configServer.context';
+import { useConfigStore } from "../services/store/config-server.store";
 
 const PRE_FIX = {
     APIUTILS: 'conf/api/utils',

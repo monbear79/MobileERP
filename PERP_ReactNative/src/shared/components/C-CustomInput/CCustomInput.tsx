@@ -12,13 +12,13 @@ class CCustomInputProps {
     editable?: boolean;
     showLockChecked?: boolean;
     titleLockChecked?: string;
-    typeInput?: KeyboardTypeOptions;
-    value?: string; // Thay đổi kiểu value thành string
+    typeInput?: string;
+    value?: string | number; 
     onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
     onBlurValue?: (text: string) => void;
     secureTextEntry?: boolean;
-    isFocus?: boolean;
     isNumber?:boolean;
+    isFocus?: boolean;
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -31,16 +31,15 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     value = '', // Nhận giá trị từ props
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
-    typeInput = 'default',
+    typeInput,
     secureTextEntry = false,
-    isFocus = false,
-    isNumber = false
-    
+    isNumber = false,
+    isFocus = false
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
-    const [valueInput, setValueInput] = useState('')
-    const inputRef = useRef<TextInput>(null)
+    const [valueInput, setValueInput] = useState(null);
+    const inputRef = useRef<TextInput>(null);
 
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
@@ -101,7 +100,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                     <TextInput
                         ref={inputRef}
                         secureTextEntry={secureTextEntry}
-                        keyboardType={typeInput}
+                        // keyboardType={typeInput}
                         
                         editable={editable && !lockChecked}
                         style={[
@@ -110,9 +109,9 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             isFocusInput && styles.focusedInput,
                             typeInput == 'numeric' ? {textAlign: 'right'} : {}
                         ]}
+                        value={typeof valueInput === 'number' ? valueInput.toString() : valueInput || ''} // Gán giá trị từ props
                         autoFocus={isFocus}
                         // value={valueInput} // Gán giá trị từ props
-                        value={typeof valueInput === 'number' ? valueInput : valueInput || ''} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {
                             setIsFocusInput(false);

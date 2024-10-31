@@ -1,15 +1,18 @@
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import * as React from "react"
 import { useEffect, useState } from "react";
-import { Animated, Image, StyleSheet, Text, TouchableWithoutFeedback, View } from "react-native"
+import { Animated, Image, StyleSheet, Text, TouchableWithoutFeedback, View } from "react-native";
+import { useFunctionCacheStore } from "@/shared/services/store/function-cache.store";
 
 const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
     const slideAnim = useState(new Animated.Value(0))[0];
     const [imageLoaded, setImageLoaded] = useState(false);
 
+    const setCurrentFunction = useFunctionCacheStore(state => state.setCurrentFunction);
     const onPress = () => {
         if (dataFunction) {
-            zustandMMKVStorage.setItem("FunctionInModule",JSON.stringify(dataFunction))
+            setCurrentFunction(dataFunction);
+            // zustandMMKVStorage.setItem("FunctionInModule",JSON.stringify(dataFunction))
             navigation.navigate(dataFunction.DLLPackage,{dataFunction});
         }
     }

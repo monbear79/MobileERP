@@ -5,6 +5,7 @@ import MCompanyModel from '../models/MCompanyModel';
 import MReponseModel from '../models/M-Reponse.model';
 import MFunctionModuleModel, { MFunctionAPIModel } from '@/screens/Dashborad/shared/models/M-FunctionModule.model';
 import { API_METHOD_ENUM } from '../enum/api-method.enum';
+import { ApiHookResult } from '../models/M-ResultAPI.model';
 
 export const useApiService = () => {
   const apiList = useApiList();
@@ -75,19 +76,24 @@ export const useApiService = () => {
      * Function APIs
     */
    // Helper function để tạo dynamic API
-  const createDynamicApi = (apiList: MFunctionAPIModel[]) => {
-    const dynamicApis: { [key: string]: any } = {};
 
+   interface DynamicApis {
+    [key: string]: (params?: any) => ApiHookResult<any>;
+  }
+  
+  const createDynamicApi = (apiList: MFunctionAPIModel[]): DynamicApis => {
+    const dynamicApis: DynamicApis = {};
+  
     apiList?.forEach((api) => {
       dynamicApis[api.Variable] = (params?: any) => {
-        return useApiHook<MReponseModel>({
+        return useApiHook({
           url: api.API,
           method: API_METHOD_ENUM.POST,
-          params: params
+          params
         });
       };
     });
-
+  
     return dynamicApis;
   };
 

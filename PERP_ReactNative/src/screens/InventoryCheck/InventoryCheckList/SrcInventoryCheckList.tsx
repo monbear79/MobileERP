@@ -297,7 +297,7 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
         //         </TouchableOpacity>
         //     </View>
         // </View>
-        <View>
+        <View style={styles.container}>
             <CCustomSwipeList callBackUpdate={(value) => handleEditProduct(value)} callBackDelete={(value) => handleDeleteProduct(value)} callBackReloadData={() => APIGetInventoryGetList} data={listInventory} />
             <View style={styles.btnArea}>
                 <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction]}>
