@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { zustandMMKVStorage } from "@/shared/utils/storage.ts";
 import { API_METHOD_ENUM } from '../enum/api-method.enum';
+import { ApiHookResult } from '../models/M-ResultAPI.model';
 
 type RequestPayload = {
     url: string,
@@ -11,7 +12,8 @@ type RequestPayload = {
     formData?: FormData;
 }
 
-export const useApiHook = <T>({ url, method, params = null, headers = null, formData }: RequestPayload) => {
+
+export const useApiHook = <T>({ url, method, params = null, headers = null, formData }: RequestPayload):ApiHookResult<T> => {
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -140,8 +142,8 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     // fetchData
     const fetchData = async (): Promise<T> => {
         try {
-            // console.log('fetchData called with params:', params); // Thêm log
-            // console.log("api: ", url)
+            console.log('fetchData called with params:', params); // Thêm log
+            console.log("api: ", url)
             setLoading(true);
             setError(null);
 

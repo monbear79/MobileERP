@@ -1,13 +1,10 @@
-import { Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native"
 import * as React from 'react'
 import styles from "./ProductTagPrinterDetailStyles"
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome"
 import { palette } from "@/theme/themes"
 import { faList } from "@fortawesome/free-solid-svg-icons"
-import { NavigationProp, StackActions, useFocusEffect, useNavigation } from "@react-navigation/native"
-import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput"
-import { useApiService } from "@/shared/services/api-service"
 import MMobileProduct from "../shared/models/M-MobileProduct.model"
 import { useToast } from "@/shared/contexts/toast.context"
 import { ENumToastType } from "@/shared/enum/toast-type.enum"
@@ -15,11 +12,17 @@ import CLoading from "@/shared/components/C-Loading/C-Loading"
 import Validator from "@/shared/utils/dataValidate"
 import { zustandMMKVStorage } from "@/shared/utils/storage"
 import CDialog from "@/shared/components/C-Dialog/C-Dialog"
+import useApiFunction from "@/shared/services/hooks/useApiFunction"
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
+
+
+
 const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
     
-    
     const [barcode, setBarcode] = React.useState("");
-    const [product, setProduct] = React.useState({...new MMobileProduct(), Quantity: 1});
+    const productDefault = {...new MMobileProduct(), Quantity: 1}
+    const [product, setProduct] = React.useState(productDefault);
     const [loadingStates, setLoadingStates] = React.useState({
         getMobileProduct: false,
         getPrintUpdate: false
@@ -33,14 +36,17 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
     const [messageDialog, setMessageDialog] = React.useState('')
 
     //api service
-    const listAPI = route.params.dataFunction.ListAPI
-    const apiService = useApiService();
-    const apiFunction = apiService.function(listAPI)
+    
+    const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_TAG_PRINTER_FUNCTION);
+    const apiFunction = useApiFunction(functionCache);
+ 
     // api call
     const APIGetMobileProduct = apiFunction.GetMobileProduct(barcode);
     const APIGetPrintUpdate = apiFunction.GetPrintUpdate(product);
-
     
+    //route
+    const dataList = route.params.data
+
     //toasy
     const { showToast } = useToast();
 
@@ -72,10 +78,13 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
         if(barcode){
             APIGetMobileProduct.fetchData();
         }
+        if(dataList){
+            setProduct(dataList)
+        }
         if(ImeiCache){
             setImei(ImeiCache)
         }
-    }, [barcode,ImeiCache])
+    }, [barcode,ImeiCache,dataList])
     
 
     // Xử lí data trả về từ APIGetMobileProduct
@@ -100,7 +109,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
         if(APIGetPrintUpdate.data){
             if(APIGetPrintUpdate.data.ObjectReturn || APIGetPrintUpdate.data.ObjectReturn == 0){
                 showToast("Cập nhật sản phẩm thành công",ENumToastType.SUCCESS)
-                setProduct({ ...new MMobileProduct(), Quantity: 1})
+                setProduct(productDefault)
             }else{
                 //show dialog
                 setShowDialog(true)
@@ -138,7 +147,11 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
    
 //#region function
    const handleGetBarcode = (barcode:string) => {
-        setBarcode(barcode)
+        if(Validator.hasValue(barcode)){
+            setBarcode(barcode)
+        }else{
+            setProduct(productDefault)
+        }
     }
 
     const handleGetProductValue = (value: any, fieldName: string) => {
@@ -163,7 +176,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
     }
 
    const handleNavigationToListChecked = () => {
-    navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_LIST_SCREEN,{listAPI})
+    navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_LIST_SCREEN)
    }
 
    const handleBack = () => {

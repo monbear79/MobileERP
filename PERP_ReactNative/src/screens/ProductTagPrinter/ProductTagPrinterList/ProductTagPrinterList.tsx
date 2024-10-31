@@ -15,6 +15,10 @@ import Validator from "@/shared/utils/dataValidate"
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
 import { useToast } from "@/shared/contexts/toast.context"
 import { ENumToastType } from "@/shared/enum/toast-type.enum"
+import { zustandMMKVStorage } from "@/shared/utils/storage"
+import useApiFunction from "@/shared/services/hooks/useApiFunction"
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
+import MReponseModel from "@/shared/models/M-Reponse.model"
 
 const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
 
@@ -26,15 +30,14 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
   const [product, setProduct] = React.useState(new MMobileProduct())
   const {showToast} = useToast();
   //service
-  const params = route.params
-  const apiService = useApiService();
-  const apiFunction = apiService.function(params.listAPI)
+  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_TAG_PRINTER_FUNCTION);
+  const apiFunction = useApiFunction(functionCache);
   //api
   const APIGetPrintGetList = apiFunction.GetPrintGetList({});
   const APIGetPrintDelete = apiFunction.GetPrintDelete(product);
-
-  const isFirstRender = React.useRef(true);
   
+  const isFirstRender = React.useRef(true);
+
   React.useEffect(() => {
     if (isFirstRender.current) {
       APIGetPrintGetList.fetchData();
@@ -55,9 +58,14 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
   },[APIGetPrintGetList.loading,APIGetPrintDelete.loading])
 
   React.useEffect(() => {
-    if(APIGetPrintGetList.data && APIGetPrintGetList.data.ObjectReturn){
-      setListProduct(APIGetPrintGetList.data.ObjectReturn)
-      setFilteredProducts(APIGetPrintGetList.data.ObjectReturn)
+    if(APIGetPrintGetList.data){
+      const data:MReponseModel = APIGetPrintGetList.data
+      if(data.ObjectReturn){
+        setListProduct(data.ObjectReturn)
+        setFilteredProducts(data.ObjectReturn)
+      }else{
+        showToast(`Đã xảy ra lỗi khi lấy danh sách sản phẩm: ${data.ErrorString}`,ENumToastType.ERROR)
+      }
     }
   },[APIGetPrintGetList.data])
 
@@ -95,8 +103,7 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
   }
 
   const handleEdit = (data:MMobileProduct) => {
-    console.log(data)
-    // navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_DETAIL_SCREEN,data)
+    navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_DETAIL_SCREEN,{data})
   }
   const hanldeChoseItemDelete = (data: MMobileProduct) => {
         setProduct(data)

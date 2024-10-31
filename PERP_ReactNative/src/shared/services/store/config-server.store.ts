@@ -1,5 +1,5 @@
 import {create} from 'zustand';
-import { DEFAULT_CONFIG } from '../constant/value.const';
+import { DEFAULT_CONFIG } from '@/shared/constant/value.const';
 
 
 interface ConfigState {

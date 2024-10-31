@@ -5,7 +5,7 @@ import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { DEFAULT_CONFIG } from '@/shared/constant/value.const';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 import styles from './SysLoginStyles';
-import { useConfigStore } from '@/shared/contexts/configServer.context';
+import { useConfigStore } from '@/shared/services/store/config-server.store';
 import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
 

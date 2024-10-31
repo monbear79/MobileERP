@@ -1,10 +1,14 @@
+import { useFunctionCacheStore } from "@/shared/services/store/function-cache.store";
 import * as React from "react"
 import { useState } from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
+    const setCurrentFunction = useFunctionCacheStore(state => state.setCurrentFunction);
     const onPress = () => {
         if (dataFunction) {
+            setCurrentFunction(dataFunction);
+            // zustandMMKVStorage.setItem("FunctionInModule",JSON.stringify(dataFunction))
             navigation.navigate(dataFunction.DLLPackage,{dataFunction});
         }
     }
