@@ -75,16 +75,20 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
 
     //Gọi API lấy barcode khi có value
     React.useEffect(() => {
+        if(dataList){
+            const productList:MMobileProduct = dataList
+            setProduct({...productList,IME: JSON.parse(imei)})
+        }
+    }, [dataList])
+
+    React.useEffect(() => {
         if(barcode){
             APIGetMobileProduct.fetchData();
-        }
-        if(dataList){
-            setProduct(dataList)
         }
         if(ImeiCache){
             setImei(ImeiCache)
         }
-    }, [barcode,ImeiCache,dataList])
+    }, [barcode,ImeiCache])
     
 
     // Xử lí data trả về từ APIGetMobileProduct
@@ -162,7 +166,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
         }));
     }
 
-    const handleUpdateProduct = (param) => {
+    const handleUpdateProduct = (product) => {
         if(!Validator.hasValue(product.Barcode)){
             showToast("Bạn chưa nhập vào Barcode",ENumToastType.WARNING)
         }else if(!Validator.hasValue(product.Quantity)){
@@ -170,7 +174,6 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
         }else if(!Validator.hasValue(product.ProductID)){
             showToast("Mã sản phẩm không đúng",ENumToastType.WARNING)
         }else{
-            
             APIGetPrintUpdate.fetchData();
         }
     }
@@ -231,7 +234,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
              
 
                 <View style={styles.area}>
-                    <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={true}
+                    <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)"
                     onBlurValue={(value) => handleGetProductValue(value, 'Quantity')}
                     isNumber={true}
                     value={product.Quantity}

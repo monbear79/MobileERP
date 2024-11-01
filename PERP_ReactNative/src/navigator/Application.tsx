@@ -128,8 +128,9 @@ function ApplicationNavigator() {
 				// 	</AnimatedScreenWrapper>
 				// )}
 				options={{
-					headerShown: screen.isDrawerShow,
+					headerShown: screen.isDrawerShow, 
 					
+					// unmountOnBlur: true,  //Xóa state cũ khi navigate
 					headerTitle: screen.name === ENUM_SCREEN_NAME.DASHBOARD_SCREEN ? () => (
 					<View>
 						<Text style={styles.title}>{selectedDropdownValue}</Text>

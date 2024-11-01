@@ -69,6 +69,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
         callBackDelete(item)
         setItemDelete(null)
         setIsShowPopDelete(false)
+        swipeListRef.current.closeAllOpenRows()
     };
 
     const hanldeChoseItemDelete = async (item: any) => {
