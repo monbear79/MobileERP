@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
     },
 
     viewArea:{
-        height: getHeight() - 98
+        height: getHeight() - 103
     },
 
     area:{

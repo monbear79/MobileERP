@@ -288,7 +288,7 @@ const ScanToRecive = (statusAction) => {
   }, [statusAction])
 
   return (
-    <View>
+    <View style={styles.container}>
       <CLoading loading={isLoading} />
       <View style={styles.body}>
 
@@ -514,7 +514,7 @@ const ListProductReceived = () => {
   }, [warehouse]);
 
   return (
-    <View>
+    <View  style={styles.container}>
       <CLoading loading={isLoaing}/>
       <View style={styles.body}>
       <View style={[styles.area, styles.orderProgress]}>

@@ -127,6 +127,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     const handleGetLoctionCodeInfo = (data) => {
+        setIsFocusShelfPosition(false)
         if (data) {
             handleObjectInventoryLocationChange('LocationCode', data)
             handleObjectInventoryChange('LocationCode', data)
@@ -206,25 +207,6 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
         return unsubscribe;
     }, [navigation]);
-
-
-
-
-    // React.useEffect(() => {
-    //     // Lắng nghe sự kiện phím
-    //     KeyEvent.onKeyDownListener((keyEvent) => {
-    //       console.log(`Key pressed: ${keyEvent.keyCode}`);
-    //       // Ví dụ kiểm tra phím F2
-    //     //   if (keyEvent.keyCode === 113) { // Key code cho F2
-    //     //     console.log('F2 was pressed');
-    //     //   }
-    //     });
-
-    //     // Cleanup listener
-    //     return () => {
-    //       KeyEvent.removeKeyDownListener();
-    //     };
-    //   }, []);
 
     return (
         <ScrollView>

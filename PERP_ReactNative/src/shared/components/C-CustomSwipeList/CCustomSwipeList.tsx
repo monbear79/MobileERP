@@ -28,7 +28,7 @@ const getHeight = () => {
     return Dimensions.get('window').height;
 }
 
-const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBackReloadData, callBackDelete, callBackUpdate, isShowTem = false }) => {
+const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBackReloadData, callBackDelete, callBackUpdate, isShowTem = false })  => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
     const [isShowPopDelete, setIsShowPopDelete] = useState(false)
     const [itemDelete, setItemDelete] = useState<MDefaultSwipeModel>()
@@ -82,6 +82,8 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
         callBackUpdate(item)
     };
 
+    
+
     useEffect(() => {
         setListInventoryFiler(data)
     }, [data])
@@ -103,7 +105,6 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
                 animationType="fade"
                 transparent={true}
                 visible={isShowPopDelete}
-            // onRequestClose={onClose}
             >
                 <View style={styles.centeredView}>
                     <View style={styles.modalView}>
@@ -142,7 +143,10 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
             </View>
 
             <View style={styles.listArea}>
+                {listInventoryFiler.length <= 0 && <Text style={styles.textListNone}>Không tìm thấy dữ liệu</Text>}
                 <SwipeListView
+                 initialNumToRender={10}
+                 maxToRenderPerBatch={10} 
                     ref={swipeListRef}
                     removeClippedSubviews={true}
                     data={listInventoryFiler}
@@ -179,12 +183,12 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
                             </TouchableOpacity>
                         </View>
                     )}
-                    // leftOpenValue={75}
                     rightOpenValue={-100}
                     disableRightSwipe
                     previewOpenValue={0}
                     previewOpenDelay={0}
                 />
+
             </View>
         </View>
     )
@@ -193,9 +197,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
 const styles = StyleSheet.create({
     container: {
         backgroundColor: 'white',
-        // height: '100%',
         width: '100%',
-        // padding: 7
     },
 
 
@@ -212,7 +214,7 @@ const styles = StyleSheet.create({
     },
 
     listArea: {
-        height: getHeight() - 212,
+        height: getHeight() - 217,
         paddingBottom: 10,
         paddingTop: 5
     },
@@ -375,6 +377,13 @@ const styles = StyleSheet.create({
 
     btnTextCancel: {
         color: palette.DarkGreen
+    },
+
+    textListNone:{
+        height: '100%',
+        textAlign:'center',
+        color: palette.Black,
+        marginTop: 20
     }
 })
 
