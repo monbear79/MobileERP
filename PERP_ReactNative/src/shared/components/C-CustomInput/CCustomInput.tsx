@@ -1,9 +1,14 @@
-import { Dimensions, KeyboardTypeOptions, NativeSyntheticEvent, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
+import { Dimensions, KeyboardTypeOptions, Modal, NativeSyntheticEvent, Platform, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
 import React, { useEffect, useState, useRef } from 'react';
 import { palette } from "@/theme/themes";
+
+import CheckBox from "@react-native-community/checkbox";
+
+// import { CScanner } from "../C-CustomScanner/CustomScanner";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
-import CheckBox from "@react-native-community/checkbox";
+import CScreenScanner from "../C-CustomScanner/CustomScanner";
+
 
 class CCustomInputProps {
     label: string;
@@ -40,6 +45,9 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const [lockChecked, setLockChecked] = useState(true);
     const [valueInput, setValueInput] = useState(null);
     const inputRef = useRef<TextInput>(null);
+    const [showScanner, setShowScanner] = useState(false);
+
+    
 
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
@@ -57,6 +65,18 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             }
         }
     };
+
+    // Hàm xử lý khi mã được quét
+    const handleScanComplete = (value, type) => {
+        // Xử lý dữ liệu sau khi scan ở đây
+        if(value){
+            setShowScanner(false)
+            setValueInput(value)
+            onBlurValue(value)
+        }
+        
+    };
+    
 
     useEffect(() => {
         if (showLockChecked) {
@@ -77,6 +97,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     }, [isFocus])
 
     return (
+        
         <View style={styles.container}>
             <View style={styles.area}>
                 <View style={styles.titleArea}>
@@ -109,7 +130,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             isFocusInput && styles.focusedInput,
                             typeInput == 'numeric' ? {textAlign: 'right'} : {}
                         ]}
-                        value={typeof valueInput === 'number' ? valueInput.toString() : valueInput || ''} // Gán giá trị từ props
+                        value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
                         // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
@@ -121,18 +142,30 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         }}
                         onChangeText={handleChangeText} // Xử lý thay đổi giá trị
                     />
-                    {showScanButton && (
-                        <TouchableOpacity style={[styles.iconOrderArea, { height: height }]}>
-                            <FontAwesomeIcon
-                                icon={faQrcode}
-                                size={30}
-                                color="white"
-                            />
-                        </TouchableOpacity>
+                   
+                   
+     
+                    {(showScanButton && !showScanner)  && (<TouchableOpacity
+                    style={[styles.iconOrderArea]}
+                    onPress={() => setShowScanner(true)} // Cập nhật state để hiển thị scanner khi bấm vào nút
+                    >
+                    <FontAwesomeIcon icon={faQrcode} size={30} color="white" />
+                    </TouchableOpacity>
                     )}
+       
                 </View>
             </View>
+            {showScanner && (
+                <View style={StyleSheet.absoluteFill}>
+                     <CScreenScanner
+                        visible={showScanner}
+                        onClose={() => setShowScanner(false)}
+                        onScanComplete={handleScanComplete}
+            />
+                </View>
+        )}
         </View>
+       
     );
 }
 
@@ -151,7 +184,7 @@ const styles = StyleSheet.create({
         gap: 3
     },
     iconOrderArea: {
-        height: 35,
+        height: 40,
         width: 35,
         backgroundColor: palette.DarkGreen,
         borderRadius: 3,

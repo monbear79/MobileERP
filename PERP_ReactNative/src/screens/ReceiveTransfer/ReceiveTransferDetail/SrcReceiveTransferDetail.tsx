@@ -37,7 +37,7 @@ const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
   //gán item cho subtitle drawer của navaigator
   ScreenList.find(s => {
     if (s.name === ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN) {
-      s.subTitle = route.params.item.text
+      s.subTitle = route.params.item.WHName 
     }
   })
 
