@@ -1,4 +1,4 @@
-import { Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react'
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome"
 import { palette } from "@/theme/themes"
@@ -14,12 +14,12 @@ import { MMobileProductModel } from "../shared/models/M-MobileProduct.model"
 import { useToast } from "@/shared/contexts/toast.context"
 import CLoading from "@/shared/components/C-Loading/C-Loading"
 import { ENumToastType } from "@/shared/enum/toast-type.enum"
+import CDialog from "@/shared/components/C-Dialog/C-Dialog"
 
 
 const SrcProductListCreatorDetail: React.FC = (props: any) => {
     //#region Varible
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
-
     const [isLoading, setIsLoading] = React.useState(false)
     const Toast = useToast()
 
@@ -28,7 +28,13 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
     const [product, setProduct] = React.useState<MMobileProductModel>()
     const [resetDate, setResetDate] = React.useState(false)
     const route = useRoute();
+    const [IMEI, setIMEI] = React.useState('')
     const data = route.params
+
+    //Dialog
+    const [showDialog, setShowDialog] = React.useState(false)
+    const [messageDialog, setMessageDialog] = React.useState('')
+
 
 
     const handleNavigationToListChecked = () => {
@@ -51,27 +57,29 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
             });
             const jsonData: MReponseModel = await response.json();
             const dataReturn: MMobileProductModel = jsonData.ObjectReturn
-            if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
-                if(!dataReturn.IME){
-                    dataReturn.IME = '358240051111110'
+            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+                if (!dataReturn.IME) {
+                    dataReturn.IME = IMEI
                 }
-                if(dataReturn.Quantity <= 0){
+                if (dataReturn.Quantity <= 0) {
                     dataReturn.Quantity = 1
                 }
                 setProduct(dataReturn)
-         
-            }else{
+                Toast.showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+            } else {
                 Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
             }
             setIsLoading(false)
-        } catch {
+        } catch(error) {
+            setShowDialog(true)
+            setMessageDialog(error)
             setIsLoading(false)
         }
     }
 
     const APIGUpdateMobileProduct = async (product: MMobileProductModel) => {
         setIsLoading(true)
-     
+
         try {
             const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetListUpdate', {
                 method: 'POST',
@@ -83,17 +91,19 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                     product
                 ),
             });
-           
+
             const jsonData: MReponseModel = await response.json();
-           
-            if(jsonData.StatusCode == 0 && !jsonData.ErrorString){
+
+            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
                 handleClearForm()
-            }else{
+            } else {
                 Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
             }
             setIsLoading(false)
-        } catch {
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error)
             setIsLoading(false)
         }
     }
@@ -104,7 +114,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
      * @param data 
      */
     const handleGetBarCode = (data: string) => {
-        if(!data){
+        if (!data) {
             handleClearForm()
         }
         setBarcode(data)
@@ -114,14 +124,14 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
      * back navigation
      */
     const handleBack = () => {
-        navigation.goBack()
+        navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
     }
 
     /**
      * Event update
      */
     const handleUpdateProductList = () => {
-        if(product){
+        if (product) {
             APIGUpdateMobileProduct(product)
         }
     }
@@ -142,37 +152,65 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
             [field]: value,
         }));
     };
+
+    const handleCloseDialog = () => {
+        setShowDialog(false); // Đóng modal
+    };
+
     //#region UseEffect
     React.useEffect(() => {
-        if(barcode){
+        if (barcode) {
             APIGetMobileProduct(barcode)
         }
     }, [barcode])
+
+    React.useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true; // Ngăn chặn hành vi mặc định
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
+
+    React.useEffect(() => {
+        const imei = zustandMMKVStorage.getItem("IMEI")
+        if (imei) {
+            setIMEI(imei.toString())
+        }
+
+    }, [])
 
 
     React.useEffect(() => {
         handleClearForm()
         const unsubscribe = navigation.addListener('focus', async () => {
-          try {
-            const productFromStorage = await zustandMMKVStorage.getItem('ItemProductListCreator');
-            if (productFromStorage) {
-              const parsedProduct: MMobileProductModel = JSON.parse(productFromStorage);
-            //   console.log(parsedProduct)
-              setProduct(parsedProduct)
-              zustandMMKVStorage.removeItem('ItemProductListCreator')
+            try {
+                const productFromStorage = await zustandMMKVStorage.getItem('ItemProductListCreator');
+                if (productFromStorage) {
+                    const parsedProduct: MMobileProductModel = JSON.parse(productFromStorage);
+                    //   console.log(parsedProduct)
+                    setProduct(parsedProduct)
+                    zustandMMKVStorage.removeItem('ItemProductListCreator')
+                }
+            } catch (error) {
+                console.error("Error fetching or parsing product data: ", error);
+                setProduct(null);
             }
-          } catch (error) {
-            console.error("Error fetching or parsing product data: ", error);
-            setProduct(null);
-          }
         });
 
         return unsubscribe;
-      }, [navigation]);
+    }, [navigation]);
 
     return (
         <ScrollView>
-            <CLoading loading={isLoading}/>
+            <CLoading loading={isLoading} />
+            <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
             <View style={styles.container}>
                 <View >
                     <TouchableOpacity onPress={() => handleNavigationToListChecked()} style={styles.head}>
@@ -188,7 +226,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                     <View style={[styles.area, styles.productIDArea]}>
                         <View style={styles.inputIdProduct}>
-                            <CCustomInput value={product? product?.Barcode : barcode} onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
+                            <CCustomInput value={product ? product?.Barcode : barcode} onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
                             <View style={[styles.area, styles.nameProductArea]}>
                                 <Text style={styles.textProduct}>Tên sản phẩm</Text>
                                 <Text numberOfLines={2} style={styles.textProduct}>
@@ -197,18 +235,18 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                             </View>
                         </View>
                         <View>
-                            {product?.ImageURL ? (<Image source={{ uri: product?.ImageURL }} style={styles.imageProduct} />) : <Text></Text>} 
+                            {product?.ImageURL ? (<Image source={{ uri: product?.ImageURL }} style={styles.imageProduct} />) : <Text></Text>}
                         </View>
                     </View>
 
 
 
                     <View style={styles.area}>
-                        <CCustomInput onChangeValue={(value) => handleInputChange('Quantity', value)} value={product?.Quantity > 0 ? product?.Quantity.toString() : '1' } titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
+                        <CCustomInput onChangeValue={(value) => handleInputChange('Quantity', value)} value={product?.Quantity > 0 ? product?.Quantity.toString() : '1'} titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomDatePicker resetDate={resetDate} onChangeValue={(value) => handleInputChange('ExpiredDate', value)} initialDate={product?.ExpiredDate ? new Date(product.ExpiredDate) : undefined}  label="Date sản phẩm" titleLockChecked="Khóa nhập date" showLockChecked={true} />
+                        <CCustomDatePicker resetDate={resetDate} onChangeValue={(value) => handleInputChange('ExpiredDate', value)} initialDate={product?.ExpiredDate ? new Date(product.ExpiredDate) : undefined} label="Date sản phẩm" titleLockChecked="Khóa nhập date" showLockChecked={true} />
                     </View>
 
                     <View style={styles.area}>
@@ -224,11 +262,11 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                     <TouchableOpacity onPress={() => handleClearForm()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐẶT LẠI</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleUpdateProductList()} style={[styles.btnAction, styles.btnUpdate, product ? {} : {opacity: 0.8, pointerEvents: 'none'}]}>
-                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
+                    <TouchableOpacity onPress={() => handleUpdateProductList()} style={[styles.btnAction, styles.btnUpdate, product ? {} : { opacity: 0.8, pointerEvents: 'none' }]}>
+                        <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
 
-                   
+
                 </View>
             </View>
         </ScrollView>

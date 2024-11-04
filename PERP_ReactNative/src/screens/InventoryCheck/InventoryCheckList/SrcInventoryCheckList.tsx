@@ -1,4 +1,4 @@
-import { Button, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import CCustomSearch from "@/shared/components/C-CustomSearch/CCustomSearch";
 import styles from "./SrcInventoryCheckListStyles";
@@ -45,7 +45,6 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
                 }),
             });
             const jsonData: MReponseModel = await response.json();
-            console.log(jsonData)
             const dataReturn: MInventoryModel[] = jsonData.ObjectReturn
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 setListInventory(dataReturn)
@@ -146,6 +145,22 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
             setIMEI(imei.toString())
         }
     }, [])
+
+    
+    React.useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true;
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
+
 
     return (
         <View style={styles.container}>

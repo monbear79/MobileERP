@@ -1,18 +1,19 @@
-import { Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcPackageCompletionDetailStyles";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
-import { useNavigation } from "@react-navigation/native";
+import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faLockOpen } from "@fortawesome/free-solid-svg-icons";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
 const SrcPackageCompletion: React.FC = (props: any) => {
     const [codePrinter, setCodePrinter] = React.useState()
-    const navigation = useNavigation()
+    const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
     const [editablePrinterInput, setEditablePrinterInput] = React.useState(true)
 
     const handleBack = () =>{
-        navigation.goBack()
+        navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
     }
 
     const handleGetCodePrinter = (data) => {
@@ -27,6 +28,20 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const handleUnlockPrinter = () =>{
         setEditablePrinterInput(true)
     }
+
+    React.useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true; // Ngăn chặn hành vi mặc định
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
     
 
     return(

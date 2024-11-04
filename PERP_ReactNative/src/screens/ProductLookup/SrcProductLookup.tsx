@@ -1,4 +1,4 @@
-import { Button, FlatList, Image, ScrollView, Text, TextInput, ToastAndroid, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, FlatList, Image, ScrollView, Text, TextInput, ToastAndroid, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcProductLookupStyle";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -6,7 +6,7 @@ import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CheckBox from '@react-native-community/checkbox';
 import { palette } from "@/theme/themes";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
-import { useNavigation } from "@react-navigation/native";
+import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { MWareHouseModel } from "./shared/models/M-WareHouse.model";
 import { MProductInfoModel } from "./shared/models/M-ProductInfo.model";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
@@ -20,13 +20,13 @@ import CToast from "@/shared/components/C-Toast/C-CustomToast/C-CustomToast";
 import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { useApiService } from "@/shared/services/api-service";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
 
-const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
-
+const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) => {
   //#region Variable
+  const navigation: NavigationProp<{ [key: string]: any }> = useNavigation()
   const { showToast } = useToast();
-  // const navigation = useNavigation()
   const [listWarehouseStock, setListWarehouseStock] = React.useState<MWareHouseStockModel[]>([])
   const [currentWarehouseIDChange, setCurrentWarehouseIDChange] = React.useState()
   const [currentWarehouseChange, setCurrentWarehouseChange] = React.useState<MWareHouseStockModel>()
@@ -45,8 +45,6 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
 
   const apiService = useApiService();
   const apis = apiService.function(route.params.dataFunction.ListAPI);
-  
-
 
   //#region API
   const APIGetProductInf = async (barcode: string) => {
@@ -74,8 +72,8 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
       setProduct(jsonData)
       setLoading(false)
     } catch (error) {
+      showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
       setLoading(false)
-      console.log(error.message);
     }
   };
 
@@ -92,10 +90,16 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
         }),
       });
       const jsonData: MWareHouseModel[] = await response.json();
-      handleSetListWarehouseStock(jsonData)
-      setLoading(false)
+      if(jsonData){
+        handleSetListWarehouseStock(jsonData)
+        setLoading(false)
+      }else{
+        setShowDialog(true)
+        setMessageDialog("Không tìm thấy Kho")
+      }
     } catch (error) {
-      console.log(error.message);
+      setShowDialog(true)
+      setMessageDialog(error)
       setLoading(false)
     }
   };
@@ -124,21 +128,22 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
       const jsonData = await response.json();
       if (!jsonData.Message) {
         await handleSeStockWareHouse(jsonData[0])
-        if(status == 0){
+        if (status == 0) {
           showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
         }
       } else {
         setShowDialog(true)
         setMessageDialog(jsonData.Message)
-        if(status == 0){
+        if (status == 0) {
           await handleUncheckWarehouse(currentWarehouseChange)
-        }else{
+        } else {
           listWarehouseStockError.push(warehosue)
         }
       }
       setLoading(false)
     } catch (error) {
-      console.log(error.message);
+      setShowDialog(true)
+      setMessageDialog(error)
       setLoading(false)
     }
   };
@@ -161,7 +166,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
    * Hàm goback navigation
    */
   const handleBack = () => {
-    navigation.goBack()
+    navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
   }
 
   /**
@@ -187,32 +192,32 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
   //  * @param code 
   //  * @param newValue 
   //  */
-    const handleUncheckWarehouse = (warehosue) => {
-      setListWarehouseStock(prevList => {
-        const updatedData = prevList.map(item => {
-          if (item.Code === warehosue.Code) {
-            return { ...item, Checked: false };
-          }
-          return item;
-        });
-        return updatedData;
+  const handleUncheckWarehouse = (warehosue) => {
+    setListWarehouseStock(prevList => {
+      const updatedData = prevList.map(item => {
+        if (item.Code === warehosue.Code) {
+          return { ...item, Checked: false };
+        }
+        return item;
       });
-      handleSelectedWareHouse(warehosue.Code);
-    };
+      return updatedData;
+    });
+    handleSelectedWareHouse(warehosue.Code);
+  };
 
 
-    const handleUncheckWarehouseByID = (ID) => {
-      setListWarehouseStock(prevList => {
-        const updatedData = prevList.map(item => {
-          if (item.Code === ID) {
-            return { ...item, Checked: false };
-          }
-          return item;
-        });
-        return updatedData;
+  const handleUncheckWarehouseByID = (ID) => {
+    setListWarehouseStock(prevList => {
+      const updatedData = prevList.map(item => {
+        if (item.Code === ID) {
+          return { ...item, Checked: false };
+        }
+        return item;
       });
-      handleSelectedWareHouse(ID);
-    };
+      return updatedData;
+    });
+    handleSelectedWareHouse(ID);
+  };
 
   /**
    * Hàm get barcode ở component
@@ -268,7 +273,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
       return updatedWareHouse;
     });
   };
-  
+
 
   const resetAllStockToZero = () => {
     // Tạo một bản sao của listWarehouseStock và set Stock của tất cả các item về 0
@@ -313,11 +318,11 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
           for (const element of listIDWareHouse) {
             await APIGetAllStockWarehouse(barcode, [element], 1);
           }
-          if(listIDWareHouse.length > 0){
+          if (listIDWareHouse.length > 0) {
             showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
           }
 
-          if(listWarehouseStockError.length > 0){
+          if (listWarehouseStockError.length > 0) {
             listWarehouseStockError.forEach(element => {
               handleUncheckWarehouseByID(element[0])
             });
@@ -329,17 +334,31 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
         }
       }
     };
-  
+
     fetchData();
   }, [product]);
-  
-  
+
+  React.useEffect(() => {
+    const backAction = () => {
+      handleBack()
+      return true; // Ngăn chặn hành vi mặc định
+    };
+
+    const backHandler = BackHandler.addEventListener(
+      "hardwareBackPress",
+      backAction
+    );
+
+    return () => backHandler.remove();
+  }, []);
+
+
 
   //#region Render UI
   return (
     <View>
       <CLoading loading={loading} />
-      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi API'} message={messageDialog} />
+      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
       <ScrollView>
 
         <View style={styles.container}>
@@ -353,9 +372,9 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ navigatio
             </View>
 
             <View>
-            <Image
+              <Image
                 resizeMode="contain"
-                source={product?.ImageSetting ? { uri: product.ImageSetting } : {uri: 'https://wbco.sa/storage/images/documents/_res/wrh/def_product.png'}}
+                source={product?.ImageSetting ? { uri: product.ImageSetting } : require('../../assets/images/no-product.png')}
                 style={styles.imageProduct}
               />
 

@@ -1,17 +1,18 @@
-import { Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
 import { faQrcode } from '@fortawesome/free-solid-svg-icons';
 import styles from "./SrcDeliveryShippingDetailStyles";
 import CCustomList from "@/shared/components/C-CustomList/CCustomList";
-import { useNavigation } from "@react-navigation/native";
+import { NavigationProp, useNavigation } from "@react-navigation/native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { useEffect, useState } from "react";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
 
-const SrcDeliveryShippingDetail: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
+const SrcDeliveryShippingDetail: React.FC<{ route: any }> = ({  route }) => {
     
-    
+    const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
     const data = [
         { text: "Khám phá những bí ẩn của vũ trụ và những hành tinh xa xôi", value: 1 },
         { text: "Hành trình tìm hiểu lịch sử nhân loại qua các thời kỳ", value: 2 },
@@ -41,6 +42,20 @@ const SrcDeliveryShippingDetail: React.FC<{ navigation: any; route: any }> = ({ 
     const handleBack = () => {
         navigation.goBack()
     }
+
+    React.useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true; // Ngăn chặn hành vi mặc định
+        };
+    
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+    
+        return () => backHandler.remove();
+    }, []);
 
     return (
         <View style={styles.container}>

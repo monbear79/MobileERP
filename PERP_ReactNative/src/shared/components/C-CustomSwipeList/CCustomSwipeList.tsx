@@ -1,5 +1,5 @@
 import { Dimensions, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import React, { useEffect, useState } from 'react'
+import React, { memo, useEffect, useState } from 'react'
 import { FlatList } from "react-native-gesture-handler";
 import CLoading from "../C-Loading/C-Loading";
 import { palette } from "@/theme/themes";
@@ -83,8 +83,6 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
         callBackUpdate(item)
     };
 
-    
-
     useEffect(() => {
         setListInventoryFiler(data)
     }, [data])
@@ -146,8 +144,8 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
             <View style={styles.listArea}>
                 {listInventoryFiler.length <= 0 && <Text style={styles.textListNone}>Không tìm thấy dữ liệu</Text>}
                 <SwipeListView
-                 initialNumToRender={10}
-                 maxToRenderPerBatch={10} 
+                    initialNumToRender={10}
+                    maxToRenderPerBatch={20}
                     ref={swipeListRef}
                     removeClippedSubviews={true}
                     data={listInventoryFiler}
@@ -388,4 +386,4 @@ const styles = StyleSheet.create({
     }
 })
 
-export default CCustomSwipeList
+export default memo(CCustomSwipeList) 

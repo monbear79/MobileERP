@@ -1,4 +1,4 @@
-import { Button, Dimensions, Image, Keyboard, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, Dimensions, Image, Keyboard, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcInventoryCheckDetailStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -14,6 +14,8 @@ import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { MInventoryModel } from "../shared/models/M-Inventory.model";
 import { MInventoryLocationModel } from "../shared/models/M-InventoryLocation.model";
 import KeyEvent from 'react-native-keyevent';
+import CLoading from "@/shared/components/C-Loading/C-Loading";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 
 const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
@@ -25,12 +27,16 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const [ivnLocate, setIvnLocate] = React.useState<MInventoryLocationModel>(new MInventoryLocationModel)
     const [inventory, setInventory] = React.useState<MInventoryModel>(new MInventoryModel)
 
-    const [isDisableBtnSave, setIsDisableBtnSave] = React.useState(true)
+    const [isDisableBtnSave, setIsDisableBtnSave] = React.useState(false)
     const [editableInputProduct, setEditableInputProduct] = React.useState(false)
 
     const [isFocusLocationCode, setIsfocusLocationCode] = React.useState(false)
     const [isFocusShelfPosition, setIsFocusShelfPosition] = React.useState(false)
     const [isFocusQuantity, setIsFocusQuantity] = React.useState(false)
+
+    //Dialog
+    const [showDialog, setShowDialog] = React.useState(false)
+    const [messageDialog, setMessageDialog] = React.useState('')
 
 
     const inputRefs = {
@@ -67,13 +73,16 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                 setIvnLocate(jsonData.ObjectReturn)
                 handleObjectInventoryChange('LocationCode', jsonData.ObjectReturn.LocationCode)
             } else {
-                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                setMessageDialog(jsonData.ErrorString)
+                setShowDialog(true)
                 handleObjectInventoryLocationChange('LocationCode', '')
                 handleObjectInventoryChange('LocationCode', '')
                 setIsFocusShelfPosition(true)
             }
             setIsLoading(false)
-        } catch {
+        } catch(error) {
+            setMessageDialog(error)
+            setShowDialog(true)
             setIsLoading(false)
         }
     }
@@ -96,16 +105,19 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
             } else {
-                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                setMessageDialog(jsonData.ErrorString)
+                setShowDialog(true)
             }
             setIsLoading(false)
-        } catch {
+        } catch(error) {
+            setMessageDialog(error)
+            setShowDialog(true)
             setIsLoading(false)
         }
     }
 
     const handleBack = () => {
-        navigation.goBack()
+        navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
     }
 
     // Hàm để cập nhật giá trị của các trường trong order
@@ -176,6 +188,11 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
     }
 
+    const handleCloseDialog = () => {
+        setShowDialog(false); // Đóng modal
+    };
+
+
     React.useEffect(() => {
         const imei = zustandMMKVStorage.getItem("IMEI")
         if (imei) {
@@ -208,8 +225,24 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
         return unsubscribe;
     }, [navigation]);
 
+    React.useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true; // Ngăn chặn hành vi mặc định
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
+
     return (
         <ScrollView>
+             <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
+            <CLoading loading={isLoading} />
             <View style={styles.container}>
                 <View >
                     <TouchableOpacity onPress={() => handleNavigationToListChecked()} style={styles.head}>
@@ -237,7 +270,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                     <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleUpdate()} style={[styles.btnAction, styles.btnUpdate, isDisableBtnSave ? { opacity: 0.8, pointerEvents: 'auto' } : {}]}>
+                    <TouchableOpacity onPress={() => handleUpdate()} style={[styles.btnAction, styles.btnUpdate, isDisableBtnSave ? { opacity: 0.8, pointerEvents: 'none' } : {}]}>
                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
 

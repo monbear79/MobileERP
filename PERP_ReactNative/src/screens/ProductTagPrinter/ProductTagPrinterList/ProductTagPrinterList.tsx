@@ -1,4 +1,4 @@
-import { Text, TouchableOpacity, View } from "react-native"
+import { BackHandler, Text, TouchableOpacity, View } from "react-native"
 import * as React from 'react'
 import styles from "./ProductTagPrinterListStyles"
 
@@ -84,6 +84,20 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
   const hanldeChoseItemDelete = (data: MMobileProduct) => {
         setProduct(data)
   }
+
+  React.useEffect(() => {
+    const backAction = () => {
+        handleBack()
+        return true; // Ngăn chặn hành vi mặc định
+    };
+
+    const backHandler = BackHandler.addEventListener(
+        "hardwareBackPress",
+        backAction
+    );
+
+    return () => backHandler.remove();
+}, []);
 
 
   

@@ -1,4 +1,4 @@
-import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native"
+import { BackHandler, Image, ScrollView, Text, TouchableOpacity, View } from "react-native"
 import * as React from 'react'
 import styles from "./ProductTagPrinterDetailStyles"
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome"
@@ -15,11 +15,12 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog"
 import useApiFunction from "@/shared/services/hooks/useApiFunction"
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
+import { NavigationProp, useNavigation } from "@react-navigation/native"
 
 
 
-const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
-    
+const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({route }) => {
+    const navigation: NavigationProp<{ [key: string]: any }> = useNavigation()
     const [barcode, setBarcode] = React.useState("");
     const productDefault = {...new MMobileProduct(), Quantity: 1}
     const [product, setProduct] = React.useState(productDefault);
@@ -121,6 +122,20 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
             }
         }
     }, [APIGetPrintUpdate.data]);
+
+    React.useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true; // Ngăn chặn hành vi mặc định
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
 
     //unsubcribe 
     // React.useEffect(() => {

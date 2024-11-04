@@ -185,7 +185,7 @@ function CCustomDrawerContent(props) {
 const styles = StyleSheet.create({
 	scrollView:{
 		flex: 1,
-		height:'100%'
+		height:'100%',
 	},
 	container:{
 		// paddingBottom:120,
