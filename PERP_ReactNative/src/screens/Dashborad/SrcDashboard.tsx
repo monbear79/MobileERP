@@ -4,9 +4,11 @@ import CFunctionDashboardList from './shared/components/C-FunctionDashboardList'
 
 
 const ScrDashboard: React.FC = (() => {
+  
   React.useEffect(() => {
     const backAction = () => {
-      BackHandler.exitApp(); // Thoát khỏi ứng dụng
+
+      // BackHandler.exitApp(); // Thoát khỏi ứng dụng
       return true; // Ngăn chặn hành vi mặc định
     };
 

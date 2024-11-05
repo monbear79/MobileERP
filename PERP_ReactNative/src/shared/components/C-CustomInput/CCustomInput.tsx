@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
         gap: 3
     },
     iconOrderArea: {
-        height: 40,
+        height: 35,
         width: 35,
         backgroundColor: palette.DarkGreen,
         borderRadius: 3,

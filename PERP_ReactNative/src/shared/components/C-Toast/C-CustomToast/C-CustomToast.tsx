@@ -62,25 +62,25 @@ const CToast: React.FC = () => {
   );
 };
   
-  const styles = StyleSheet.create({
-    container: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      justifyContent: 'center',
-      alignItems: 'center',
-      zIndex:9999
-    },
-    text: {
-      // backgroundColor:palette.Gray_300,
-      color: 'white',
-      textAlign: 'center',
-      padding: 10,
-      borderRadius: 10,
-    },
-  });
+const styles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '50%', // Đặt toast ở giữa theo chiều dọc
+    transform: [{ translateY: -50 }], // Dịch chuyển lên một nửa chiều cao của toast để căn giữa chính xác
+    alignItems: 'center',
+    zIndex: 9999, // Đảm bảo toast hiển thị trên cùng
+  },
+  text: {
+    backgroundColor: 'rgba(0, 0, 0, 0.7)', // Thêm độ trong suốt
+    color: 'white',
+    textAlign: 'center',
+    padding: 10,
+    borderRadius: 10,
+    maxWidth: '80%', // Giới hạn chiều rộng của toast
+  },
+});
   
 
 export default CToast;

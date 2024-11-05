@@ -34,19 +34,7 @@ const SrcSysLogin: React.FC = (props: any) => {
 
     //api
     const apiService = useApiService();
-    
-  //  const handleSomeAction = async () => {
-  //    try {
-  //      // Giả sử có API "GetData" trong module.ListAPI
-  //      const response = await apis.getListA({ someParam: 'value' });
-  //      console.log(response)
-  //      // Xử lý response
-  //    } catch (error) {
-  //      // Xử lý error
-  //    }
-  //  };
-
-   const getTokenAPI = apiService.auth.GetToken(loginParams);
+    const getTokenAPI = apiService.auth.GetToken(loginParams);
 
    useEffect(() => {
     zustandMMKVStorage.removeItem("stateLogin")
@@ -93,7 +81,7 @@ useEffect(() => {
 useEffect(() => {
     if (getTokenAPI.error && loginParams) {
       // Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server:
-        showToast(`Đăng nhập thất bại:  ${getTokenAPI.error} : ${JSON.stringify(loginParams)} : ${JSON.stringify(getTokenAPI.data)}`, ENumToastType.ERROR);
+        showToast(`Đăng nhập thất bại! Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server: ${getTokenAPI.error}`, ENumToastType.ERROR);
     }
 }, [getTokenAPI.error]);
 

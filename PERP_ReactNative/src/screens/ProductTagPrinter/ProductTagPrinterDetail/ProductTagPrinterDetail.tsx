@@ -66,11 +66,11 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
     React.useEffect(() => {
         if(APIGetMobileProduct.error){
             setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu ${APIGetMobileProduct.error}`)
+            setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu: ${APIGetMobileProduct.error}`)
         }
         if(APIGetPrintUpdate.error){
             setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu ${APIGetPrintUpdate.error}`)
+            setMessageDialog(`Đã xảy ra lỗi khi Cập nhật sản phẩm: ${APIGetPrintUpdate.error}`)
         }
     }, [APIGetMobileProduct.error,APIGetPrintUpdate.error])
 
@@ -181,7 +181,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
         }));
     }
 
-    const handleUpdateProduct = (product) => {
+    const handleUpdateProduct = (product: MMobileProduct) => {
         if(!Validator.hasValue(product.Barcode)){
             showToast("Bạn chưa nhập vào Barcode",ENumToastType.WARNING)
         }else if(!Validator.hasValue(product.Quantity)){
@@ -228,7 +228,8 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
 
                 <View style={[styles.area, styles.productIDArea]}>
                     <View style={styles.inputIdProduct}>
-                        <CCustomInput height={40}
+                        <CCustomInput height={35}
+                        
                          label="Nhập mã sản phẩm (F3)"
                         showScanButton={true}
                         onBlurValue={handleGetBarcode}

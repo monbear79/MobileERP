@@ -1,6 +1,6 @@
 // src/screens/SrcSysConfig.tsx
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, KeyboardAvoidingView, ScrollView, Platform, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, KeyboardAvoidingView, ScrollView, Platform, Alert, BackHandler } from 'react-native';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { DEFAULT_CONFIG } from '@/shared/constant/value.const';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
@@ -17,7 +17,7 @@ const SrcSysConfig: React.FC<{ navigation: any; route: any }> = ({ navigation, r
     AUTHEN_BASE_URL: AUTHEN_BASE_URL || DEFAULT_CONFIG.AUTHEN_BASE_URL,
     SERVICE_BASE_URL: SERVICE_BASE_URL || DEFAULT_CONFIG.SERVICE_BASE_URL,
   });
-  const [imeCode, setImeCode] = useState('');
+  const [imeCode, setImeCode] = useState(route.params.imeCode);
   const [configOrderFocused, setConfigOrderFocused] = useState(false);
   const [configStoreFocused, setConfigStoreFocused] = useState(false);
 
@@ -29,6 +29,19 @@ const SrcSysConfig: React.FC<{ navigation: any; route: any }> = ({ navigation, r
     setImeCode(route.params.imeCode)
   }, []);
 
+  React.useEffect(() => {
+    const backAction = () => {
+      handleCancel()
+        return true; // Ngăn chặn hành vi mặc định
+    };
+
+    const backHandler = BackHandler.addEventListener(
+        "hardwareBackPress",
+        backAction
+    );
+
+    return () => backHandler.remove();
+}, []);
 
 
   // Load config đã lưu
@@ -56,7 +69,7 @@ const SrcSysConfig: React.FC<{ navigation: any; route: any }> = ({ navigation, r
       await zustandMMKVStorage.setItem('APP_CONFIG', JSON.stringify(configUrls));
       setConfig(configUrls.AUTHEN_BASE_URL, configUrls.SERVICE_BASE_URL);
       
-      showToast("Đã lưu cấu hình thành công",ENumToastType.SUCCESS)
+      showToast("Lưu Cấu hình thành công",ENumToastType.SUCCESS)
       navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
     } catch (error) {
       showToast(`Không thể lưu cấu hình. Vui lòng thử lại: ${error}`)

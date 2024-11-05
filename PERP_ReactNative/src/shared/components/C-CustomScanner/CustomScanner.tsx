@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { View, StyleSheet, TouchableOpacity, StatusBar, Dimensions, Modal } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, StyleSheet, TouchableOpacity, StatusBar, Dimensions, Modal, Animated, Easing } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import { RNCamera } from 'react-native-camera';
@@ -19,6 +19,45 @@ const CScreenScanner = ({ visible, onClose, onScanComplete }) => {
             onClose();
         }
     };
+
+    const scanLineAnimation = useRef(new Animated.Value(0)).current;
+    const isMovingDown = useRef(true);
+
+    useEffect(() => {
+        // Hàm tạo animation
+        const createAnimation = (toValue) => {
+            return Animated.timing(scanLineAnimation, {
+                toValue,
+                duration: 2000,
+                easing: Easing.linear,
+                useNativeDriver: true,
+            });
+        };
+
+        // Hàm chạy animation lên xuống
+        const startAnimation = () => {
+            const animation = createAnimation(isMovingDown.current ? 1 : 0);
+            
+            animation.start(() => {
+                // Đảo chiều sau khi hoàn thành
+                isMovingDown.current = !isMovingDown.current;
+                startAnimation();
+            });
+        };
+
+        startAnimation();
+
+        // Cleanup khi component unmount
+        return () => {
+            scanLineAnimation.stopAnimation();
+        };
+    }, []);
+
+    // Tính toán vị trí của thanh quét
+    const scanLineTranslate = scanLineAnimation.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, SCREEN_WIDTH * 0.8] // Chiều cao của khung scan
+    });
 
     return (
       <Modal
@@ -51,6 +90,17 @@ const CScreenScanner = ({ visible, onClose, onScanComplete }) => {
                             <View style={styles.cornerTR} />
                             <View style={styles.cornerBL} />
                             <View style={styles.cornerBR} />
+                            {/* Thanh quét */}
+                            <Animated.View
+                                    style={[
+                                        styles.scanLine,
+                                        {
+                                            transform: [{
+                                                translateY: scanLineTranslate
+                                            }]
+                                        }
+                                    ]}
+                                />
                         </View>
                         <View style={styles.unfocusedContainer}></View>
                     </View>
@@ -84,15 +134,15 @@ const styles = StyleSheet.create({
     },
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: 'rgba(0,0,0,0.1)',
     },
     unfocusedContainer: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.7)',
+        backgroundColor: 'rgba(0,0,0,0.2)',
     },
     middleContainer: {
         flexDirection: 'row',
-        height: SCREEN_WIDTH * 1, // Điều chỉnh kích thước khung scan
+        height: SCREEN_WIDTH * 0.8, // Điều chỉnh kích thước khung scan
     },
     focusedContainer: {
         flex: 6,
@@ -149,6 +199,15 @@ const styles = StyleSheet.create({
         borderRightWidth: 3,
         borderBottomWidth: 3,
         borderColor: '#00FF00',
+    },
+
+     // Style cho thanh quét
+     scanLine: {
+        position: 'absolute',
+        width: '100%',
+        height: 2,
+        backgroundColor: '#00FF00',
+        opacity: 0.7,
     },
 });
 

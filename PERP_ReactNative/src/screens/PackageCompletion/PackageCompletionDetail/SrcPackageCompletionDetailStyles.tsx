@@ -11,13 +11,13 @@ const getHeight = () => {
 
 const styles = StyleSheet.create({
     container:{
-        padding: 7,
         height: '100%',
         width: '100%',
         backgroundColor: 'white',
     },
 
     viewArea:{
+        padding: 7,
         height: getHeight() - 103
     },
 
@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
     },
 
     btnArea:{
+        padding: 7,
         width: '100%',
         backgroundColor: 'white',
         flexDirection:'row',

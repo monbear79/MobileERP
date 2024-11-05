@@ -6,34 +6,40 @@ import { useEffect } from "react";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
+import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
+import MShipper from "../shared/models/M-Shipper.model";
 
-const SrcDeliveryShippingList: React.FC<{ navigation: any; route: any }> = ({ route }) => {
-  const apiService = useApiService();
-  
-  const functionAPI = zustandMMKVStorage.getItem("FunctionInModule");
+const SrcDeliveryShippingList: React.FC<{ navigation: any; route: any }> = ({ route,navigation }) => {
+  const [listShiper, setListShiper] = React.useState<MShipper[]>([]);
+  const [loading, setLoading] = React.useState(false)
+  //api service
+  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.DELIVERY_SHIPPING_FUNCTION);
+  const apiFunction = useApiFunction(functionCache);
 
-  const apiFunction = apiService.function(route.params.dataFunction.ListAPI)
-  const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
+  // api call
+  const APIGetAllShippers = apiFunction.GetAllShippers();
   
-   const { fetchData, data:listShipers, loading, error } = apiFunction.GetAllShippers();
-  
+
    useEffect(() => {
-
-      const getData = async () => {
-      try {
-        await fetchData();
-      } catch (error) {
-        // Xử lý error
-      }
-    };
-    getData()
+    APIGetAllShippers.fetchData();
   }, []);
 
   useEffect(() => {
-    if(listShipers){
-      // console.log(listShipers)
+    if(APIGetAllShippers.loading){
+      setLoading(true)
+    }else{
+      setLoading(false)
     }
-  }, [listShipers]);
+    
+  }, [APIGetAllShippers.loading]);
+
+  useEffect(() => {
+    if(APIGetAllShippers.data){
+      setListShiper(APIGetAllShippers.data)
+    }
+  }, [APIGetAllShippers.data]);
 
   React.useEffect(() => {
     const backAction = () => {
@@ -52,7 +58,8 @@ const SrcDeliveryShippingList: React.FC<{ navigation: any; route: any }> = ({ ro
 
   return (
     <View style={styles.container}>
-        <CCustomList data={listShipers} textField={'VNName'} type={1}/>
+      <CLoading loading={loading}/>
+      <CCustomList data={listShiper} textField={'VNName'} type={1}/>
     </View>
 
   )

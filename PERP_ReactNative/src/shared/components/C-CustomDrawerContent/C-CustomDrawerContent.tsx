@@ -83,7 +83,7 @@ function CCustomDrawerContent(props) {
 	return (
 	  <View style={styles.container}>
 		<View style={styles.headDrawer}>
-			<Image style={styles.avatar} source={{uri: 'https://t4.ftcdn.net/jpg/05/49/98/39/360_F_549983970_bRCkYfk0P6PP5fKbMhZMIb07mCJ6esXL.jpg'}}/>
+			<Image style={styles.avatar} source={require('@/assets/images/avatar_default.jpg')}/>
 			{data && data.length > 0 ? (
 				<Dropdown 
 				style={styles.dropdown}

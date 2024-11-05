@@ -1,34 +1,100 @@
-import { BackHandler, Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, ScrollView, Text, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcPackageCompletionDetailStyles";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
-import { NavigationProp, useNavigation } from "@react-navigation/native";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { faLockOpen } from "@fortawesome/free-solid-svg-icons";
+
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import { zustandMMKVStorage } from "@/shared/utils/storage";
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
+import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import MPackedOrder from "../shared/models/M-PackedOrder.model";
+import { useToast } from "@/shared/contexts/toast.context";
+import { ENumToastType } from "@/shared/enum/toast-type.enum";
+import Validator from "@/shared/utils/dataValidate";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 
 const SrcPackageCompletion: React.FC = (props: any) => {
-    const [codePrinter, setCodePrinter] = React.useState()
-    const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
-    const [editablePrinterInput, setEditablePrinterInput] = React.useState(true)
+    
+    const [cartNo, setCartNo] = React.useState("");
+    const defaultOrder = new MPackedOrder();
+    const [order, setOrder] = React.useState(defaultOrder);
+    const [loadingStates, setLoadingStates] = React.useState({
+        GetOrder: false,
+        FinishPacking: false
+    });
+     //Dialog
+    const [showDialog, setShowDialog] = React.useState(false)
+    const [messageDialog, setMessageDialog] = React.useState('')
+    //toast
+    const { showToast } = useToast();
+    //api service
+    const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PACKAGE_COMPLETION_FUNCTION);
+    const apiFunction = useApiFunction(functionCache);
+    // api call
+    const APIGetOrder = apiFunction.GetOrder(cartNo);
+    const APIFinishPacking = apiFunction.FinishPacking(order);
+    
+    //#region hooks
 
-    const handleBack = () =>{
-        navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
-    }
+     //loading
+     React.useEffect(() => {
+        setLoadingStates(prev => ({
+            ...prev,
+            getMobileProduct: APIGetOrder.loading,
+            getPrintUpdate: APIFinishPacking.loading
+        }));
+    }, [APIGetOrder.loading, APIFinishPacking.loading]);
 
-    const handleGetCodePrinter = (data) => {
-        if(data){
-            setEditablePrinterInput(false)
-        }else{
-            setEditablePrinterInput(true)
+    //lỗi server
+    React.useEffect(() => {
+        if(APIGetOrder.error){
+            setShowDialog(true)
+            setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu: ${APIGetOrder.error}`)
         }
-        setCodePrinter(data)
-    }
+        if(APIFinishPacking.error){
+            setShowDialog(true)
+            setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.error}`)
+        }
+        setOrder(defaultOrder)
+    }, [APIGetOrder.error,APIFinishPacking.error])
 
-    const handleUnlockPrinter = () =>{
-        setEditablePrinterInput(true)
-    }
+    //Init UI
+    React.useEffect(() => {
+        if(cartNo){
+            APIGetOrder.fetchData();
+        }
+    }, [cartNo])
 
+    //Lấy đơn hàng
+    React.useEffect(() => {
+        if(APIGetOrder.data){
+            if(APIGetOrder.data.ObjectReturn){
+                setOrder(APIGetOrder.data.ObjectReturn);
+                showToast("Tìm đơn hàng thành công",ENumToastType.SUCCESS)
+            }else{
+                //set lại value đã nhập cho trường hợp cập nhật
+                    ({...defaultOrder, CartNo: cartNo})
+                showToast(`không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`,ENumToastType.ERROR)
+            }
+        }
+    }, [APIGetOrder.data]);
+
+    // Hoàn tất đơn hàng
+    React.useEffect(() => {
+        if(APIFinishPacking.data){
+            if(APIFinishPacking.data.ObjectReturn || APIFinishPacking.data.ObjectReturn == 0){
+                showToast("Hoàn tất đóng gói thành công",ENumToastType.SUCCESS)
+                setOrder(defaultOrder)
+            }else{
+                //show dialog
+                setShowDialog(true)
+                setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.data.ErrorString}`)
+            }
+        }
+    }, [APIFinishPacking.data]);
+    
+    // back navigate
     React.useEffect(() => {
         const backAction = () => {
             handleBack()
@@ -42,60 +108,126 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
         return () => backHandler.remove();
     }, []);
+    //#endregion
+
+    //#region  function
+    const handleCartNo = (cartNo:string) => {
+        if(Validator.hasValue(cartNo)){
+            setCartNo(cartNo)
+        }else{
+            setOrder(defaultOrder)
+        }
+    }
+
+    const handleGetOrderPacked = (value: any, fieldName: string) => {
+        setOrder(prev => ({
+            ...prev,
+            [fieldName]: value
+        }));
+    }
+
+    const handleUpdateOrderPacked = (orderPacked: MPackedOrder) => {
+        // if(!Validator.hasValue(orderPacked.CartNo)){
+        //     showToast("Bạn chưa nhập vào Đơn hàng",ENumToastType.WARNING)
+        // }else if(!Validator.hasValue(orderPacked.NoOfPackage)){
+        //     showToast("Bạn chưa nhập vào Số kiện hàng",ENumToastType.WARNING)
+        // }else if(!Validator.hasValue(orderPacked.WeightReal)){
+        //     showToast("Bạn chưa nhập vào Cân nặng",ENumToastType.WARNING)
+        // }else if(orderPacked.NoOfPackage < 0 || orderPacked.WeightReal < 0){
+        //     showToast("Số kiện hàng và Cân nặng phải lớn hơn 0",ENumToastType.WARNING)
+        // }else{
+            APIFinishPacking.fetchData();
+        // }
+    }
+
+
+    const handleBack = () =>{
+        props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
+    }
+
+    const handleCloseDialog = () => {
+        setShowDialog(false); // Đóng modal
+    };
     
 
     return(
         <ScrollView style={styles.container}>
+             <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
+             <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
             <View style={styles.viewArea}>
                     <View style={styles.area}>
-                        <CCustomInput label="Đơn hàng hoàn tất đóng gói" showScanButton={true}/>
+                        <CCustomInput onBlurValue={handleCartNo}
+                         label="Đơn hàng hoàn tất đóng gói"
+                        showScanButton={true}
+                        value={order.CartNo}
+                        />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput label="Số kiện hàng" showScanButton={false}/>
+                        <CCustomInput label="Số kiện hàng" showScanButton={false}
+                        value={order.NoOfPackage > 0 ? order.NoOfPackage : 1}
+                        onBlurValue={(value) => handleGetOrderPacked(value, 'NoOfPackage')}
+                        isNumber={true}
+                        />
                     </View>
                     
                     <View style={[styles.areaFlex]}>
                         <View style={styles.inputFlexArea}>
-                            <CCustomInput label="Cân nặng (kg)" height={25} showScanButton={false}/>
+                            <CCustomInput label="Cân nặng (kg)" height={25} showScanButton={false}
+                            value={order.WeightReal}
+                            onBlurValue={(value) => handleGetOrderPacked(value, 'WeightReal')}
+                            isNumber={true}
+                            />
                         </View>
                         <View style={styles.inputFlexArea}>
-                            <CCustomInput label="Dài (cm)" height={25} showScanButton={false}/>
+                            <CCustomInput label="Dài (cm)" height={25} showScanButton={false}
+                            value={order.L}
+                            onBlurValue={(value) => handleGetOrderPacked(value, 'L')}
+                            isNumber={true}
+                            />
                         </View>
                     </View>
                     <View style={[styles.areaFlex]}>
                         <View style={styles.inputFlexArea}>
-                            <CCustomInput label="Rộng (cm)" height={25} showScanButton={false}/>
+                            <CCustomInput label="Rộng (cm)" height={25} showScanButton={false}
+                            value={order.W}
+                            onBlurValue={(value) => handleGetOrderPacked(value, 'W')}
+                            isNumber={true}
+                            />
                         </View>
                         <View style={styles.inputFlexArea}>
-                            <CCustomInput label="Cao (cm)" height={25} showScanButton={false}/>
+                            <CCustomInput label="Cao (cm)" height={25} showScanButton={false}
+                            value={order.H}
+                            onBlurValue={(value) => handleGetOrderPacked(value, 'H')}
+                            isNumber={true}
+                            />
                         </View>
                     </View>
 
                     <View style={styles.blockInfo}>
                         <View style={styles.areaInfo}>
                             <View style={styles.blockText}>
-                                <Text style={styles.primaryText}>Khách hàng: </Text>
+                                <Text style={styles.primaryText}>Khách hàng: {order?.ReceivedBy}</Text>
                             </View>
                         </View>
                         
                         <View style={styles.areaInfo}>
                             <View style={styles.blockText}>
                                 <Text style={styles.primaryText}>Địa chỉ giao hàng</Text>
-                                <Text numberOfLines={2} style={styles.primaryText}></Text>
+                                <Text numberOfLines={2} style={styles.primaryText}>{order?.Address}</Text>
                             </View>
                         </View>
 
                         <View style={styles.areaInfo}>
                             <View style={styles.blockText}>
-                                <Text style={styles.primaryText}>Kênh bán hàng:</Text>
+                                <Text style={styles.primaryText}>Kênh bán hàng: {order?.ChannelName}</Text>
                             </View>
                         </View>
                     </View>
 
                     <View style={styles.printerArea}>
                         <View style={styles.inputPrintArea}>
-                            <CCustomInput onBlurValue={handleGetCodePrinter} editable={false} showScanButton={true} label="Mã máy in"/>
+                            <CCustomInput  editable={false} showScanButton={true} label="Mã máy in"/>
                         </View>
                         {/* <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
                             <FontAwesomeIcon style={styles.iconPrinter} icon={faLockOpen}/>
@@ -111,7 +243,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>
                     <Text style={styles.textBtn}>IN VẬN ĐƠN</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnNext]}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnNext]} onPress={() => handleUpdateOrderPacked(order)}>
                     <Text style={styles.textBtn}>HOÀN TẤT</Text>
                 </TouchableOpacity>
             </View>
