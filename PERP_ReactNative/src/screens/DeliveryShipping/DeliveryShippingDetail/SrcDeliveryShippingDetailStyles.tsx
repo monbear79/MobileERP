@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
         flexDirection:'row',
         justifyContent: 'space-between',
         alignItems:'center',
+        gap: 5
 
     },
     btnAction:{
@@ -85,19 +86,19 @@ const styles = StyleSheet.create({
     },
 
     btnBack:{
-        width: '22%',
+        flex: 1,
         flexDirection:'row',
         justifyContent:'center'
     },
 
     btnDelete:{
-        width: '50%',
+        flex: 2,
         flexDirection:'row',
         justifyContent:'center'
     },
 
     btnNext:{
-        width: '22%',
+        flex: 1,
         flexDirection:'row',
         justifyContent:'center'
     }

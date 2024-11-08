@@ -13,12 +13,19 @@ import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import Validator from "@/shared/utils/dataValidate";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { faPrint } from "@fortawesome/free-solid-svg-icons";
 
 const SrcPackageCompletion: React.FC = (props: any) => {
+
+    
+    
     
     const [cartNo, setCartNo] = React.useState("");
     const defaultOrder = new MPackedOrder();
     const [order, setOrder] = React.useState(defaultOrder);
+    const [codeOrder, setCodeOrder] = React.useState<string>("");
+
     const [loadingStates, setLoadingStates] = React.useState({
         GetOrder: false,
         FinishPacking: false
@@ -34,6 +41,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     // api call
     const APIGetOrder = apiFunction.GetOrder(cartNo);
     const APIFinishPacking = apiFunction.FinishPacking(order);
+
     
     //#region hooks
 
@@ -62,6 +70,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     //Init UI
     React.useEffect(() => {
         if(cartNo){
+         
             APIGetOrder.fetchData();
         }
     }, [cartNo])
@@ -70,8 +79,14 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     React.useEffect(() => {
         if(APIGetOrder.data){
             if(APIGetOrder.data.ObjectReturn){
-                setOrder(APIGetOrder.data.ObjectReturn);
-                showToast("Tìm đơn hàng thành công",ENumToastType.SUCCESS)
+                if(APIGetOrder.data.Status == 0){
+                    setOrder(APIGetOrder.data.ObjectReturn);
+                    showToast("Tìm đơn hàng thành công",ENumToastType.SUCCESS)
+                }else if(APIGetOrder.data.Status == 1){
+                    showToast("Đơn hàng đã hoàn tất", ENumToastType.SUCCESS)
+                }
+                setCodeOrder(cartNo)
+  
             }else{
                 //set lại value đã nhập cho trường hợp cập nhật
                     ({...defaultOrder, CartNo: cartNo})
@@ -120,6 +135,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     }
 
     const handleGetOrderPacked = (value: any, fieldName: string) => {
+        
         setOrder(prev => ({
             ...prev,
             [fieldName]: value
@@ -156,7 +172,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
              <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
             <View style={styles.viewArea}>
                     <View style={styles.area}>
-                        <CCustomInput onBlurValue={handleCartNo}
+                        <CCustomInput height={30} onBlurValue={handleCartNo}
                          label="Đơn hàng hoàn tất đóng gói"
                         showScanButton={true}
                         value={order.CartNo}
@@ -164,7 +180,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput label="Số kiện hàng" showScanButton={false}
+                        <CCustomInput height={30} label="Số kiện hàng" showScanButton={false}
                         value={order.NoOfPackage > 0 ? order.NoOfPackage : 1}
                         onBlurValue={(value) => handleGetOrderPacked(value, 'NoOfPackage')}
                         isNumber={true}
@@ -227,7 +243,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                     <View style={styles.printerArea}>
                         <View style={styles.inputPrintArea}>
-                            <CCustomInput  editable={false} showScanButton={true} label="Mã máy in"/>
+                            <CCustomInput height={30}  editable={false} showScanButton={true} label="Mã máy in"/>
                         </View>
                         {/* <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
                             <FontAwesomeIcon style={styles.iconPrinter} icon={faLockOpen}/>
@@ -240,9 +256,25 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
                     <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>
-                    <Text style={styles.textBtn}>IN VẬN ĐƠN</Text>
-                </TouchableOpacity>
+
+                {!codeOrder && (
+                    <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>
+                        <Text style={styles.textBtn}>IN VẬN ĐƠN</Text>
+                    </TouchableOpacity>
+                )}
+
+                {/* Hiển thị nút dưới nếu codeOrder có giá trị */}
+                {codeOrder && (
+                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete]}>
+                        <FontAwesomeIcon icon={faPrint} size={20} color="white" />
+                        <Text numberOfLines={2} style={styles.textBtn}>
+                            {codeOrder}
+                            {/* {codeOrder.length > 7 ? `${codeOrder.slice(0, 7)}...` : codeOrder} */}
+                        </Text>
+
+                    </TouchableOpacity>
+                )}
+
                 <TouchableOpacity style={[styles.btnAction, styles.btnNext]} onPress={() => handleUpdateOrderPacked(order)}>
                     <Text style={styles.textBtn}>HOÀN TẤT</Text>
                 </TouchableOpacity>

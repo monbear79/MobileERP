@@ -143,6 +143,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
         if (data) {
             handleObjectInventoryLocationChange('LocationCode', data)
             handleObjectInventoryChange('LocationCode', data)
+            console.log(data)
             APIGetInventoryLocation(data);
         } else {
             Toast.showToast('Vui lòng nhập Vị trí quầy', ENumToastType.WARNING)
@@ -241,7 +242,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
     return (
         <ScrollView>
-             <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
+             <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
             <CLoading loading={isLoading} />
             <View style={styles.container}>
                 <View >

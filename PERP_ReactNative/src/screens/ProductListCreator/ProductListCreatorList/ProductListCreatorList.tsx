@@ -1267,7 +1267,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
 
   return (
     <View style={styles.container}>
-      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
+      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <CLoading loading={isLoading} />
       <CCustomSwipeList callBackUpdate={(value) => handleEditProduct(value)} callBackDelete={(value) => handleDeleteProduct(value)} data={listProduct} callBackReloadData={() => APIGetListProductScanned(IMEI)} />
       <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction]}>

@@ -24,6 +24,7 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import { error } from "console";
+import { Rect } from "react-native-svg";
 
 const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
 
@@ -117,6 +118,8 @@ const ScanToRecive = (statusAction) => {
 
   // api call
   const APIGetMobProductTranfer = apiFunction.GetMobProductTranfer(barcodeWarehouse);
+
+  const APICheckStaffID = apiFunction.CheckStaffID(StaffID);
   // const APICheckStaffID = apiFunction.CheckStaffID(StaffID)
 
   //request Call API
@@ -154,38 +157,51 @@ const ScanToRecive = (statusAction) => {
   //   }
   // }
 
-  const APICheckStaffID = async (StaffID: string) => {
-    setIsLoading(true)
-    try {
-      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/CheckStaffID', {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          StaffID
-        }),
-      });
-      const jsonData = await response.json();
-      if (!jsonData) {
-        Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING)
-        setIsStaff(true)
-        enableInputQuantity(currentOrder.QtyRemain)
-        handleObjectOrderChange('StaffID', StaffID)
-      } else {
-        Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS)
-        handleObjectOrderChange('StaffID', StaffID)
-        setIsStaff(jsonData)
-      }
+  
 
-      setIsLoading(false)
-    } catch(error) {
-      setShowDialog(true)
-      setMessageDialog(error)
-      setIsLoading(false)
-    }
-  }
+//   const APICheckStaffID = async (StaffID: string) => {
+//     setIsLoading(true);
+//     try {
+//         console.log(StaffID);
+        
+//         const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/CheckStaffID', {
+//             method: 'POST', // POST method
+//             headers: {
+//                 'Content-Type': 'application/json', // Data format
+//                 'Authorization': `Bearer ${token}`,
+//             },
+//             body:  StaffID  // Sending StaffID as JSON
+//         });
+
+//         if (!response.ok) {
+//             // If response is not OK (e.g., status 400 or 500), show an error
+//             throw new Error('Error: ' + response.statusText);
+//         }
+
+//         const jsonData = await response.json();
+//         console.log('Response Data:', jsonData);
+
+//         // Handle the case where the response is true
+//         if (jsonData === true) {
+
+//             Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS);
+//             handleObjectOrderChange('StaffID', StaffID);
+//             setIsStaff(true);
+//         } else {
+//             Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING);
+//             enableInputQuantity(currentOrder.QtyRemain);
+//             handleObjectOrderChange('StaffID', StaffID);
+//         }
+
+//         setIsLoading(false);
+//     } catch (error) {
+//         console.error('Error:', error);
+//         setShowDialog(true);
+//         setMessageDialog(error.message || 'An unexpected error occurred');
+//         setIsLoading(false);
+//     }
+// };
+
 
   const APIUpdateMobProductTranfer = async (order: MOrderModel) => {
     setIsLoading(true)
@@ -226,6 +242,7 @@ const ScanToRecive = (statusAction) => {
   }
 
   const handleGetStaffID = (data) => {
+    console.log(data)
     setStaffID(data)
 
   }
@@ -317,10 +334,21 @@ const ScanToRecive = (statusAction) => {
   React.useEffect(() => {
     if (StaffID) {
       // APICheckStaffID.fetchData()
-      APICheckStaffID(StaffID)
+      // APICheckStaffID(StaffID)
+      APICheckStaffID.fetchData()
       setRequestCheckStatus(true)
     }
   }, [StaffID])
+
+  React.useEffect(() => {
+    if(APICheckStaffID.data){
+      if(APICheckStaffID.data == true){
+            Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS);
+            handleObjectOrderChange('StaffID', StaffID);
+            setIsStaff(true);
+      }
+    }
+  }, [APICheckStaffID.data])
 
  //#region  fetch data
   React.useEffect(() => {
@@ -396,7 +424,7 @@ const ScanToRecive = (statusAction) => {
 
   return (
     <View style={styles.container}>
-       <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
+       <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <CLoading loading={isLoading} />
       <View style={styles.body}>
 
@@ -468,7 +496,7 @@ const ListProductReceived = () => {
   const Toast = useToast()
 
   const [listTransfer, setListTransfer] = React.useState([])
-  const [listTransferReceiving, setListTransferReceiving] = React.useState()
+  const [listTransferReceiving, setListTransferReceiving] = React.useState([])
   const [isLoaing, setIsLoading] = React.useState(false)
   const token = zustandMMKVStorage.getItem('token');
   const [warehouse, setWarehouse] = React.useState<MWarehouseModel | null>(null);
@@ -492,9 +520,10 @@ const ListProductReceived = () => {
         ),
       });
       const jsonData = await response.json();
+      console.log(jsonData)
       if (!jsonData.Message) {
         setListTransfer(jsonData)
-        Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
+
       } else {
         setShowDialog(true)
         setMessageDialog(jsonData.Message)
@@ -523,7 +552,6 @@ const ListProductReceived = () => {
       // console.log(jsonData)
       if (!jsonData.Message) {
         setListTransferReceiving(jsonData)
-        Toast.showToast('Lấy data thành công!', ENumToastType.SUCCESS)
       } else {
         setShowDialog(true)
         setMessageDialog(jsonData.Message)
@@ -549,7 +577,9 @@ const ListProductReceived = () => {
       });
       const jsonData = await response.json();
       if (!jsonData.Message) {
-        Toast.showToast('Cập nhật thành công!', ENumToastType.SUCCESS)
+        Toast.showToast('Hoàn tất đơn hàng thành công!', ENumToastType.SUCCESS)
+        GetMobAllTranfer(warehouse.Code);
+        GetMobAllTranferReceiving(warehouse.Code)
       } else {
         setShowDialog(true)
         setMessageDialog(jsonData.Message)
@@ -561,8 +591,29 @@ const ListProductReceived = () => {
     }
   }
 
-  const handleValueChange = (code, newValue) => {
+  const handleValueChangeReceiving = (code, newValue) => {
     const updatedData = listTransfer.map(item => {
+      if (item.Code == code) {
+
+        return { ...item, checked: newValue };
+      }
+      return item;
+    });
+    setListTransfer(updatedData);
+
+    setListCodeOrder(prevArray => {
+      if (newValue) {
+        // Thêm Code vào list nếu checked
+        return [...prevArray, code];
+      } else {
+        // Xóa Code khỏi list nếu uncheck
+        return prevArray.filter(itemCode => itemCode !== code);
+      }
+    });
+  };
+
+  const handleValueChangeReceived = (code, newValue) => {
+    const updatedData = listTransferReceiving.map(item => {
       if (item.Code == code) {
 
         return { ...item, checked: newValue };
@@ -602,7 +653,6 @@ const ListProductReceived = () => {
   };
 
   const handleComplate = () => {
-    console.log(listCodeOrder)
     APIUpdateMobFinishTranfer(listCodeOrder)
   }
 
@@ -629,25 +679,25 @@ const ListProductReceived = () => {
 
   return (
     <View style={styles.container}>
-      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
+      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <CLoading loading={isLoaing} />
       <View style={styles.body}>
         <View style={[styles.area, styles.orderProgress]}>
           <Text style={styles.title}>Đơn hàng ĐANG NHẬN</Text>
           <FlatList
             style={styles.listOrder}
-            data={listTransfer}
+            data={listTransfer.filter(item => item.OrderNo)} 
             numColumns={1}
             keyExtractor={(item, index) => index.toString()}
             showsVerticalScrollIndicator={false}
             scrollEnabled={true}
             renderItem={({ item }) =>
-              <TouchableOpacity onPress={() => handleValueChange(item.Code, !item.checked)} style={styles.itemList}>
+              <TouchableOpacity onPress={() => handleValueChangeReceiving(item.Code, !item.checked)} style={styles.itemList}>
                 <CheckBox
                   tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
                   disabled={false}
                   value={item.checked}
-                  onValueChange={(newValue) => handleValueChange(item.Code, newValue)}
+                  onValueChange={(newValue) => handleValueChangeReceiving(item.Code, newValue)}
                 />
                 <Text style={styles.textItemOrder}>{item.OrderNo}</Text>
               </TouchableOpacity>
@@ -655,25 +705,25 @@ const ListProductReceived = () => {
           />
         </View>
 
-        <View style={[styles.area, styles.orderRecieved]}>
+        <View style={[ styles.orderRecieved]}>
           <Text style={styles.title}>Đơn hàng ĐÃ NHẬN</Text>
           <FlatList
-            style={styles.listOrder}
-            data={listTransferReceiving}
+            // style={styles.listOrder}
+            data={listTransferReceiving} 
             numColumns={1}
             keyExtractor={(item, index) => index.toString()}
             showsVerticalScrollIndicator={false}
             scrollEnabled={true}
             renderItem={({ item }) =>
-              <TouchableOpacity style={styles.itemList}>
-                <CheckBox
-                  tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
-                  disabled={false}
-                  value={item.checked}
-                  onValueChange={(newValue) => handleValueChange(item.id, newValue)}
-                />
-                <Text style={styles.textItemOrder}>{item.OrderNo}</Text>
-              </TouchableOpacity>
+              <View style={styles.layoutrecieved}>
+                  <View style={styles.orderRecievedBlock1}>
+                    <Text style={styles.textRecived}>{item.ItemName}</Text>
+                    <Text style={styles.textRecived}>{item.Barcode}</Text>
+                  </View>
+                  <View style={styles.orderRecievedBlock2}>
+                    <Text style={styles.textQRecived}>{item.Quantity}</Text>
+                  </View>
+              </View>
             }
           />
         </View>

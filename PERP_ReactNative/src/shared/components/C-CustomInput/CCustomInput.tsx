@@ -146,10 +146,10 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                    
      
                     {(showScanButton && !showScanner)  && (<TouchableOpacity
-                    style={[styles.iconOrderArea]}
+                    style={[styles.iconOrderArea, {height: height, width: height}]}
                     onPress={() => setShowScanner(true)} // Cập nhật state để hiển thị scanner khi bấm vào nút
                     >
-                    <FontAwesomeIcon icon={faQrcode} size={30} color="white" />
+                    <FontAwesomeIcon icon={faQrcode} size={height - 10} color="white" />
                     </TouchableOpacity>
                     )}
        

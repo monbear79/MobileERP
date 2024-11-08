@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Modal, Button, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, Modal, Button, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { palette } from '@/theme/themes';
 
 const CDialog = ({ visible, onClose, title, message }) => {
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
       backgroundColor: 'rgba(0, 0, 0, 0.5)',
     },
     modalView: {
-      width: 300,
+      width: Dimensions.get('window').width - 50,
       backgroundColor: 'white',
       borderRadius: 20,
       padding: 35,

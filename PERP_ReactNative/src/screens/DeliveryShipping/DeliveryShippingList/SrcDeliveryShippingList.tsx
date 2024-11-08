@@ -68,7 +68,8 @@ const SrcDeliveryShippingList: React.FC<{ navigation: any; route: any }> = ({ ro
 const styles = StyleSheet.create({
   container:{
     backgroundColor:'white',
-    padding:7
+    padding:7,
+    height: '100%'
   }
 })
 export default SrcDeliveryShippingList

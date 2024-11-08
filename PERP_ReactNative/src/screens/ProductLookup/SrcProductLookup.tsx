@@ -63,13 +63,15 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         },
         body: barcode
       });
-      const jsonData: MProductInfoModel = await response.json();
+      const jsonData = await response.json();
       if (!jsonData.Barcode) {
         resetAllStockToZero()
         showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
+      } else {
+        showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+        setProduct(jsonData)
       }
-      showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
-      setProduct(jsonData)
+
       setLoading(false)
     } catch (error) {
       showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
@@ -90,10 +92,10 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         }),
       });
       const jsonData: MWareHouseModel[] = await response.json();
-      if(jsonData){
+      if (jsonData) {
         handleSetListWarehouseStock(jsonData)
         setLoading(false)
-      }else{
+      } else {
         setShowDialog(true)
         setMessageDialog("Không tìm thấy Kho")
       }
@@ -114,17 +116,20 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         setLoading(false)
         return
       }
+      const requestBody = {
+        Barcode: barcode,
+        ListOfWH: warehosue,
+      };
+      console.log(requestBody); // Logs the body before sending the request
       const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetStockAllWarehouse', {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          Barcode: barcode,
-          ListOfWH: warehosue
-        })
+        body: JSON.stringify(requestBody)
       });
+      
       const jsonData = await response.json();
       if (!jsonData.Message) {
         await handleSeStockWareHouse(jsonData[0])
@@ -224,7 +229,6 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
    * @param data 
    */
   const handleGetBarcode = (data) => {
-    console.log(data)
     setBarcode(data)
   }
 
@@ -358,7 +362,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   return (
     <View>
       <CLoading loading={loading} />
-      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
+      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <ScrollView>
 
         <View style={styles.container}>

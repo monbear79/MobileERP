@@ -28,9 +28,11 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
   const {showToast} = useToast();
   //service
   const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_TAG_PRINTER_FUNCTION);
+  const IME = zustandMMKVStorage.getItem("IMEI");
+
   const apiFunction = useApiFunction(functionCache);
   //api
-  const APIGetPrintGetList = apiFunction.GetPrintGetList({});
+  const APIGetPrintGetList = apiFunction.GetPrintGetList({IME: JSON.parse(IME.toString()) });
   const APIGetPrintDelete = apiFunction.GetPrintDelete(product);
   
   const isFirstRender = React.useRef(true);
