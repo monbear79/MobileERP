@@ -114,6 +114,7 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
             ...headers,
             'Content-Type': formData ? 'multipart/form-data' : 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',
+            'Company': 1
         },
     });
 

@@ -213,8 +213,8 @@ const styles = StyleSheet.create({
     },
     
     listOrder:{
-        paddingLeft: 30,
-        paddingRight: 30
+        paddingLeft: 10,
+        paddingRight: 10
     },
 
     itemList:{

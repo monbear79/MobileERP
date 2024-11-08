@@ -16,6 +16,9 @@ import { MInventoryLocationModel } from "../shared/models/M-InventoryLocation.mo
 import KeyEvent from 'react-native-keyevent';
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
+import MFunctionModuleModel, { MFunctionAPIModel } from "@/screens/Dashborad/shared/models/M-FunctionModule.model";
 
 const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
@@ -38,6 +41,10 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const [showDialog, setShowDialog] = React.useState(false)
     const [messageDialog, setMessageDialog] = React.useState('')
 
+    const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.INVENTORY_CHECK_FUNCTION);
+
+    const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
+
 
     const inputRefs = {
         locationCodeRef: React.useRef<TextInput>(null),
@@ -47,17 +54,31 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     const handleNavigationToListChecked = async () => {
-        await zustandMMKVStorage.setItem("LocationID", inventory.LocationID.toString())
+        await zustandMMKVStorage.removeItem("IVNCheck")
+        // Lưu một lần cho tất cả các giá trị
+        zustandMMKVStorage.setItem("IVNCheck", JSON.stringify({
+            IME: JSON.parse(IMEI),
+            LocationID: inventory.LocationID,
+            // SessionID: inventory.SessionID,
+        }));
+        
         navigation.navigate(ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN)
 
+    }
+
+    const getLinkAPI = async(nameAPI: string) => {
+        const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
+        return API.API
     }
 
     //#region API
     const APIGetInventoryLocation = async (location: string) => {
         setIsFocusShelfPosition(false)
         setIsLoading(true)
+        const urlAPI: string = await getLinkAPI("GetInventoryLocation")
+
         try {
-            const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetInventoryLocation', {
+            const response = await fetch(urlAPI, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -68,10 +89,13 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                 ),
             });
             const jsonData: MReponseModel = await response.json();
+            console.log(jsonData)
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 Toast.showToast("Lấy dữ liệu thành công", ENumToastType.SUCCESS)
                 setIvnLocate(jsonData.ObjectReturn)
                 handleObjectInventoryChange('LocationCode', jsonData.ObjectReturn.LocationCode)
+                handleObjectInventoryChange('LocationID', jsonData.ObjectReturn.LocationID)
+                handleObjectInventoryChange('SessionID', jsonData.ObjectReturn.SessionID)
             } else {
                 setMessageDialog(jsonData.ErrorString)
                 setShowDialog(true)
@@ -89,8 +113,12 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
     const APIGetInventoryUpdate = async (ivn: MInventoryModel) => {
         setIsLoading(true)
+        // //Té
+        const urlAPI: string = await getLinkAPI("GetInventoryUpdate")
+        console.log(urlAPI)
+
         try {
-            const response = await fetch('http://172.16.10.86:75/pos/onl/api/mob/GetInventoryUpdate', {
+            const response = await fetch(urlAPI, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -102,8 +130,8 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
             });
             const jsonData: MReponseModel = await response.json();
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-
-
+                Toast.showToast("Cập nhật dữ liệu thành công", ENumToastType.SUCCESS)
+                handleClearForm()
             } else {
                 setMessageDialog(jsonData.ErrorString)
                 setShowDialog(true)
@@ -141,9 +169,8 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const handleGetLoctionCodeInfo = (data) => {
         setIsFocusShelfPosition(false)
         if (data) {
-            handleObjectInventoryLocationChange('LocationCode', data)
-            handleObjectInventoryChange('LocationCode', data)
-            console.log(data)
+            handleObjectInventoryLocationChange('LocationID', data)
+            handleObjectInventoryChange('SessionID', data)
             APIGetInventoryLocation(data);
         } else {
             Toast.showToast('Vui lòng nhập Vị trí quầy', ENumToastType.WARNING)
@@ -174,9 +201,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     }
 
     const handleUpdate = () => {
-        console.log(ivnLocate)
         console.log(inventory)
-
         APIGetInventoryUpdate(inventory)
     }
 
@@ -195,16 +220,25 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     React.useEffect(() => {
-        const imei = zustandMMKVStorage.getItem("IMEI")
-        if (imei) {
-            setIMEI(imei.toString())
+        if(functionCache){
+            const data = JSON.parse(functionCache.toString()) 
+            setListAPI(data)
         }
-
-        if (!inventory?.Quantity) {
-            handleObjectInventoryChange('Quantity', 1)
+        const fetchIMEI = async () => {
+            const imei = await zustandMMKVStorage.getItem("IMEI")
+            if (imei) {
+                setIMEI(imei.toString())
+                handleObjectInventoryChange('IME', JSON.parse(imei) )
+            }
+    
+            if (!inventory?.Quantity) {
+                handleObjectInventoryChange('Quantity', 1)
+            }
         }
-
+    
+        fetchIMEI()
     }, [])
+    
 
     React.useEffect(() => {
         handleClearForm()
@@ -240,6 +274,8 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
         return () => backHandler.remove();
     }, []);
 
+
+
     return (
         <ScrollView>
              <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
@@ -262,7 +298,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput isFocus={isFocusQuantity} typeInput="numeric" value={inventory?.Quantity.toString()} onBlurValue={(value) => handleGetQuantity(Number(value))} titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
+                        <CCustomInput isNumber={true} isFocus={isFocusQuantity} typeInput="numeric" value={inventory?.Quantity.toString()} onBlurValue={(value) => handleGetQuantity(Number(value))} titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
                     </View>
                 </View>
 

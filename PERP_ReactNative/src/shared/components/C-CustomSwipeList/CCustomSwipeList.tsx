@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     textListNone:{
         height: '100%',
         textAlign:'center',
-        color: palette.Black,
+        color: palette.Gray_700,
         marginTop: 20
     }
 })

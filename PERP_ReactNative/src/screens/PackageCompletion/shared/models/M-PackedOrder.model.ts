@@ -1,5 +1,5 @@
 export default class MPackedOrder{
-    Code: number = null;
+    Code: number = 0;
     Channel: number = null;
     NoOfPackage: number = null;
     WeightReal: number = null;

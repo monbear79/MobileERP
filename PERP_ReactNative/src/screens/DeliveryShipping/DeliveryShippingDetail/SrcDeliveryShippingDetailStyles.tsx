@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
         color: palette.DarkGreen,
         fontSize: 14,
         marginBottom: 5,
-        fontWeight: '600'
+        fontWeight: 'bold'
     },
 
     textShipping:{
@@ -97,11 +97,102 @@ const styles = StyleSheet.create({
         justifyContent:'center'
     },
 
+    btnDeleteDialog:{
+        backgroundColor: palette.Red_500
+    },
+
     btnNext:{
         flex: 1,
         flexDirection:'row',
         justifyContent:'center'
+    }, 
+    noDataText:{
+        textAlign: 'center',
+        color: palette.Gray_700,
+        fontSize: 13,
+        marginTop: 20
+    },
+
+    centeredView: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    },
+    modalView: {
+        width: 300,
+        backgroundColor: 'white',
+        borderRadius: 20,
+        padding: 35,
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+        elevation: 5,
+    },
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 15,
+    },
+    modalText: {
+        marginBottom: 15,
+        textAlign: 'center',
+    },
+    button: {
+        backgroundColor: palette.DarkGreen,
+        borderRadius: 10,
+        padding: 10,
+        elevation: 2,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5
+    },
+    notBold: {
+        fontWeight: 'bold',
+        color: palette.Red_600
+    },
+
+    btnPopArea: {
+        display: 'flex',
+        flexDirection: 'row',
+        gap: 20
+    },
+
+    // btnDelete: {
+    //     backgroundColor: palette.Red_500
+    // },
+
+    btnCancel: {
+        backgroundColor: palette.White,
+        borderColor: palette.DarkGreen,
+        borderWidth: 2
+    },
+
+    btnTextCancel: {
+        color: palette.DarkGreen
+    },
+
+    textListNone:{
+        height: '100%',
+        textAlign:'center',
+        color: palette.Gray_700,
+        marginTop: 20
+    },
+
+    buttonText: {
+        color: '#fff',
+        fontSize: 16,
+    },
+
+    btnConfirmDialog:{
+        backgroundColor: palette.DarkGreen
     }
+
 })
 
 export default styles;

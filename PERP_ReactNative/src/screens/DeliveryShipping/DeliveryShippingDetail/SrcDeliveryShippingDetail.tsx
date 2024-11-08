@@ -1,7 +1,7 @@
-import { BackHandler, Button, Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
-import { faQrcode } from '@fortawesome/free-solid-svg-icons';
+import { faCancel, faCheck, faQrcode, faTrash } from '@fortawesome/free-solid-svg-icons';
 import styles from "./SrcDeliveryShippingDetailStyles";
 import CCustomList from "@/shared/components/C-CustomList/CCustomList";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
@@ -20,16 +20,18 @@ import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
+import { palette } from "@/theme/themes";
 
 
-const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  route, navigation }) => {
-    
+const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ route, navigation }) => {
+
 
     const shiperCache: MShipper = route.params.item
-    const [shipper, setShipper ] = useState(shiperCache);
+    const [shipper, setShipper] = useState(shiperCache);
     const [shipperOrder, setShipperOrder] = useState(new MShipperOrder());
     const [listCartNo, setListCartNo] = useState<MPackedOrder[]>([]);
-    const [cartNo,setCartNo] = useState(new MOrderShipSession());
+    const [cartNo, setCartNo] = useState(new MOrderShipSession());
+
 
     //loading
     const [loadingStates, setLoadingStates] = React.useState({
@@ -39,78 +41,92 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
         DeleteCartShipper: false,
     });
 
-     //Dialog
-     const [showDialog, setShowDialog] = React.useState(false)
-     const [messageDialog, setMessageDialog] = React.useState('')
+    //Dialog
+    const [showDialog, setShowDialog] = React.useState(false)
+    const [messageDialog, setMessageDialog] = React.useState('')
+    const [titleDialog, setTitleDialog] = useState('')
+    const [isShowPopDelete, setIsShowPopDelete] = useState(false)
+    const [itemDelete, setItemDelete] = useState<any>()
+    const [typeDialog, setTypeDialog] = useState(-1)
 
-     //toast
-     const {showToast} = useToast();
+    //toast
+    const { showToast } = useToast();
 
-     //api service
-     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.DELIVERY_SHIPPING_FUNCTION);
-     const apiFunction = useApiFunction(functionCache);
-  
-     // api call
-     
-     const APIGetMobileProduct = apiFunction.GetShipper(route.params.item.Code);
-     const APIGetCartByShipper = apiFunction.GetCartByShipper(shipperOrder.Code);
-     const APISentShipper = apiFunction.SentShipper(cartNo);
-     const APIDeleteCartShipper = apiFunction.DeleteCartShipper(shipperOrder.Code);
-     
-     const token = zustandMMKVStorage.getItem('token');
+    //api service
+    const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.DELIVERY_SHIPPING_FUNCTION);
+    const apiFunction = useApiFunction(functionCache);
 
-     useEffect(() => {
-        APIGetMobileProduct.fetchData();
-    },[])
+    // api call
+
+    const APIGetMobileProduct = apiFunction.GetShipper(route.params.item.Code);
+    const APIGetCartByShipper = apiFunction.GetCartByShipper(shipperOrder.Code);
+    const APISentShipper = apiFunction.SentShipper(cartNo);
+    const APIDeleteCartShipper = apiFunction.DeleteCartShipper(shipperOrder.Code);
+    const APIUpdateCartShipper = apiFunction.UpdateCartShipper(shipperOrder);
+
+    const token = zustandMMKVStorage.getItem('token');
 
     useEffect(() => {
-        if(shipperOrder && shipperOrder.Code > 0){
+        APIGetMobileProduct.fetchData();
+    }, [])
+
+    useEffect(() => {
+        if (shipperOrder && shipperOrder.Code > 0) {
             APIGetCartByShipper.fetchData();
         }
-    },[shipperOrder])
+    }, [shipperOrder])
 
     useEffect(() => {
-        if(Validator.hasValue(cartNo.Order)){
+        if (Validator.hasValue(cartNo.Order)) {
             APISentShipper.fetchData();
         }
-    },[cartNo])
+    }, [cartNo])
 
     useEffect(() => {
-        if(APIGetMobileProduct.data){
+        if (APIGetMobileProduct.data) {
+            console.log(APIGetMobileProduct.data)
             setShipper(shiperCache)
             setShipperOrder(APIGetMobileProduct.data)
         }
-    },[APIGetMobileProduct.data])
+    }, [APIGetMobileProduct.data])
 
-// Cart by Shipper
+    // Cart by Shipper
     useEffect(() => {
-        if(APIGetCartByShipper.data && !Validator.hasValue(APIGetCartByShipper.data.ObjectReturn)){
-            setListCartNo(APIGetMobileProduct.data)
-        }
-        if(APIGetCartByShipper.data && Validator.hasValue(APIGetCartByShipper.data.ObjectReturn)){
-            setListCartNo(APIGetCartByShipper.data.ObjectReturn)
+        // if(APIGetCartByShipper.data && !Validator.hasValue(APIGetCartByShipper.data.ObjectReturn)){
+        //     setListCartNo(APIGetMobileProduct.data)
+        // }
+        // if(APIGetCartByShipper.data && Validator.hasValue(APIGetCartByShipper.data.ObjectReturn)){
+        //     setListCartNo(APIGetCartByShipper.data.ObjectReturn)
+        // }
+
+        if (APIGetCartByShipper.data) {
+            setListCartNo(APIGetCartByShipper.data)
         }
 
-    },[APIGetCartByShipper.data])
+    }, [APIGetCartByShipper.data])
 
     // Sent Shipper
     useEffect(() => {
-        if(APISentShipper.data && !Validator.hasValue(APISentShipper.data.ObjectReturn)){
-            setListCartNo(APISentShipper.data)
-        }
-        if(APISentShipper.data && Validator.hasValue(APISentShipper.data.ObjectReturn)){
-            setListCartNo(APISentShipper.data.ObjectReturn)
+        if (APISentShipper.data) {
+            setCartNo(new MOrderShipSession)
+            APIGetCartByShipper.fetchData()
         }
 
-    },[APISentShipper.data])
+    }, [APISentShipper.data])
 
     //delete
     useEffect(() => {
-        if(APIDeleteCartShipper.data){
+        if (APIDeleteCartShipper.data) {
             showToast("Xóa đợt giao hàng thành công !", ENumToastType.SUCCESS)
+            setCartNo(new MOrderShipSession)
         }
 
-    },[APIDeleteCartShipper.data])
+    }, [APIDeleteCartShipper.data])
+
+    //update
+    // useEffect(() => {
+
+    // },[APIUpdateCartShipper.data])
 
     //loading
     useEffect(() => {
@@ -120,73 +136,64 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
             SentShipper: APISentShipper.loading,
             DeleteCartShipper: APIDeleteCartShipper.loading,
         }));
-    }, [APIGetCartByShipper.loading,APISentShipper.loading,APIDeleteCartShipper.loading]);
+    }, [APIGetCartByShipper.loading, APISentShipper.loading, APIDeleteCartShipper.loading]);
 
     //lỗi server
     useEffect(() => {
-        if(APIGetCartByShipper.error){
+        if (APIGetCartByShipper.error) {
+            setTitleDialog('Lỗi Server')
             setShowDialog(true)
             setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng CartByShipper: ${APIGetCartByShipper.error}`)
         }
-        if(APISentShipper.error){
+        if (APISentShipper.error) {
+            setTitleDialog('Lỗi')
             setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng SentShipper: ${APISentShipper.error}`)
+            setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng`)
+            setCartNo(new MOrderShipSession)
         }
-        if(APIDeleteCartShipper.error){
+        if (APIDeleteCartShipper.error) {
             setShowDialog(true)
+            setTitleDialog('Lỗi Server')
             setMessageDialog(`Đã xảy ra lỗi khi Xóa đợt giao hàng: ${APIDeleteCartShipper.error}`)
         }
-    }, [APIGetCartByShipper.error,APISentShipper.error,APIDeleteCartShipper.error])
+    }, [APIGetCartByShipper.error, APISentShipper.error, APIDeleteCartShipper.error])
 
-    
-    
+
+
 
     useEffect(() => {
         const backAction = () => {
             handleBack()
             return true; // Ngăn chặn hành vi mặc định
         };
-    
+
         const backHandler = BackHandler.addEventListener(
             "hardwareBackPress",
             backAction
         );
-    
+
         return () => backHandler.remove();
     }, []);
 
-
-    const APIUpdateCartShipper = async (shipperOrder: MShipperOrder) => {
-        try {
-          const response = await fetch('http://172.16.10.86:75/eco/api/mob/UpdateCartShipper', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`,
-            },
-            body: JSON.stringify(
-                shipperOrder
-            ),
-          });
-          const jsonData = await response.json();
-          console.log(jsonData)
-        } catch (error) {
-        //   setShowDialog(true)
-        //   setMessageDialog(error)
-        }
-      }
-
-    const handleGetCartNo = (value:string) => {
-        if(Validator.hasValue(value)){
-            setCartNo({...new MOrderShipSession, Order: value,ShipSession: shipperOrder.Code})
-        }else{
+    const handleGetCartNo = (value: string) => {
+        if (Validator.hasValue(value)) {
+            setCartNo({ ...new MOrderShipSession, Order: value, ShipSession: shipperOrder.Code })
+        } else {
             setCartNo(new MOrderShipSession())
         }
     }
 
-    const handleDelete = (shipper: MShipperOrder) => {
-        if(shipper.Code > 0){
-            APIDeleteCartShipper.fetchData();
+    const handleOpenDelete = async (shipper: MShipperOrder) => {
+        if (shipper.Code > 0) {
+            setTypeDialog(0)
+            setIsShowPopDelete(true)
+        }
+    }
+
+    const handleOpenComplete = (shipper: MShipperOrder) => {
+        if (shipper.Code > 0) {
+            setTypeDialog(1)
+            setIsShowPopDelete(true)
         }
     }
 
@@ -194,22 +201,101 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
         navigation.goBack()
     }
 
-    const handleComplate = (ship: MShipperOrder) => {
-        if(ship){
-            console.log('first')
-            APIUpdateCartShipper(ship)
+    const handleComplete = async (ship: MShipperOrder) => {
+        if (ship) {
+            setIsShowPopDelete(false)
+            await APIUpdateCartShipper.fetchData()
+            await APIGetMobileProduct.fetchData()
         }
     }
 
     const handleCloseDialog = () => {
         setShowDialog(false); // Đóng modal
-      };
-    
+    };
+
+    const hanldeCancelDelete = () => {
+        setItemDelete(null)
+        setIsShowPopDelete(false)
+    }
+
+    const handleDeleteProduct = async (item: any) => {
+        setIsShowPopDelete(false)
+        await APIDeleteCartShipper.fetchData();
+        await APIGetMobileProduct.fetchData()
+    };
+
 
     return (
         <View style={styles.container}>
+            {typeDialog == 0 && (
+                <Modal
+                    animationType="fade"
+                    transparent={true}
+                    visible={isShowPopDelete}
+                >
+                    <View style={styles.centeredView}>
+                        <View style={styles.modalView}>
+                            <Text style={styles.modalTitle}>Bạn chắc chắn muốn xóa</Text>
+                            <Text numberOfLines={10} style={styles.modalText}>
+                                Dữ liệu bị xóa sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> phục hồi lại
+                            </Text>
+                            <View style={styles.btnPopArea}>
+                                <TouchableOpacity
+                                    style={[styles.button, styles.btnCancel]}
+                                    onPress={() => hanldeCancelDelete()}
+                                >
+                                    <FontAwesomeIcon icon={faCancel} color={palette.DarkGreen} />
+                                    <Text style={[styles.buttonText, styles.btnTextCancel]}>HỦY</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.button, styles.btnDeleteDialog]}
+                                    onPress={() => handleDeleteProduct(itemDelete)}
+                                >
+                                    <FontAwesomeIcon icon={faTrash} color="white" />
+                                    <Text style={styles.buttonText}>ĐỒNG Ý</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
+            )}
+
+            {typeDialog == 1 && (
+                <Modal
+                    animationType="fade"
+                    transparent={true}
+                    visible={isShowPopDelete}
+                >
+                    <View style={styles.centeredView}>
+                        <View style={styles.modalView}>
+                            <Text style={styles.modalTitle}>Xác nhận hoàn tất</Text>
+                            <Text numberOfLines={10} style={styles.modalText}>
+                                Đơn hàng hoàn tất sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> hoàn tác
+                            </Text>
+                            <View style={styles.btnPopArea}>
+                                <TouchableOpacity
+                                    style={[styles.button, styles.btnCancel]}
+                                    onPress={() => hanldeCancelDelete()}
+                                >
+                                    <FontAwesomeIcon icon={faCancel} color={palette.DarkGreen} />
+                                    <Text style={[styles.buttonText, styles.btnTextCancel]}>HỦY</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.button, styles.btnConfirmDialog]}
+                                    onPress={() => handleComplete(shipperOrder)}
+                                >
+                                    <FontAwesomeIcon icon={faCheck} color="white" />
+                                    <Text style={styles.buttonText}>XÁC NHẬN</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
+            )}
+
+
             <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
-            <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
+            <CDialog visible={showDialog} onClose={handleCloseDialog} title={titleDialog} message={messageDialog} />
             {/* Đơn vị vận chuyển */}
             <View style={styles.area}>
                 <Text style={styles.title}>Đơn vị vận chuyển</Text>
@@ -232,8 +318,8 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
                     </TouchableOpacity>
                 </View> */}
                 <CCustomInput label="Đơn hàng cần giao" showScanButton={true}
-                onBlurValue={handleGetCartNo}
-                value={cartNo.Order}
+                    onBlurValue={handleGetCartNo}
+                    value={cartNo.Order}
                 />
             </View>
 
@@ -241,19 +327,24 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
             <View style={styles.area}>
                 <Text style={styles.title}>Danh sách đơn hàng cần giao</Text>
                 <View style={styles.orderListArea}>
-                    <CCustomList data={listCartNo} textField='CartNo'  type={100}/>
+                    {listCartNo.length === 0 ? (
+                        <Text style={styles.noDataText}>Không tìm thấy dữ liệu</Text>
+                    ) : (
+                        <CCustomList data={listCartNo} textField="CartNo" type={100} />
+                    )}
                 </View>
             </View>
+
 
             {/* Các nút Action */}
             <View style={styles.btnArea}>
                 <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
                     <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnDelete, shipperOrder ? {opacity: 0.7, pointerEvents: 'none'} : {}]} onPress={() => handleDelete(shipperOrder)}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnDelete, listCartNo.length > 0 ? {} : { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handleOpenDelete(shipperOrder)}>
                     <Text style={styles.textBtn}>XÓA ĐỢT GIAO HÀNG</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => handleComplate(shipperOrder)} style={[styles.btnAction, styles.btnNext, shipperOrder ? {opacity: 0.7, pointerEvents: 'none'} : {}]}>
+                <TouchableOpacity onPress={() => handleOpenComplete(shipperOrder)} style={[styles.btnAction, styles.btnNext, listCartNo.length > 0 ? {} : { pointerEvents: 'none', opacity: 0.7 }]}>
                     <Text style={styles.textBtn}>HOÀN TẤT</Text>
                 </TouchableOpacity>
             </View>

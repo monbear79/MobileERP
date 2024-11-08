@@ -25,6 +25,7 @@ import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import { error } from "console";
 import { Rect } from "react-native-svg";
+import MFunctionModuleModel from "@/screens/Dashborad/shared/models/M-FunctionModule.model";
 
 const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
 
@@ -33,6 +34,7 @@ const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
   const [warehouse, setWarehouse] = React.useState<MWarehouseModel>()
   const [statusActionReceive, setStatusActionReceive] = React.useState()
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
+
 
   const Tab = createMaterialTopTabNavigator();
 
@@ -94,6 +96,7 @@ const ScanToRecive = (statusAction) => {
   const [listOfOrder, setListOfOrder] = React.useState<MOrderModel[]>([])
   const [currentOrder, setCurrentOrder] = React.useState<MOrderModel>()
   const [product, setProduct] = React.useState<MProductTransferModel>()
+  const [requestCallCheckID, setRequestCallCheckID] = React.useState(false)
 
   const [statusInput, setStatusInput] = React.useState(1)
   const [barcodeValue, setBarcodeValue] = React.useState()
@@ -202,11 +205,19 @@ const ScanToRecive = (statusAction) => {
 //     }
 // };
 
+  const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
+  const getLinkAPI = async(nameAPI: string) => {
+      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
+      return API.API
+  }
+
+
 
   const APIUpdateMobProductTranfer = async (order: MOrderModel) => {
     setIsLoading(true)
+    const urlAPI: string = await getLinkAPI("UpdateMobProductTranfer")
     try {
-      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/UpdateMobProductTranfer', {
+      const response = await fetch(urlAPI, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -272,6 +283,7 @@ const ScanToRecive = (statusAction) => {
     setIsStaff(false)
     setProduct(null)
     setIsDisableBtnSave(true)
+    setEditableBarcode(true)
   }
 
   const handleRequestStaff = () => {
@@ -332,23 +344,33 @@ const ScanToRecive = (statusAction) => {
   }, []);
 
   React.useEffect(() => {
-    if (StaffID) {
-      // APICheckStaffID.fetchData()
-      // APICheckStaffID(StaffID)
-      APICheckStaffID.fetchData()
-      setRequestCheckStatus(true)
-    }
-  }, [StaffID])
+    const fetchData = async () => {
+      if (StaffID) {
+        await APICheckStaffID.fetchData();
+        setRequestCheckStatus(true);
+        setRequestCallCheckID(true);
+      }
+    };
+  
+    fetchData();
+  }, [StaffID]);
+  
 
   React.useEffect(() => {
-    if(APICheckStaffID.data){
-      if(APICheckStaffID.data == true){
-            Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS);
-            handleObjectOrderChange('StaffID', StaffID);
-            setIsStaff(true);
+    if (APICheckStaffID.data || requestCallCheckID) {
+      if (APICheckStaffID.data == true) {
+        Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS);
+        handleObjectOrderChange('StaffID', StaffID);
+        setIsStaff(true);
+      } else {
+        Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING);
+        enableInputQuantity(currentOrder.QtyRemain);
+        handleObjectOrderChange('StaffID', StaffID);
       }
+
     }
-  }, [APICheckStaffID.data])
+    setRequestCallCheckID(false)
+  }, [APICheckStaffID.data, requestCallCheckID])
 
  //#region  fetch data
   React.useEffect(() => {
@@ -375,16 +397,18 @@ const ScanToRecive = (statusAction) => {
 
   //#region GETDATA
   React.useEffect(() => {
-
     if (APIGetMobProductTranfer.data) {
-        const jsonData = APIGetMobProductTranfer.data
-        if (jsonData.ListOfOrders.length == 0) {
-          Toast.showToast("Sản phẩm này đã nhận đủ", ENumToastType.SUCCESS)
-        } else {
-          setListOfOrder(jsonData.ListOfOrders)
-          setCurrentOrder(jsonData.ListOfOrders[0])
-          Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
+        if(APIGetMobProductTranfer.data){
+          const jsonData = APIGetMobProductTranfer.data
+          if (jsonData.ListOfOrders.length == 0) {
+            Toast.showToast("Sản phẩm này đã nhận đủ", ENumToastType.SUCCESS)
+          } else {
+            setListOfOrder(jsonData.ListOfOrders)
+            setCurrentOrder(jsonData.ListOfOrders[0])
+            Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
+          }
         }
+        
     }
     
     // if(requestCheckStatus){
@@ -419,6 +443,14 @@ const ScanToRecive = (statusAction) => {
       handleClear()
     }
   }, [statusAction])
+
+
+  React.useEffect(() => {
+    if(functionCache){
+        const data = JSON.parse(functionCache.toString()) 
+        setListAPI(data)
+    }
+}, [])
 
 
 
@@ -506,10 +538,19 @@ const ListProductReceived = () => {
   const [showDialog, setShowDialog] = React.useState(false)
   const [messageDialog, setMessageDialog] = React.useState('')
 
+  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.RECIEVE_TRANFER_FUNCTION);
+
+  const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
+  const getLinkAPI = async(nameAPI: string) => {
+      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
+      return API.API
+  }
+
   const GetMobAllTranfer = async (CodeWarehouse: number) => {
     setIsLoading(true)
+    const urlAPI: string = await getLinkAPI("GetMobAllTranfer")
     try {
-      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobAllTranfer', {
+      const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -537,8 +578,9 @@ const ListProductReceived = () => {
 
   const GetMobAllTranferReceiving = async (CodeWarehouse: number) => {
     setIsLoading(true)
+    const urlAPI: string = await getLinkAPI("GetMobAllTranferReceiving")
     try {
-      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobAllTranferReceiving', {
+      const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -564,8 +606,9 @@ const ListProductReceived = () => {
 
   const APIUpdateMobFinishTranfer = async (intList: number[]) => {
     setIsLoading(true)
+    const urlAPI: string = await getLinkAPI("UpdateMobFinishTranfer")
     try {
-      const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/UpdateMobFinishTranfer', {
+      const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -665,6 +708,10 @@ const ListProductReceived = () => {
   React.useEffect(() => {
     const unsubscribe = navigation.addListener('focus', () => {
       fetchWarehouse();
+      if(functionCache){
+        const data = JSON.parse(functionCache.toString()) 
+        setListAPI(data)
+    }
     });
 
     return unsubscribe
@@ -676,6 +723,11 @@ const ListProductReceived = () => {
       GetMobAllTranferReceiving(warehouse.Code)
     }
   }, [warehouse]);
+
+  
+  React.useEffect(() => {
+   
+}, [])
 
   return (
     <View style={styles.container}>

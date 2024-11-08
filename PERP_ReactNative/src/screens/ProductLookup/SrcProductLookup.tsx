@@ -21,6 +21,8 @@ import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { useApiService } from "@/shared/services/api-service";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import MFunctionModuleModel from "../Dashborad/shared/models/M-FunctionModule.model";
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 
 
 const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) => {
@@ -44,7 +46,16 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   const [messageDialog, setMessageDialog] = React.useState('')
 
   const apiService = useApiService();
-  const apis = apiService.function(route.params.dataFunction.ListAPI);
+
+  const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
+  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_LOOKUP_FUNCTION);
+  const getLinkAPI = async(nameAPI: string) => {
+    console.log(listAPIFunction)
+      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
+
+      return API.API
+  }
+
 
   //#region API
   const APIGetProductInf = async (barcode: string) => {
@@ -55,7 +66,8 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         setLoading(false)
         return
       }
-      const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetProductInf', {
+      const urlAPI: string = await getLinkAPI("GetProductInf")
+      const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -82,7 +94,9 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   const APIGetAllWareHouse = async () => {
     try {
       setLoading(true)
-      const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetAllWarehouse', {
+      const urlAPI: string = await getLinkAPI("GetAllWarehouse")
+      console.log(urlAPI)
+      const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -92,6 +106,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         }),
       });
       const jsonData: MWareHouseModel[] = await response.json();
+
       if (jsonData) {
         handleSetListWarehouseStock(jsonData)
         setLoading(false)
@@ -120,8 +135,8 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         Barcode: barcode,
         ListOfWH: warehosue,
       };
-      console.log(requestBody); // Logs the body before sending the request
-      const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetStockAllWarehouse', {
+      const urlAPI: string = await getLinkAPI("GetStockAllWarehouse")
+      const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
@@ -131,6 +146,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
       });
       
       const jsonData = await response.json();
+      console.log(jsonData)
       if (!jsonData.Message) {
         await handleSeStockWareHouse(jsonData[0])
         if (status == 0) {
@@ -294,13 +310,29 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
     setShowDialog(false); // Đóng modal
   };
 
+  React.useEffect(() => {
+    const fetch = async() => {
+      if(functionCache){
+        const data = await JSON.parse(functionCache.toString()) 
+        await setListAPI(data)
+
+      }
+    }
+     fetch()
+
+}, [])
+
 
   //#region Hook Effect
   React.useEffect(() => {
-    setLoading(true)
-    APIGetAllWareHouse()
+    if(listAPIFunction.ModuleID){
+      console.log(listAPIFunction.ModuleID)
+      setLoading(true)
+      APIGetAllWareHouse()
+    }
 
-  }, [1])
+
+  }, [listAPIFunction])
 
   React.useEffect(() => {
     setLoading(true)
@@ -355,6 +387,10 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
 
     return () => backHandler.remove();
   }, []);
+
+
+
+
 
 
 
