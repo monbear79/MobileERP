@@ -1,11 +1,16 @@
 import { palette } from "@/theme/themes";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
+
+const getHeight = () => {
+    return Dimensions.get('window').height
+}
 
 const styles = StyleSheet.create({
     container: {
         backgroundColor: 'white',
         padding: 7,
-        height:600
+        height: getHeight() - 90,
+        
     },
 
     head:{

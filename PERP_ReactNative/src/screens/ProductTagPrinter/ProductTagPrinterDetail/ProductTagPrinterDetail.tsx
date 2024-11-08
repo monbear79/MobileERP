@@ -260,11 +260,12 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
 
             {/* Các nút Action */}
             <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnUpdate]} onPress={() => handleUpdateProduct(product)}>
-                    <Text style={styles.textBtn}>CẬP NHẬT</Text>
-                </TouchableOpacity>
+              
                 <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                     <Text style={styles.textBtn}>ĐÓNG</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnUpdate]} onPress={() => handleUpdateProduct(product)}>
+                    <Text style={styles.textBtn}>CẬP NHẬT</Text>
                 </TouchableOpacity>
             </View>
         </View>

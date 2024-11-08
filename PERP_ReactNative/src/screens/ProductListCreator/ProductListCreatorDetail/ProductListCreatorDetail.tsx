@@ -210,7 +210,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
     return (
         <ScrollView>
             <CLoading loading={isLoading} />
-            <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi'} message={messageDialog} />
+            <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
             <View style={styles.container}>
                 <View >
                     <TouchableOpacity onPress={() => handleNavigationToListChecked()} style={styles.head}>

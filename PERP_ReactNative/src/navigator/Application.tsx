@@ -108,9 +108,9 @@ function ApplicationNavigator() {
 			  headerStyle: styles.headerStyle,
 			  headerTintColor: 'white',
 			  swipeEnabled: route.name !== ENUM_SCREEN_NAME.LOGIN_SCREEN && route.name !== ENUM_SCREEN_NAME.CONFIG_SCREEN,
-			  gestureHandlerProps: {
-				enabled: false,
-			  },
+			  drawerStyle:{
+				width: 250
+			  }
 			};
 		  }}
 		  drawerContent={(props) => (

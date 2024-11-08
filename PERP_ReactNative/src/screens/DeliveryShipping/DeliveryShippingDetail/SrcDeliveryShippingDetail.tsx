@@ -57,6 +57,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
      const APISentShipper = apiFunction.SentShipper(cartNo);
      const APIDeleteCartShipper = apiFunction.DeleteCartShipper(shipperOrder.Code);
      
+     const token = zustandMMKVStorage.getItem('token');
 
      useEffect(() => {
         APIGetMobileProduct.fetchData();
@@ -154,6 +155,27 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
         return () => backHandler.remove();
     }, []);
 
+
+    const APIUpdateCartShipper = async (shipperOrder: MShipperOrder) => {
+        try {
+          const response = await fetch('http://172.16.10.86:75/eco/api/mob/UpdateCartShipper', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify(
+                shipperOrder
+            ),
+          });
+          const jsonData = await response.json();
+          console.log(jsonData)
+        } catch (error) {
+        //   setShowDialog(true)
+        //   setMessageDialog(error)
+        }
+      }
+
     const handleGetCartNo = (value:string) => {
         if(Validator.hasValue(value)){
             setCartNo({...new MOrderShipSession, Order: value,ShipSession: shipperOrder.Code})
@@ -170,6 +192,13 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
 
     const handleBack = () => {
         navigation.goBack()
+    }
+
+    const handleComplate = (ship: MShipperOrder) => {
+        if(ship){
+            console.log('first')
+            APIUpdateCartShipper(ship)
+        }
     }
 
     const handleCloseDialog = () => {
@@ -221,11 +250,11 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation:any }> = ({  
                 <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
                     <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnDelete]} onPress={() => handleDelete(shipperOrder)}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnDelete, shipperOrder ? {opacity: 0.7, pointerEvents: 'none'} : {}]} onPress={() => handleDelete(shipperOrder)}>
                     <Text style={styles.textBtn}>XÓA ĐỢT GIAO HÀNG</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnNext]}>
-                    <Text style={styles.textBtn}>TIẾP THEO</Text>
+                <TouchableOpacity onPress={() => handleComplate(shipperOrder)} style={[styles.btnAction, styles.btnNext, shipperOrder ? {opacity: 0.7, pointerEvents: 'none'} : {}]}>
+                    <Text style={styles.textBtn}>HOÀN TẤT</Text>
                 </TouchableOpacity>
             </View>
         </View>

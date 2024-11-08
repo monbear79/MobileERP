@@ -182,6 +182,34 @@ const styles = StyleSheet.create({
 
     orderRecieved:{
         height: '53%',
+        
+    },
+
+    layoutrecieved:{
+        flexDirection: 'row',
+        alignItems:'center',
+        justifyContent:'space-between',
+        paddingBottom: 10,
+        borderBottomWidth: 1,
+        marginBottom: 10,
+        borderBottomColor: palette.Gray_400
+    },
+
+    orderRecievedBlock1:{
+        
+    },
+
+    orderRecievedBlock2:{
+   
+    },
+
+    textRecived:{
+        color: palette.Black
+    },
+
+    textQRecived:{
+        fontSize: 16,
+        color: palette.DarkGreen
     },
     
     listOrder:{

@@ -16,6 +16,7 @@ import { faCancel, faPencil, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { palette } from "@/theme/themes";
 import { SwipeListView } from "react-native-swipe-list-view";
 import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 
 
 const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
@@ -28,6 +29,9 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
     const Toast = useToast()
     const [LocationID, setLocationID] = React.useState('')
     const [IMEI, setIMEI] = React.useState('')
+
+    const [showDialog, setShowDialog] = React.useState(false)
+    const [messageDialog, setMessageDialog] = React.useState('')
 
     //#region API
     const APIGetInventoryGetList = async (IME: string, LocationID: string) => {
@@ -50,10 +54,13 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
                 setListInventory(dataReturn)
                 setListInventoryFiler(dataReturn)
             } else {
-                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                setShowDialog(true)
+                setMessageDialog(jsonData.ErrorString)
             }
             setIsLoading(false)
-        } catch {
+        } catch(error) {
+            setShowDialog(true)
+            setMessageDialog(error)
             setIsLoading(false)
         }
     }
@@ -75,10 +82,13 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 Toast.showToast("Xóa thành công!", ENumToastType.SUCCESS)
             } else {
-                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                setShowDialog(true)
+                setMessageDialog(jsonData.ErrorString)
             }
             setIsLoading(false)
-        } catch {
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error)
             setIsLoading(false)
         }
     }
@@ -110,6 +120,10 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
     const handleGetKeySearch = (data: string) => {
         filterProducts(data)
     }
+
+    const handleCloseDialog = () => {
+        setShowDialog(false); // Đóng modal
+    };
 
     const handleEditProduct = (item: MInventoryModel) => {
         zustandMMKVStorage.setItem('ItemInventory', JSON.stringify(item));
@@ -164,6 +178,7 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
 
     return (
         <View style={styles.container}>
+            <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
             <CLoading loading={isLoading}/>
             <CCustomSwipeList callBackUpdate={(value) => handleEditProduct(value)} callBackDelete={(value) => handleDeleteProduct(value)} callBackReloadData={() => APIGetInventoryGetList} data={listInventory} />
             <View style={styles.btnArea}>

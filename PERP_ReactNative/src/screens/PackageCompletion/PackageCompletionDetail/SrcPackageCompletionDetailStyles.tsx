@@ -11,14 +11,14 @@ const getHeight = () => {
 
 const styles = StyleSheet.create({
     container:{
-        height: '100%',
+        // height: '100%',
         width: '100%',
         backgroundColor: 'white',
     },
 
     viewArea:{
         padding: 7,
-        height: getHeight() - 103
+        height: getHeight() - 90
     },
 
     area:{
@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     },
 
     blockInfo:{
-        marginTop: 10
+        marginTop: 5
     },
 
     areaInfo:{
@@ -93,6 +93,13 @@ const styles = StyleSheet.create({
         // width: '24%',
         flexDirection:'row',
         justifyContent:'center'
+    },
+
+    btnComplete:{
+        flex: 1,
+        flexDirection:'row',
+        justifyContent:'center',
+        gap: 5
     },
 
     btnNext:{
