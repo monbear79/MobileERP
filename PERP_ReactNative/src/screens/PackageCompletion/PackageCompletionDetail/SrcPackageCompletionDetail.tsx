@@ -158,7 +158,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setShowDialog(true)
             setMessageDialog("Mã máy in không hợp lệ. Vui lòng quét lại mã QR")
         }
-    },[codePrinter])
+    },[])
 
     //#endregion
 
@@ -212,6 +212,15 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             return false
         }
     }
+
+    const handleGetPrintCode = (data) => {
+        if (data) {
+            setCodePrinter(data)
+            zustandMMKVStorage.setItem('CodePrinter', data)
+        }
+    }
+
+
 
 
 
@@ -292,7 +301,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                 <View style={styles.printerArea}>
                     <View style={styles.inputPrintArea}>
-                        <CCustomInput value={codePrinter} height={30} editable={false} showScanButton={true} label="Mã máy in" />
+                        <CCustomInput value={codePrinter} onBlurValue={(value) => handleGetPrintCode(value)} height={30} editable={false} showScanButton={true} label="Mã máy in" />
                     </View>
                     {/* <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
                             <FontAwesomeIcon style={styles.iconPrinter} icon={faLockOpen}/>

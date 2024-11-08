@@ -12,11 +12,12 @@ const styles = StyleSheet.create({
     container:{
         padding: 7,
         backgroundColor:'white',
-        height: getHeight()
+        flex: 1
     },
 
     area:{
-        marginBottom: 15
+        marginBottom: 15,
+
     },
 
     area1:{
@@ -115,6 +116,7 @@ const styles = StyleSheet.create({
 
     listWareHouse:{
         // height: getHeight() - 493
+        minHeight: 200
     },
 
     itemWareHouse:{
