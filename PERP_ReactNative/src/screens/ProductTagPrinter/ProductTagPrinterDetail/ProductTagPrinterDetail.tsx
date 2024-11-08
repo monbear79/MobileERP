@@ -78,6 +78,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
     React.useEffect(() => {
         if(dataList){
             const productList:MMobileProduct = dataList
+            console.log(JSON.parse(imei))
             setProduct({...productList,IME: JSON.parse(imei)})
         }
     }, [dataList])
@@ -87,7 +88,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
             APIGetMobileProduct.fetchData();
         }
         if(ImeiCache){
-            setImei(ImeiCache)
+            setImei(JSON.parse(ImeiCache.toString()))
         }
     }, [barcode,ImeiCache])
     
@@ -96,8 +97,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
     React.useEffect(() => {
         if(APIGetMobileProduct.data){
             if(APIGetMobileProduct.data.ObjectReturn){
-                const imeiParse = JSON.parse(imei)
-                setProduct({...APIGetMobileProduct.data.ObjectReturn, Quantity: 1, IME: imeiParse});
+                setProduct({...APIGetMobileProduct.data.ObjectReturn, Quantity: 1, IME: imei});
                 showToast("Tìm sản phẩm thành công",ENumToastType.SUCCESS)
             }else{
                 const newProduct = new MMobileProduct()
@@ -111,6 +111,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
 
     // API Cập nhật thông tin sản phẩm in tem
     React.useEffect(() => {
+        
         if(APIGetPrintUpdate.data){
             if(APIGetPrintUpdate.data.ObjectReturn || APIGetPrintUpdate.data.ObjectReturn == 0){
                 showToast("Cập nhật sản phẩm thành công",ENumToastType.SUCCESS)
@@ -251,7 +252,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
 
                 <View style={styles.area}>
                     <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)"
-                    onBlurValue={(value) => handleGetProductValue(value, 'Quantity')}
+                    onBlurValue={(value) => handleGetProductValue(Number(value), 'Quantity')}
                     isNumber={true}
                     value={product.Quantity}
                     />

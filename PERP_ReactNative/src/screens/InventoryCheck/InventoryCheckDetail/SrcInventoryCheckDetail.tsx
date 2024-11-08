@@ -141,7 +141,9 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
             const jsonData: MReponseModel = await response.json();
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 Toast.showToast("Cập nhật dữ liệu thành công", ENumToastType.SUCCESS)
-                handleClearForm()
+                handleObjectInventoryChange("Barcode", null)
+                handleObjectInventoryChange("Quantity", 1)
+                // handleClearForm()
             } else {
                 setMessageDialog(jsonData.ErrorString)
                 setShowDialog(true)
