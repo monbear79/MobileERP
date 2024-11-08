@@ -74,10 +74,10 @@ const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({
 
     return (
         <View>
-            <TouchableOpacity onPress={() => setLockChecked(!lockChecked)} style={styles.titleArea}>
+            <View style={styles.titleArea}>
                 <Text style={styles.title}>{label}</Text>
                 {showLockChecked && 
-                    <View style={styles.checkboxArea}>
+                    <TouchableOpacity onPress={() => setLockChecked(!lockChecked)} style={styles.checkboxArea}>
                         <CheckBox
                             tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
                             disabled={false}
@@ -85,9 +85,9 @@ const CCustomDatePicker: React.FC<CCustomDatePickerProps> = ({
                             onValueChange={(newValue) => setLockChecked(newValue)}
                         />
                         <Text style={styles.textCheckbox}>{titleLockChecked}</Text>
-                    </View>
+                    </TouchableOpacity>
                 }
-            </TouchableOpacity>
+            </View>
             <TouchableOpacity onPress={() => setOpen(true)} 
                 style={[
                     styles.textDate, 

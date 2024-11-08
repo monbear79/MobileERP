@@ -46,6 +46,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const APIGetListProductScanned = async (IME: string) => {
     setIsLoading(true)
     const urlAPI: string = await getLinkAPI("GetListGetList")
+    console.log(urlAPI)
     try {
       const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
@@ -76,6 +77,7 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const APIGetListDelete = async (product: MMobileProductModel) => {
     setIsLoading(true)
     const urlAPI: string = await getLinkAPI("GetListDelete")
+  
     try {
       const response = await fetch(urlAPI, {
         method: 'POST', // Phương thức là POST
@@ -120,13 +122,16 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   };
 
   React.useEffect(() => {
-    const imei = zustandMMKVStorage.getItem("IMEI")
-    if (imei) {
-      setIMEI(imei.toString())
-      APIGetListProductScanned(imei.toString())
+    if(listAPIFunction.ActivityID){
+      const imei = zustandMMKVStorage.getItem("IMEI")
+      if (imei) {
+        setIMEI(imei.toString())
+        APIGetListProductScanned(imei.toString())
+      }
     }
 
-  }, [])
+
+  }, [listAPIFunction])
 
 
   React.useEffect(() => {

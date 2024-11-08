@@ -1,8 +1,12 @@
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { palette } from '@/theme/themes';
 
 const styles = StyleSheet.create({
   //style của login và chung với config
+  body:{
+    height: Dimensions.get('window').height,
+  },
+
     container: {
       flex: 1,
       alignItems: 'center',
@@ -10,6 +14,7 @@ const styles = StyleSheet.create({
       paddingHorizontal: 20,
       paddingVertical: 40,
       backgroundColor: 'white',
+
       // paddingBottom:30
     },
     logo: {

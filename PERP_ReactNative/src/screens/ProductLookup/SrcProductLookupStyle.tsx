@@ -11,7 +11,8 @@ const getHeight = () => {
 const styles = StyleSheet.create({
     container:{
         padding: 7,
-        backgroundColor:'white'
+        backgroundColor:'white',
+        height: getHeight()
     },
 
     area:{

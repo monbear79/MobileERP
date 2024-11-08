@@ -1,6 +1,6 @@
 // src/screens/SrcSysConfig.tsx
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, KeyboardAvoidingView, ScrollView, Platform, Alert, BackHandler } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, KeyboardAvoidingView, ScrollView, Platform, Alert, BackHandler, Dimensions } from 'react-native';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { DEFAULT_CONFIG } from '@/shared/constant/value.const';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
@@ -86,11 +86,7 @@ const SrcSysConfig: React.FC<{ navigation: any; route: any }> = ({ navigation, r
   }
   
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={{flex: 1}}
-    >
-      <ScrollView contentContainerStyle={{flexGrow: 1, justifyContent: 'center'}}>
+      <ScrollView style={styles.body}>
         <View style={styles.container}>
           <Image
             source={require('@/assets/images/bps_logo.jpg')}
@@ -156,7 +152,6 @@ const SrcSysConfig: React.FC<{ navigation: any; route: any }> = ({ navigation, r
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
   );
 };
 

@@ -29,6 +29,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
     const [ivnLocate, setIvnLocate] = React.useState<MInventoryLocationModel>(new MInventoryLocationModel)
     const [inventory, setInventory] = React.useState<MInventoryModel>(new MInventoryModel)
+    const [inventoryCallback, setInventoryCallback] = React.useState<MInventoryModel>()
 
     const [isDisableBtnSave, setIsDisableBtnSave] = React.useState(false)
     const [editableInputProduct, setEditableInputProduct] = React.useState(false)
@@ -54,13 +55,22 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     const handleNavigationToListChecked = async () => {
-        await zustandMMKVStorage.removeItem("IVNCheck")
-        // Lưu một lần cho tất cả các giá trị
-        zustandMMKVStorage.setItem("IVNCheck", JSON.stringify({
-            IME: JSON.parse(IMEI),
-            LocationID: inventory.LocationID,
-            // SessionID: inventory.SessionID,
-        }));
+        if (inventory.LocationID == 0) {
+            // Lưu một lần cho tất cả các giá trị
+            zustandMMKVStorage.setItem("IVNCheck", JSON.stringify({
+                IME: JSON.parse(IMEI),
+                LocationID: inventory.LocationID,
+                // SessionID: inventory.SessionID,
+            }));
+        } else {
+            // Lưu một lần cho tất cả các giá trị
+            zustandMMKVStorage.setItem("IVNCheck", JSON.stringify({
+                IME: JSON.parse(IMEI),
+                LocationID: inventory.LocationID,
+                // SessionID: inventory.SessionID,
+            }));
+        }
+        zustandMMKVStorage.setItem("CallbackInventory", JSON.stringify(inventory))
         
         navigation.navigate(ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN)
 
@@ -76,7 +86,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
         setIsFocusShelfPosition(false)
         setIsLoading(true)
         const urlAPI: string = await getLinkAPI("GetInventoryLocation")
-
+        console.log(urlAPI)
         try {
             const response = await fetch(urlAPI, {
                 method: 'POST',
@@ -99,9 +109,9 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
             } else {
                 setMessageDialog(jsonData.ErrorString)
                 setShowDialog(true)
-                handleObjectInventoryLocationChange('LocationCode', '')
-                handleObjectInventoryChange('LocationCode', '')
-                setIsFocusShelfPosition(true)
+                handleObjectInventoryLocationChange('LocationCode', null)
+                handleObjectInventoryChange('LocationCode', null)
+                // setIsFocusShelfPosition(true)
             }
             setIsLoading(false)
         } catch(error) {
@@ -145,6 +155,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     }
 
     const handleBack = () => {
+        zustandMMKVStorage.removeItem("CallbackInventory")
         navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
     }
 
@@ -167,6 +178,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     const handleGetLoctionCodeInfo = (data) => {
+        console.log(data)
         setIsFocusShelfPosition(false)
         if (data) {
             handleObjectInventoryLocationChange('LocationID', data)
@@ -230,7 +242,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                 setIMEI(imei.toString())
                 handleObjectInventoryChange('IME', JSON.parse(imei) )
             }
-    
+
             if (!inventory?.Quantity) {
                 handleObjectInventoryChange('Quantity', 1)
             }
@@ -247,9 +259,16 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                 const productFromStorage = await zustandMMKVStorage.getItem('ItemInventory');
                 if (productFromStorage) {
                     const parsedProduct: MInventoryModel = JSON.parse(productFromStorage);
-                    console.log(parsedProduct)
+                    // console.log(parsedProduct)
                     setInventory(parsedProduct)
                     zustandMMKVStorage.removeItem('ItemInventory')
+                }else{
+                    const dataString = await zustandMMKVStorage.getItem('CallbackInventory')
+                    if(dataString){
+                        const data = JSON.parse(dataString)
+                        setInventory(data)
+                        setInventoryCallback(data)
+                    }
                 }
             } catch (error) {
                 console.error("Error fetching or parsing product data: ", error);

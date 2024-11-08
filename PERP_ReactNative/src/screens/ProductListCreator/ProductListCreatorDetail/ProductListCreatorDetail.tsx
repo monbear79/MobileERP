@@ -56,6 +56,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
         //TEST 
         const urlAPI: string = await getLinkAPI("GetMobileProduct")
+        console.log(urlAPI)
         try {
             const response = await fetch(urlAPI, {
                 method: 'POST',
