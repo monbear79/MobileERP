@@ -22,8 +22,8 @@ import { useConfigStore } from '@/shared/services/store/config-server.store';
 
 
 const SrcSysLogin: React.FC = (props: any) => {
-    const [email, setEmail] = useState('quoc.ct');
-    const [password, setPassword] = useState('100189');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [emailFocused, setEmailFocused] = useState(false);
     const [passwordFocused, setPasswordFocused] = useState(false);
@@ -61,7 +61,20 @@ const loadSavedConfig = async () => {
 
 useEffect(() => {
   getAndroidId();
+  getNameCache();
+
 }, []);
+
+const getNameCache = async () => {
+  try {
+    const name = await zustandMMKVStorage.getItem("username")
+    if(name){
+      setEmail(JSON.parse(name.toString()))
+    }
+  } catch (error) {
+    
+  }
+}
 
 const getAndroidId = async () => {
   try {
@@ -121,6 +134,7 @@ const handleLoginPress = useCallback(() => {
 
     const handleEmailChange = useCallback((text) => {
       setEmail(text);
+      zustandMMKVStorage.setItem("username",JSON.stringify(text))
     }, []);
 
     const handlePasswordChange = useCallback((text) => {
