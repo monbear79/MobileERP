@@ -18,6 +18,7 @@ import CLoading from '@/shared/components/C-Loading/C-Loading';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { useApiService } from '@/shared/services/api-service';
 import DeviceInfo from 'react-native-device-info';
+import { useConfigStore } from '@/shared/services/store/config-server.store';
 
 
 const SrcSysLogin: React.FC = (props: any) => {
@@ -35,14 +36,28 @@ const SrcSysLogin: React.FC = (props: any) => {
     const apiService = useApiService();
     const getTokenAPI = apiService.auth.GetToken(loginParams);
 
+    const { AUTHEN_BASE_URL, SERVICE_BASE_URL, setConfig } = useConfigStore();
+
    useEffect(() => {
     zustandMMKVStorage.removeItem("stateLogin")
-    
+    loadSavedConfig();
     if (loginParams) {
       getTokenAPI.fetchData();
     }
 }, [loginParams]);
 
+const loadSavedConfig = async () => {
+  try {
+    const savedConfig = await zustandMMKVStorage.getItem('APP_CONFIG');
+    if (savedConfig) {
+      const parsed = JSON.parse(savedConfig);
+      setConfig(parsed.AUTHEN_BASE_URL, parsed.SERVICE_BASE_URL);
+      
+    }
+  } catch (error) {
+    console.error('Error loading config:', error);
+  }
+};
 
 useEffect(() => {
   getAndroidId();

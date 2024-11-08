@@ -7,7 +7,6 @@ const PRE_FIX = {
 
 export const useApiList = () => {
     const { AUTHEN_BASE_URL, SERVICE_BASE_URL } = useConfigStore();
-    
     return {
         GetToken: `${SERVICE_BASE_URL}${PRE_FIX.APIUTILS}/GetToken`,
         RefreshToken: `${SERVICE_BASE_URL}${PRE_FIX.APIUTILS}/RefreshToken`,
