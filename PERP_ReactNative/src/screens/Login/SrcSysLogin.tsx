@@ -18,7 +18,6 @@ import CLoading from '@/shared/components/C-Loading/C-Loading';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { useApiService } from '@/shared/services/api-service';
 import DeviceInfo from 'react-native-device-info';
-import { useApiList } from '@/shared/constant/api-list.const';
 
 
 const SrcSysLogin: React.FC = (props: any) => {
