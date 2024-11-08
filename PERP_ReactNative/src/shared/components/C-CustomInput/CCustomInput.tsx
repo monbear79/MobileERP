@@ -47,8 +47,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const inputRef = useRef<TextInput>(null);
     const [showScanner, setShowScanner] = useState(false);
 
-    
-
+   
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
         if (isNumber) {

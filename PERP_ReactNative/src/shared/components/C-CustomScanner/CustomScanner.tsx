@@ -1,8 +1,8 @@
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, StatusBar, Dimensions, Modal, Animated, Easing } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faLightbulb, faMoon, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { RNCamera } from 'react-native-camera';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -10,8 +10,34 @@ const SCREEN_WIDTH = Dimensions.get('window').width;
 
 const CScreenScanner = ({ visible, onClose, onScanComplete }) => {
     if (!visible) return null;
+    
+    const [flashMode, setFlashMode] = useState(0); // 0 là off, 1 là on
 
-    const handleBarCodeRead = (event) => {
+    useEffect(() => {
+        const getFlashModeConstants = async () => {
+          try {
+            const { FlashMode } = await RNCamera.Constants;
+            setFlashModeConstants(FlashMode);
+          } catch (error) {
+            console.error('Error getting FlashMode constants:', error);
+          }
+        };
+        getFlashModeConstants();
+      }, []);
+      
+      const [flashModeConstants, setFlashModeConstants] = useState(null);
+      
+      const toggleFlash = () => {
+        if (flashModeConstants) {
+          setFlashMode((prevMode) =>
+            prevMode === flashModeConstants.off
+              ? flashModeConstants.torch
+              : flashModeConstants.off
+          );
+        }
+      };
+
+      const handleBarCodeRead = (event) => {
         if (event.data) {
             if (onScanComplete) {
                 onScanComplete(event.data, event.type);
@@ -79,6 +105,7 @@ const CScreenScanner = ({ visible, onClose, onScanComplete }) => {
                     buttonNegative: 'Cancel',
                 }}
                 onBarCodeRead={handleBarCodeRead}
+                flashMode={flashModeConstants ? flashMode : RNCamera.Constants.FlashMode.off}
             >
                 <View style={styles.overlay}>
                     <View style={styles.unfocusedContainer}></View>
@@ -114,6 +141,17 @@ const CScreenScanner = ({ visible, onClose, onScanComplete }) => {
             >
                 <FontAwesomeIcon icon={faTimes} size={24} color="white" />
             </TouchableOpacity>
+
+            <TouchableOpacity 
+                style={styles.flashButton}
+                onPress={toggleFlash}
+                >
+                <FontAwesomeIcon 
+                    icon={flashMode ? faMoon : faLightbulb} 
+                    size={24} 
+                    color="white" 
+                />
+</TouchableOpacity>
         </View>
     </Modal>
         
@@ -209,6 +247,20 @@ const styles = StyleSheet.create({
         backgroundColor: '#00FF00',
         opacity: 0.7,
     },
+
+    //flash button
+    flashButton: {
+        position: 'absolute',
+        top: 40,
+        left: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: 'rgba(0,0,0,0.6)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 10000,
+      },
 });
 
 export default CScreenScanner;
