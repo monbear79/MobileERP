@@ -328,7 +328,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                     <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleUpdate()} style={[styles.btnAction, styles.btnUpdate, isDisableBtnSave ? { opacity: 0.8, pointerEvents: 'none' } : {}]}>
+                    <TouchableOpacity onPress={() => handleUpdate()} style={[styles.btnAction, styles.btnUpdate, !isDisableBtnSave && inventory.LocationCode && inventory.Barcode && inventory.Quantity > 0  ? {} : { opacity: 0.8, pointerEvents: 'none' }]}>
                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
 
