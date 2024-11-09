@@ -150,8 +150,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     React.useEffect(() => {
         const code = zustandMMKVStorage.getItem('CodePrinter')
         if(code){
-            zustandMMKVStorage.setItem("CodePrinter", JSON.stringify(code) )
-            setCodePrinter(JSON.stringify(code))
+            // zustandMMKVStorage.setItem("CodePrinter", JSON.stringify(code) )
+            setCodePrinter(JSON.parse(code.toString()))
 
         }else{
             setTitleDialog("Thông báo")
@@ -216,7 +216,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const handleGetPrintCode = (data) => {
         if (data) {
             setCodePrinter(data)
-            zustandMMKVStorage.setItem('CodePrinter', data)
+            zustandMMKVStorage.setItem('CodePrinter', JSON.stringify(data))
         }
     }
 

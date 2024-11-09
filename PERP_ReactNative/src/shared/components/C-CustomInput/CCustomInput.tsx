@@ -51,11 +51,11 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
         if (isNumber) {
-            if (/^\d*$/.test(data)) {  // Chỉ cho phép số nguyên
-                setValueInput(data);
-                if (onChangeValue) {
-                    onChangeValue(data);
-                }
+            // Xử lý chỉ cho phép nhập số nguyên, ngay cả khi người dùng xóa để nhập lại
+            const sanitizedData = data.replace(/[^0-9]/g, ""); // Loại bỏ các ký tự không phải là số
+            setValueInput(sanitizedData);
+            if (onChangeValue) {
+                onChangeValue(sanitizedData);
             }
         } else {
             setValueInput(data);
@@ -64,6 +64,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             }
         }
     };
+    
 
     // Hàm xử lý khi mã được quét
     const handleScanComplete = (value, type) => {
