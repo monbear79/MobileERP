@@ -197,6 +197,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
             handleObjectInventoryChange('Barcode', data)
             // APIGetInventoryLocation(data);
         } else {
+            handleObjectInventoryChange('Barcode', data)
             Toast.showToast('Vui lòng nhập Mã kiểm kê', ENumToastType.WARNING)
         }
     }

@@ -403,6 +403,7 @@ const ScanToRecive = (statusAction) => {
           if (jsonData.ListOfOrders.length == 0) {
             Toast.showToast("Sản phẩm này đã nhận đủ", ENumToastType.SUCCESS)
           } else {
+            console.log(jsonData.ListOfOrders)
             setListOfOrder(jsonData.ListOfOrders)
             setCurrentOrder(jsonData.ListOfOrders[0])
             Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
@@ -470,7 +471,7 @@ const ScanToRecive = (statusAction) => {
           <View style={[styles.area, styles.areaOrder]}>
             <Text style={styles.title}>Đơn hàng</Text>
             <Dropdown
-              style={[styles.dropdown, product?.ListOfOrders?.length > 0 ? {} : { pointerEvents: 'none' }]}
+              style={[styles.dropdown]}
               placeholder=""
               data={listOfOrder}
               labelField="OrderNo"
