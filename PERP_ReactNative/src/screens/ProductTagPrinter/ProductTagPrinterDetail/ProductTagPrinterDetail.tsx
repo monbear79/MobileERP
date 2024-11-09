@@ -78,7 +78,6 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
     React.useEffect(() => {
         if(dataList){
             const productList:MMobileProduct = dataList
-            console.log(JSON.parse(imei))
             setProduct({...productList,IME: JSON.parse(imei)})
         }
     }, [dataList])
@@ -265,7 +264,8 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
                 <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                     <Text style={styles.textBtn}>ĐÓNG</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnUpdate]} onPress={() => handleUpdateProduct(product)}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnUpdate, product.Barcode && product.Quantity > 0 &&  product.ProductID  ? {} : { pointerEvents: 'none', opacity: 0.7 }]} 
+                onPress={() => handleUpdateProduct(product)}>
                     <Text style={styles.textBtn}>CẬP NHẬT</Text>
                 </TouchableOpacity>
             </View>
