@@ -28,64 +28,64 @@ import { Rect } from "react-native-svg";
 import MFunctionModuleModel from "@/screens/Dashborad/shared/models/M-FunctionModule.model";
 
 const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
-
-  //Biến hiển thị màn hình trong nhận hàng điều chuyển 0 Quét nhận hàng , 1 SP đã nhận
-  const [statusActive, setStatusActive] = React.useState(0)
-  const [warehouse, setWarehouse] = React.useState<MWarehouseModel>()
-  const [statusActionReceive, setStatusActionReceive] = React.useState()
+  const [statusActive, setStatusActive] = React.useState(0); // 0 for "ScanToReceive", 1 for "ListProductReceived"
+  const [warehouse, setWarehouse] = React.useState<MWarehouseModel | undefined>();
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
 
-
-  const Tab = createMaterialTopTabNavigator();
-
-  const changeTab = (status: number) => {
-    setStatusActive(status)
-  }
-
-  //gán item cho subtitle drawer của navaigator
+  // Set subtitle in ScreenList
   ScreenList.find(s => {
     if (s.name === ENUM_SCREEN_NAME.RECEIVERTRANFER_DETAIL_SCREEN) {
-      s.subTitle = route.params.item.WHName
+      s.subTitle = route.params.item.WHName;
     }
-  })
+  });
 
+  // Fetch warehouse data on mount
   React.useEffect(() => {
-    const warehouseReceive = zustandMMKVStorage.getItem('warehouseReceive')
-    setWarehouse(warehouse)
-  }, [])
-
-  const handleBack = () => {
-    navigation.navigate(ENUM_SCREEN_NAME.RECIEVE_TRANFER_LIST_SCREEN)
-  }
-
-  React.useEffect(() => {
-    const backAction = () => {
-      handleBack()
-      return true; // Ngăn chặn hành vi mặc định
-    };
-
-    const backHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      backAction
-    );
-
-    return () => backHandler.remove();
+    const warehouseReceive = zustandMMKVStorage.getItem('warehouseReceive');
+    setWarehouse(JSON.parse(warehouseReceive.toString()));
   }, []);
 
-  return (
-    <Tab.Navigator
-      screenOptions={{
-        tabBarActiveTintColor: palette.DarkGreen,
-        tabBarInactiveTintColor: palette.Black,
-        tabBarIndicatorStyle: { backgroundColor: palette.DarkGreen }
-      }}
-    >
-      <Tab.Screen name="QUÉT NHẬN HÀNG" component={ScanToRecive} />
-      <Tab.Screen name="SP ĐÃ NHẬN" component={ListProductReceived} />
-    </Tab.Navigator>
+  // Handle hardware back button
+  React.useEffect(() => {
+    const handleBack = () => {
+      navigation.navigate(ENUM_SCREEN_NAME.RECIEVE_TRANFER_LIST_SCREEN);
+      return true;
+    };
 
-  )
-}
+    const backHandler = BackHandler.addEventListener("hardwareBackPress", handleBack);
+    return () => backHandler.remove();
+  }, [navigation]);
+
+  const getReturn = (item) => {
+    setStatusActive(0)
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Custom Tab Buttons */}
+      <View style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: palette.Gray_300 }}>
+        <TouchableOpacity
+          style={[styles.tabButton, statusActive === 0 && styles.activeTabButton]}
+          onPress={() => setStatusActive(0)}
+        >
+          <Text style={[styles.tabText, statusActive === 0 && styles.activeTabText]}>QUÉT NHẬN HÀNG</Text>
+        </TouchableOpacity>
+        <View style={styles.line}></View>
+        <TouchableOpacity
+          style={[styles.tabButton, statusActive === 1 && styles.activeTabButton ]}
+          onPress={() => setStatusActive(1)}
+        >
+          <Text style={[styles.tabText, statusActive === 1 && styles.activeTabText]}>SP ĐÃ NHẬN</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Render Screen Components Based on Selected Tab */}
+      <View style={{ flex: 1 }}>
+        {statusActive === 0 ? <ScanToRecive /> : <ListProductReceived callBackReturn={(value) => getReturn(value)} />}
+      </View>
+    </View>
+  );
+};
 
 const ScanToRecive = (statusAction) => {
   const [editableQuantity, setEditableQuantity] = React.useState(false)
@@ -123,88 +123,9 @@ const ScanToRecive = (statusAction) => {
   const APIGetMobProductTranfer = apiFunction.GetMobProductTranfer(barcodeWarehouse);
 
   const APICheckStaffID = apiFunction.CheckStaffID(StaffID);
-  // const APICheckStaffID = apiFunction.CheckStaffID(StaffID)
 
   //request Call API
   const [requestCheckStatus, setRequestCheckStatus] = React.useState(false)
-
-  // const APIGetMobProductTranfer = async (BarcodeWarehouse: MBarcodeWarehouseModel) => {
-  //   setIsLoading(true)
-  //   try {
-  //     const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/GetMobProductTranfer', {
-  //       method: 'POST',
-  //       headers: {
-  //         'Content-Type': 'application/json',
-  //         'Authorization': `Bearer ${token}`,
-  //       },
-  //       body: JSON.stringify(BarcodeWarehouse),
-  //     });
-  //     const jsonData = await response.json();
-  //     if (!jsonData) {
-  //       Toast.showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING)
-  //     } else {
-  //       setEditableBarcode(false)
-  //       if (jsonData.ListOfOrders.length == 0) {
-  //         Toast.showToast("Sản phẩm này đã nhận đủ", ENumToastType.SUCCESS)
-  //       } else {
-  //         setListOfOrder(jsonData.ListOfOrders)
-  //         setCurrentOrder(jsonData.ListOfOrders[0])
-  //         Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
-  //       }
-  //       setProduct(jsonData)
-  //     }
-  //     setIsLoading(false)
-  //   } catch (error) {
-  //     Toast.showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING)
-  //     setIsLoading(false)
-  //   }
-  // }
-
-  
-
-//   const APICheckStaffID = async (StaffID: string) => {
-//     setIsLoading(true);
-//     try {
-//         console.log(StaffID);
-        
-//         const response = await fetch('http://172.16.10.86:75/pos/onl/wms/api/mob/CheckStaffID', {
-//             method: 'POST', // POST method
-//             headers: {
-//                 'Content-Type': 'application/json', // Data format
-//                 'Authorization': `Bearer ${token}`,
-//             },
-//             body:  StaffID  // Sending StaffID as JSON
-//         });
-
-//         if (!response.ok) {
-//             // If response is not OK (e.g., status 400 or 500), show an error
-//             throw new Error('Error: ' + response.statusText);
-//         }
-
-//         const jsonData = await response.json();
-//         console.log('Response Data:', jsonData);
-
-//         // Handle the case where the response is true
-//         if (jsonData === true) {
-
-//             Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS);
-//             handleObjectOrderChange('StaffID', StaffID);
-//             setIsStaff(true);
-//         } else {
-//             Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING);
-//             enableInputQuantity(currentOrder.QtyRemain);
-//             handleObjectOrderChange('StaffID', StaffID);
-//         }
-
-//         setIsLoading(false);
-//     } catch (error) {
-//         console.error('Error:', error);
-//         setShowDialog(true);
-//         setMessageDialog(error.message || 'An unexpected error occurred');
-//         setIsLoading(false);
-//     }
-// };
-
   const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
   const getLinkAPI = async(nameAPI: string) => {
       const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
@@ -375,7 +296,6 @@ const ScanToRecive = (statusAction) => {
  //#region  fetch data
   React.useEffect(() => {
     if (barcodeValue && warehouse.Code) {
-      console.log(barcodeWarehouse)
       APIGetMobProductTranfer.fetchData()
     } else {
       setEditableBarcode(true)
@@ -411,21 +331,6 @@ const ScanToRecive = (statusAction) => {
         }
         
     }
-    
-    // if(requestCheckStatus){
-
-    //   const jsonData = APICheckStaffID.data
-    //   console.log(jsonData)
-    //   if(jsonData){
-    //     Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS)
-    //     handleObjectOrderChange('StaffID', StaffID)
-    //     setIsStaff(jsonData)
-    //   }else{
-    //     Toast.showToast('Mã nhân viên không hợp lệ!', ENumToastType.WARNING)
-    //     enableInputQuantity(currentOrder.QtyRemain)
-    //     handleObjectOrderChange('StaffID', StaffID)
-    //   }
-    //   setRequestCheckStatus(false)
     // }
   }, [APIGetMobProductTranfer.data, requestCheckStatus]);
 
@@ -463,7 +368,7 @@ const ScanToRecive = (statusAction) => {
 
         {/* Barcode */}
         <View style={styles.area} >
-          <CCustomInput secureTextEntry={statusInput == 1 ? false : true} editable={editableBarcode} value={statusInput == 1 ? barcodeValue : StaffID} onBlurValue={statusInput == 1 ? handleGetBarcode : handleGetStaffID} showScanButton={true} label="Barcode" />
+          <CCustomInput isFocus={true} secureTextEntry={statusInput == 1 ? false : true} editable={editableBarcode} value={statusInput == 1 ? barcodeValue : StaffID} onBlurValue={statusInput == 1 ? handleGetBarcode : handleGetStaffID} showScanButton={true} label="Barcode" />
         </View >
 
         {/* Đơn hàng và số lượng hàng */}
@@ -524,7 +429,10 @@ const ScanToRecive = (statusAction) => {
   )
 }
 
-const ListProductReceived = () => {
+class ListProductReceivedProps {
+  callBackReturn: (any) => void
+}
+const ListProductReceived: React.FC<ListProductReceivedProps> = ({callBackReturn}) =>  {
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
   const Toast = useToast()
 
@@ -678,7 +586,7 @@ const ListProductReceived = () => {
   };
 
   const handleBack = () => {
-    navigation.navigate('QUÉT NHẬN HÀNG')
+    callBackReturn(true)
   }
 
   const fetchWarehouse = async () => {
@@ -706,17 +614,18 @@ const ListProductReceived = () => {
   };
 
 
-  React.useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', () => {
-      fetchWarehouse();
-      if(functionCache){
-        const data = JSON.parse(functionCache.toString()) 
-        setListAPI(data)
-    }
-    });
+  // React.useEffect(() => {
+  //   console.log('first')
+  //   const unsubscribe = navigation.addListener('focus', () => {
+  //     fetchWarehouse();
+  //     if(functionCache){
+  //       const data = JSON.parse(functionCache.toString()) 
+  //       setListAPI(data)
+  //   }
+  //   });
 
-    return unsubscribe
-  }, [navigation]);
+  //   return unsubscribe
+  // }, []);
 
   React.useEffect(() => {
     if (warehouse) {
@@ -727,7 +636,11 @@ const ListProductReceived = () => {
 
   
   React.useEffect(() => {
-   
+    fetchWarehouse();
+      if(functionCache){
+        const data = JSON.parse(functionCache.toString()) 
+        setListAPI(data)
+      }
 }, [])
 
   return (

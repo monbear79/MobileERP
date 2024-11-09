@@ -1,4 +1,4 @@
-import { Dimensions, KeyboardTypeOptions, Modal, NativeSyntheticEvent, Platform, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
+import { Dimensions, Keyboard, KeyboardTypeOptions, Modal, NativeSyntheticEvent, Platform, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
 import React, { useEffect, useState, useRef } from 'react';
 import { palette } from "@/theme/themes";
 
@@ -46,6 +46,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const [valueInput, setValueInput] = useState(null);
     const inputRef = useRef<TextInput>(null);
     const [showScanner, setShowScanner] = useState(false);
+    const [showSoftInputOnFocus, setShowSoftInputOnFocus] = useState(false)
 
    
     // Hàm xử lý khi giá trị thay đổi
@@ -92,8 +93,13 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
 
     useEffect(() => {
         if (isFocus) {
+     
             inputRef.current?.focus(); // Sử dụng optional chaining để tránh lỗi khi ref không được gán
+            setShowSoftInputOnFocus(false)
+        }else{
+
         }
+        
     }, [isFocus])
 
     return (
@@ -131,7 +137,9 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             typeInput == 'numeric' ? {textAlign: 'right'} : {}
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
-                        autoFocus={isFocus}
+                        // autoFocus={}
+                        showSoftInputOnFocus={false}
+                        focusable={isFocus}
                         // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {

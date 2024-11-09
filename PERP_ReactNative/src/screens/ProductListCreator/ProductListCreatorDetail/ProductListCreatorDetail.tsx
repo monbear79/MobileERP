@@ -56,7 +56,6 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
         //TEST 
         const urlAPI: string = await getLinkAPI("GetMobileProduct")
-        console.log(urlAPI)
         try {
             const response = await fetch(urlAPI, {
                 method: 'POST',
@@ -69,6 +68,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                 ),
             });
             const jsonData: MReponseModel = await response.json();
+            console.log(jsonData)
             const dataReturn: MMobileProductModel = jsonData.ObjectReturn
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 if (!dataReturn.IME) {
@@ -251,7 +251,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                     <View style={[styles.area, styles.productIDArea]}>
                         <View style={styles.inputIdProduct}>
-                            <CCustomInput value={product?.Barcode ? product?.Barcode : barcode} onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
+                            <CCustomInput isFocus={true} value={product?.Barcode ? product?.Barcode : barcode} onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
                             <View style={[styles.area, styles.nameProductArea]}>
                                 <Text style={styles.textProduct}>Tên sản phẩm</Text>
                                 <Text numberOfLines={2} style={styles.textProduct}>
@@ -260,7 +260,11 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                             </View>
                         </View>
                         <View>
-                            {product?.ImageURL ? (<Image source={{ uri: product?.ImageURL }} style={styles.imageProduct} />) : <Text></Text>}
+                        <Image
+                            resizeMode="contain"
+                            source={product?.ImageURL ? { uri: product.ImageURL } : require('../../../assets/images/no-product.png')}
+                            style={styles.imageProduct}
+                        />
                         </View>
                     </View>
 
@@ -281,7 +285,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                 {/* Các nút Action */}
                 <View style={styles.btnArea}>
-                    <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
+                    <TouchableOpacity onPress={handleBack} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => handleClearForm()} style={[styles.btnAction, styles.btnClose]}>

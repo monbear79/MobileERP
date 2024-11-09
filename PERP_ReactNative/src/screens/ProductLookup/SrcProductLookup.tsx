@@ -76,6 +76,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         body: barcode
       });
       const jsonData = await response.json();
+      console.log(jsonData)
       if (!jsonData.Barcode) {
         resetAllStockToZero()
         showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
@@ -405,7 +406,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
           {/* Barcode */}
           <View style={[styles.area, styles.area1]} >
             <View style={styles.barcodeArea}>
-              <CCustomInput onBlurValue={handleGetBarcode} label="Barcode" showScanButton={true} />
+              <CCustomInput isFocus={true} onBlurValue={handleGetBarcode} label="Barcode" showScanButton={true} />
               <View style={styles.area}>
                 <Text style={checkNameProduct(product?.VNName).haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct(product?.VNName).name}</Text>
               </View>

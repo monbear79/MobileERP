@@ -14,7 +14,25 @@ const styles = StyleSheet.create({
         height: '100%',
         width: '100%'
     },
-    
+    tabButton: {
+        flex: 1,
+        flexDirection:'row',
+        justifyContent:'center',
+        alignItems:'center',
+        paddingVertical: 10,
+        backgroundColor: palette.Gray_200,
+      },
+      activeTabButton: {
+        borderBottomWidth: 2,
+        borderBottomColor: palette.DarkGreen
+      },
+      tabText: {
+        color: palette.Black,
+      },
+      activeTabText: {
+        color: palette.DarkGreen,
+        fontWeight: "bold",
+      },
 
     tabBar: {
         height: 40,
@@ -54,7 +72,7 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 185,
+        height: getHeight() - 178,
         padding: 7
     },
     area:{
@@ -80,6 +98,11 @@ const styles = StyleSheet.create({
         gap: 10,
         justifyContent:'space-between'
  
+    },
+
+    line:{
+        borderLeftWidth: 1,
+        borderColor: palette.Gray_400
     },
 
     iconOrderArea:{

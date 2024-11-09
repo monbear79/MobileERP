@@ -35,7 +35,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const [editableInputProduct, setEditableInputProduct] = React.useState(false)
 
     const [isFocusLocationCode, setIsfocusLocationCode] = React.useState(false)
-    const [isFocusShelfPosition, setIsFocusShelfPosition] = React.useState(false)
+    const [isFocusShelfPosition, setIsFocusShelfPosition] = React.useState(true)
     const [isFocusQuantity, setIsFocusQuantity] = React.useState(false)
 
     //Dialog

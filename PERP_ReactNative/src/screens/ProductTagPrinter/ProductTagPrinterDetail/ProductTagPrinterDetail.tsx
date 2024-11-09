@@ -229,11 +229,11 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
                 <View style={[styles.area, styles.productIDArea]}>
                     <View style={styles.inputIdProduct}>
                         <CCustomInput height={35}
-                        
-                         label="Nhập mã sản phẩm (F3)"
-                        showScanButton={true}
-                        onBlurValue={handleGetBarcode}
-                        value={product.Barcode}
+                                isFocus={true}
+                                label="Nhập mã sản phẩm (F3)"
+                                showScanButton={true}
+                                onBlurValue={handleGetBarcode}
+                                value={product.Barcode}
                         />
                         <View style={[styles.area, styles.nameProductArea]}>
                    <Text style={styles.textProduct}>Tên sản phẩm</Text>
@@ -243,7 +243,11 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
                 </View>
                     </View>
                     <View>
-                       {product.ImageURL &&  <Image source={{uri: product.ImageURL}} style={styles.imageProduct}/>}
+                    <Image
+                        resizeMode="contain"
+                        source={product?.ImageURL ? { uri: product.ImageURL } : require('../../../assets/images/no-product.png')}
+                        style={styles.imageProduct}
+                    />
                     </View>
                 </View>
 

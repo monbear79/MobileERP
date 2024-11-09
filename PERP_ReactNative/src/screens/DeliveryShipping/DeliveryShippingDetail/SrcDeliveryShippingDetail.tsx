@@ -317,7 +317,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                         />
                     </TouchableOpacity>
                 </View> */}
-                <CCustomInput label="Đơn hàng cần giao" showScanButton={true}
+                <CCustomInput isFocus={true} label="Đơn hàng cần giao" showScanButton={true}
                     onBlurValue={handleGetCartNo}
                     value={cartNo.Order}
                 />

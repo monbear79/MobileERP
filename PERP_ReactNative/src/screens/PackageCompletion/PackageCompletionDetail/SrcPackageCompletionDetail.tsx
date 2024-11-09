@@ -230,7 +230,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             <CDialog visible={showDialog} onClose={handleCloseDialog} title={titleDialog} message={messageDialog} />
             <View style={styles.viewArea}>
                 <View style={styles.area}>
-                    <CCustomInput height={30} onBlurValue={handleCartNo}
+                    <CCustomInput isFocus={true} height={30} onBlurValue={handleCartNo}
                         label="Đơn hàng hoàn tất đóng gói"
                         showScanButton={true}
                         value={order.CartNo}
