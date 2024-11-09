@@ -36,7 +36,7 @@ const SrcSysLogin: React.FC = (props: any) => {
     const apiService = useApiService();
     const getTokenAPI = apiService.auth.GetToken(loginParams);
 
-    const { AUTHEN_BASE_URL, SERVICE_BASE_URL, setConfig } = useConfigStore();
+    const {setConfig } = useConfigStore();
 
    useEffect(() => {
     zustandMMKVStorage.removeItem("stateLogin")
@@ -97,9 +97,9 @@ useEffect(() => {
             zustandMMKVStorage.setItem('refreshToken', refreshToken);
             props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
             showToast("Đăng nhập thành công", ENumToastType.SUCCESS);
-            setEmail(null);
-            setPassword(null);
-            setLoginParams(null);
+            zustandMMKVStorage.setItem("username",JSON.stringify(email))
+            
+            // setLoginParams(null);
         }
     }
 }, [getTokenAPI.data]);
@@ -134,7 +134,7 @@ const handleLoginPress = useCallback(() => {
 
     const handleEmailChange = useCallback((text) => {
       setEmail(text);
-      zustandMMKVStorage.setItem("username",JSON.stringify(text))
+     
     }, []);
 
     const handlePasswordChange = useCallback((text) => {
