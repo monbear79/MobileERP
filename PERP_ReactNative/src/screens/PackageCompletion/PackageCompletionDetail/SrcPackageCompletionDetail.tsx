@@ -1,4 +1,4 @@
-import { BackHandler, ScrollView, Text, TouchableOpacity, View } from "react-native"
+import { Alert, BackHandler, ScrollView, Text, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcPackageCompletionDetailStyles";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
@@ -28,7 +28,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     const [loadingStates, setLoadingStates] = React.useState({
         GetOrder: false,
-        FinishPacking: false
+        FinishPacking: false,
+        PrintLabel:false
     });
     //Dialog
     const [showDialog, setShowDialog] = React.useState(false)
@@ -42,7 +43,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     // api call
     const APIGetOrder = apiFunction.GetOrder2(cartNo);
     const APIFinishPacking = apiFunction.FinishPacking(order);
-
+    const APIPrintLabelAgain = apiFunction.APIPrintLabelAgain([order.Code]);
 
 
 
@@ -53,9 +54,10 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         setLoadingStates(prev => ({
             ...prev,
             getMobileProduct: APIGetOrder.loading,
-            getPrintUpdate: APIFinishPacking.loading
+            getPrintUpdate: APIFinishPacking.loading,
+            getPrintLabel: APIPrintLabelAgain.loading
         }));
-    }, [APIGetOrder.loading, APIFinishPacking.loading]);
+    }, [APIGetOrder.loading, APIFinishPacking.loading, APIPrintLabelAgain.loading]);
 
     //lỗi server
     React.useEffect(() => {
@@ -72,16 +74,24 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setShowDialog(true)
             setTitleDialog("Lỗi Server")
             setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.error}`)
-            console.log(APIFinishPacking.error)
+        }
+        if (APIPrintLabelAgain.loading) {
+            setShowDialog(true)
+            setMessageDialog(`Đã xảy ra lỗi khi In Vận Đơn: ${APIPrintLabelAgain.error}`)
+            setTitleDialog("Lỗi Server")
         }
         setOrder(defaultOrder)
-    }, [APIGetOrder.error, APIFinishPacking.error])
+    }, [APIGetOrder.error, APIFinishPacking.error,APIPrintLabelAgain.error])
 
     //Init UI
     React.useEffect(() => {
         if (cartNo) {
-
-            APIGetOrder.fetchData();
+            try {
+                APIGetOrder.fetchData();
+            } catch (error) {
+                Alert.alert(error)
+            }
+           
         }
     }, [cartNo])
 
@@ -216,9 +226,32 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const handleGetPrintCode = (data) => {
         if (data) {
             setCodePrinter(data)
-            zustandMMKVStorage.setItem('CodePrinter', JSON.stringify(data))
+            zustandMMKVStorage.setItem('PrinterCode', JSON.stringify(data))
         }
     }
+
+    //new
+    const handlePrintLabel = (order: MPackedOrder) => {
+        if(order.Code != 0){
+            APIPrintLabelAgain.fetchData();
+        }
+    }
+
+    React.useEffect(() => {
+        console.log(APIPrintLabelAgain.data)
+        if (APIPrintLabelAgain.data) {
+            // if (APIPrintLabelAgain.data) {
+                showToast("In vận đơn thành công ", ENumToastType.SUCCESS)
+                setOrder(defaultOrder)
+            // } else {
+            //     //show dialog
+            //     setTitleDialog("Lỗi Server")
+            //     setShowDialog(true)
+            //     setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.data.ErrorString}`)
+            // }
+        }
+    }, [APIPrintLabelAgain.data]);
+
 
 
 
@@ -323,7 +356,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                 {/* Hiển thị nút dưới nếu codeOrder có giá trị */}
                 {codeOrder && (
-                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete]}>
+                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete]} onPress={() => handlePrintLabel(order)}>
                         <FontAwesomeIcon icon={faPrint} size={20} color="white" />
                         <Text numberOfLines={2} style={styles.textBtnCen}>
                             {codeOrder}

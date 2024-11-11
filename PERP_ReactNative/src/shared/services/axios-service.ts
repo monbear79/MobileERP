@@ -17,7 +17,8 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-
+    const ime = zustandMMKVStorage.getItem("IMEI");
+    const printerCode = zustandMMKVStorage.getItem("PrinterCode");
     // useEffect(() => {
     //     // Refresh Token
     //     const refreshToken = async () => {
@@ -114,7 +115,9 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
             ...headers,
             'Content-Type': formData ? 'multipart/form-data' : 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',
-            'Company': 1
+            'Company': 1,
+            'IME': ime ? JSON.parse(ime.toString()) : '',
+            'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '',
         },
     });
 
