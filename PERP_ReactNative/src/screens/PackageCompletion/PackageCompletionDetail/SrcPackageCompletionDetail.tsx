@@ -87,6 +87,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         }
         setOrder(defaultOrder)
         setCodeOrder("")
+        setIsEditInput(false)
     }, [APIGetOrder.error, APIFinishPacking.error,APIPrintLabelAgain.error])
 
     //Init UI
@@ -123,7 +124,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
             } else {
                 //set lại value đã nhập cho trường hợp cập nhật
-                ({ ...defaultOrder, CartNo: cartNo })
+                setOrder({ ...defaultOrder, CartNo: cartNo })
                 showToast(`không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`, ENumToastType.ERROR)
                 setRequestFocusCode(true)
             }
@@ -137,6 +138,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             if (APIFinishPacking.data.ObjectReturn || APIFinishPacking.data.ObjectReturn == 0) {
                 showToast("Hoàn tất đóng gói thành công", ENumToastType.SUCCESS)
                 setOrder(defaultOrder)
+                setIsEditInput(false)
             } else {
                 //show dialog
                 setTitleDialog("Lỗi Server")
@@ -275,17 +277,10 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     }
 
     React.useEffect(() => {
-        console.log(APIPrintLabelAgain.data)
         if (APIPrintLabelAgain.data) {
-            // if (APIPrintLabelAgain.data) {
                 showToast("In vận đơn thành công ", ENumToastType.SUCCESS)
                 setOrder(defaultOrder)
-            // } else {
-            //     //show dialog
-            //     setTitleDialog("Lỗi Server")
-            //     setShowDialog(true)
-            //     setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.data.ErrorString}`)
-            // }
+                setIsEditInput(false)
         }
     }, [APIPrintLabelAgain.data]);
 
@@ -398,7 +393,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                 {/* Hiển thị nút dưới nếu codeOrder có giá trị */}
                 {codeOrder && (
-                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete]} onPress={() => handlePrintLabel(order)}>
+                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete, statusCode != 0 ? {pointerEvents: 'none', opacity: 0.7} : {} ]} onPress={() => handlePrintLabel(order)}>
                         <FontAwesomeIcon icon={faPrint} size={20} color="white" />
                         <Text numberOfLines={2} style={styles.textBtnCen}>
                             {codeOrder}

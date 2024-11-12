@@ -148,7 +148,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         if (APISentShipper.error) {
             setTitleDialog('Lỗi')
             setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng`)
+            setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng: ${APISentShipper.error}`)
             setCartNo(new MOrderShipSession)
         }
         if (APIDeleteCartShipper.error) {

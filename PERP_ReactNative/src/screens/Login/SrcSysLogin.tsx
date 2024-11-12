@@ -108,7 +108,7 @@ useEffect(() => {
 useEffect(() => {
     if (getTokenAPI.error && loginParams) {
       // Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server:
-        showToast(`Đăng nhập thất bại! Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server: ${getTokenAPI.error}`, ENumToastType.ERROR);
+        showToast(`Đăng nhập thất bại! ${getTokenAPI.error}`, ENumToastType.ERROR);
     }
 }, [getTokenAPI.error]);
 
