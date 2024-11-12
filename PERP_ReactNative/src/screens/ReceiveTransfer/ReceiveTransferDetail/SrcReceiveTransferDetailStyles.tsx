@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
       },
 
     tabBar: {
-        height: 40,
+        height: 60,
         width: '100%',
         flexDirection: 'row',
         justifyContent:'space-between'
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 178,
+        height: getHeight() - 210,
         padding: 7
     },
     area:{
@@ -260,11 +260,6 @@ const styles = StyleSheet.create({
         alignItems:'center',
         paddingLeft: 5,
         paddingRight: 5,
-        // position: 'absolute',
-        // bottom: 0,
-        // paddingBottom: 2
-       
-
     },
     btnAction:{
         backgroundColor:palette.DarkGreen,

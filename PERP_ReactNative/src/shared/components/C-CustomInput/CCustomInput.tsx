@@ -24,6 +24,7 @@ class CCustomInputProps {
     secureTextEntry?: boolean;
     isNumber?:boolean;
     isFocus?: boolean;
+    selectTextOnFocus?:boolean
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -39,7 +40,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     typeInput,
     secureTextEntry = false,
     isNumber = false,
-    isFocus = false
+    isFocus = false,
+    selectTextOnFocus = false
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
@@ -90,17 +92,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     useEffect(() => {
         setValueInput(value)
     }, [value])
-
-    useEffect(() => {
-        if (isFocus) {
-     
-            inputRef.current?.focus(); // Sử dụng optional chaining để tránh lỗi khi ref không được gán
-            setShowSoftInputOnFocus(false)
-        }else{
-
-        }
-        
-    }, [isFocus])
+    
 
     return (
         
@@ -127,9 +119,10 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                     <TextInput
                         ref={inputRef}
                         secureTextEntry={secureTextEntry}
+                        selectTextOnFocus={selectTextOnFocus}
                         // keyboardType={typeInput}
                         
-                        editable={editable && !lockChecked}
+                        // editable={editable}
                         style={[
                             showScanButton ? styles.inputBarcode : styles.inputOrder,
                             editable === false || lockChecked ? styles.disableInput : null,
@@ -137,9 +130,10 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             isNumber ? {textAlign: 'right'} : {}
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
-                        // autoFocus={}
-                        showSoftInputOnFocus={false}
-                        focusable={isFocus}
+                        autoFocus={isFocus}
+                        showSoftInputOnFocus={true}
+                        
+                        // focusable={isFocus}
                         // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {

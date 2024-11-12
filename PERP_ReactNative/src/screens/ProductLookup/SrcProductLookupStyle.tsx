@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
 
     listWareHouse:{
         // height: getHeight() - 493
-        minHeight: 200
+        minHeight: 420
     },
 
     itemWareHouse:{

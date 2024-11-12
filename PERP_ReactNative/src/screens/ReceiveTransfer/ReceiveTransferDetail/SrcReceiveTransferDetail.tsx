@@ -58,9 +58,9 @@ const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.White }}>
+    <View style={{ flex: 1, backgroundColor: palette.White}}>
       {/* Custom Tab Buttons */}
-      <View style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: palette.White }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: palette.White, height: 60 }}>
         <TouchableOpacity
           style={[styles.tabButton, statusActive === 0 && styles.activeTabButton]}
           onPress={() => setStatusActive(0)}

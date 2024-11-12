@@ -263,12 +263,12 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
 //#region Render
     return (
-        <ScrollView style={styles.container}>
+        <View style={styles.container}>
             <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
             <CDialog visible={showDialog} onClose={handleCloseDialog} title={titleDialog} message={messageDialog} />
             <View style={styles.viewArea}>
                 <View style={styles.area}>
-                    <CCustomInput isFocus={true} height={30} onBlurValue={handleCartNo}
+                    <CCustomInput selectTextOnFocus={true} isFocus={true} height={30} onBlurValue={handleCartNo}
                         label="Đơn hàng hoàn tất đóng gói"
                         showScanButton={true}
                         value={order.CartNo}
@@ -380,7 +380,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                     <Text style={styles.textBtn}>HOÀN TẤT</Text>
                 </TouchableOpacity>
             </View>
-        </ScrollView>
+        </View>
 
     )
 }
