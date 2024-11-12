@@ -135,19 +135,19 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     
             switch (statusCode) {
                 case 400:
-                    return 'Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin.';
+                    return `Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin. ${defaultMessage}`;
                 case 401:
-                    return 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.';
+                    return `Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. ${defaultMessage}`;
                 case 403:
-                    return 'Bạn không có quyền thực hiện thao tác này.';
+                    return `Bạn không có quyền thực hiện thao tác này. ${defaultMessage}`;
                 case 404:
-                    return 'Không tìm thấy dữ liệu yêu cầu.';
+                    return `Không tìm thấy dữ liệu yêu cầu. ${defaultMessage}`;
                 case 500:
-                    return 'Lỗi hệ thống. Vui lòng thử lại sau.';
+                    return `Lỗi hệ thống. Vui lòng thử lại sau. ${defaultMessage}`;
                 case 502:
-                    return 'Máy chủ đang bảo trì. Vui lòng thử lại sau.';
+                    return `Máy chủ đang bảo trì. Vui lòng thử lại sau. ${defaultMessage}`;
                 case 503:
-                    return 'Dịch vụ tạm thời không khả dụng.';
+                    return `Dịch vụ tạm thời không khả dụng. ${defaultMessage}`;
                 default:
                     return defaultMessage || 'Đã có lỗi xảy ra. Vui lòng thử lại.';
             }
