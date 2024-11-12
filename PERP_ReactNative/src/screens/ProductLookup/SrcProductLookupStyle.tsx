@@ -95,7 +95,12 @@ const styles = StyleSheet.create({
 
     price:{
         marginBottom: 5,
+   
         // fontSize: 16
+    },
+
+    basePrice:{
+     textDecorationLine:'line-through'
     },
     priceRed:{
         color: palette.Red_500,
