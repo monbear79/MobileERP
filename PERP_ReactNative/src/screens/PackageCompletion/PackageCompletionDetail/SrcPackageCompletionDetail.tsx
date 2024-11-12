@@ -23,8 +23,9 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const defaultOrder = new MPackedOrder();
     const [order, setOrder] = React.useState(defaultOrder);
     const [codeOrder, setCodeOrder] = React.useState<string>("");
-    const [statusCode, setStatusCode] = React.useState(-1)
-    const [codePrinter, setCodePrinter] = React.useState('')
+    const [statusCode, setStatusCode] = React.useState(-1);
+    const [codePrinter, setCodePrinter] = React.useState('');
+    const [isEditInput, setIsEditInput] = React.useState(false)
 
     const [loadingStates, setLoadingStates] = React.useState({
         GetOrder: false,
@@ -103,6 +104,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 if (APIGetOrder.data.StatusCode == 0) {
                     setOrder(APIGetOrder.data.ObjectReturn);
                     showToast("Tìm đơn hàng thành công", ENumToastType.SUCCESS)
+                    setIsEditInput(true)
                 } else if (APIGetOrder.data.StatusCode == 1) {
                     setOrder(APIGetOrder.data.ObjectReturn);
                     setMessageDialog("Đơn hàng đã hoàn tất")
@@ -278,6 +280,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                         value={order.NoOfPackage > 0 ? order.NoOfPackage : 1}
                         onBlurValue={(value) => handleGetOrderPacked(value, 'NoOfPackage')}
                         isNumber={true}
+                        editable={isEditInput}
                     />
                 </View>
 
@@ -287,6 +290,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             value={order.WeightReal}
                             onBlurValue={(value) => handleGetOrderPacked(value, 'WeightReal')}
                             isNumber={true}
+                            editable={isEditInput}
                         />
                     </View>
                     <View style={styles.inputFlexArea}>
@@ -294,6 +298,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             value={order.L}
                             onBlurValue={(value) => handleGetOrderPacked(value, 'L')}
                             isNumber={true}
+                            editable={isEditInput}
                         />
                     </View>
                 </View>
@@ -303,6 +308,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             value={order.W}
                             onBlurValue={(value) => handleGetOrderPacked(value, 'W')}
                             isNumber={true}
+                            editable={isEditInput}
                         />
                     </View>
                     <View style={styles.inputFlexArea}>
@@ -310,6 +316,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             value={order.H}
                             onBlurValue={(value) => handleGetOrderPacked(value, 'H')}
                             isNumber={true}
+                            editable={isEditInput}
                         />
                     </View>
                 </View>
@@ -352,8 +359,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 </TouchableOpacity>
 
                 {!codeOrder && (
-                    <TouchableOpacity style={[styles.btnAction, styles.btnDelete]}>
-                        <Text style={styles.textBtn}>IN VẬN ĐƠN</Text>
+                    <TouchableOpacity style={[styles.btnAction, styles.btnDelete, order.CartNo && order.Code > 0 ? {} : {pointerEvents: 'none', opacity: 0.7}]}>
+                        <Text style={[styles.textBtn, ]}>IN VẬN ĐƠN</Text>
                     </TouchableOpacity>
                 )}
 
