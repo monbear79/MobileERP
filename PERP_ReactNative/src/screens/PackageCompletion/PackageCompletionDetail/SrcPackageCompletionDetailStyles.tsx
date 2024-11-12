@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
 
     viewArea:{
         padding: 7,
-        height: getHeight() - 70
+        height: getHeight() - 150
     },
 
     area:{
@@ -62,8 +62,8 @@ const styles = StyleSheet.create({
         flexDirection:'row',
         justifyContent: 'space-between',
         alignItems:'center',
-        position: 'absolute',
-        bottom: 0,
+        // position: 'absolute',
+        // bottom: 0,
         gap: 4
     },
     btnAction:{

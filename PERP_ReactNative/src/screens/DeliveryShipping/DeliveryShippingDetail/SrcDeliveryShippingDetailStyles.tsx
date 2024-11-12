@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     },
 
     orderListArea:{
-        height: getHeight() - 280
+        height: getHeight() - 310
     },
 
     btnArea:{

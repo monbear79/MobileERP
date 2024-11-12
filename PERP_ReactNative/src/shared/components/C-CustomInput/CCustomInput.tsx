@@ -24,6 +24,7 @@ class CCustomInputProps {
     secureTextEntry?: boolean;
     isNumber?:boolean;
     isFocus?: boolean;
+    selectTextOnFocus?:boolean
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -39,7 +40,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     typeInput,
     secureTextEntry = false,
     isNumber = false,
-    isFocus = false
+    isFocus = false,
+    selectTextOnFocus = false
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
@@ -90,6 +92,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     useEffect(() => {
         setValueInput(value)
     }, [value])
+    
 
     return (
         
@@ -116,9 +119,10 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                     <TextInput
                         ref={inputRef}
                         secureTextEntry={secureTextEntry}
+                        selectTextOnFocus={selectTextOnFocus}
                         // keyboardType={typeInput}
                         
-                        editable={editable}
+                        // editable={editable}
                         style={[
                             showScanButton ? styles.inputBarcode : styles.inputOrder,
                             editable === false || lockChecked ? styles.disableInput : null,
@@ -127,7 +131,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
-                        showSoftInputOnFocus={false}
+                        showSoftInputOnFocus={true}
+                        
                         // focusable={isFocus}
                         // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
