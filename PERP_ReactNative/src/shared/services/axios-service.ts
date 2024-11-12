@@ -3,6 +3,7 @@ import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { zustandMMKVStorage } from "@/shared/utils/storage.ts";
 import { API_METHOD_ENUM } from '../enum/api-method.enum';
 import { ApiHookResult } from '../models/M-ResultAPI.model';
+import { useNavigation } from '@react-navigation/native';
 
 type RequestPayload = {
     url: string,
@@ -17,7 +18,10 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-
+    const ime = zustandMMKVStorage.getItem("IMEI");
+    const printerCode = zustandMMKVStorage.getItem("PrinterCode");
+    const company = zustandMMKVStorage.getItem("Company")
+    const navigation = useNavigation();
     // useEffect(() => {
     //     // Refresh Token
     //     const refreshToken = async () => {
@@ -108,24 +112,41 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     // return { data, loading, error };
 
 
+    
+    // const onLogOut = () => {
+	// 	//todo
+	// 	zustandMMKVStorage.removeItem('stateLogin')
+	// 	zustandMMKVStorage.removeItem('token');
+    //     zustandMMKVStorage.removeItem('refreshToken');
+	// 	navigation.navigate.dispatch(
+	// 		CommonActions.reset({
+	// 		  index: 0,
+	// 		  routes: [{ name: ENUM_SCREEN_NAME.LOGIN_SCREEN }],
+	// 		})
+	// 	  );
+    //   }
+
     // Config Headers
     const createAxiosConfig = (token?: string): AxiosRequestConfig => ({
         headers: {
             ...headers,
             'Content-Type': formData ? 'multipart/form-data' : 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',
-            'Company': 1
+            'Company': company ? JSON.parse(company.toString()) : 1,
+            'IME': ime ? JSON.parse(ime.toString()) : '',
+            'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '', 
         },
     });
 
     // Refresh Token
     const refreshToken = async () => {
         try {
+            const refreshToken = zustandMMKVStorage.getItem('refreshToken')
             const response = await axios[API_METHOD_ENUM.POST]('URL Refresh Token', {
-                param: zustandMMKVStorage.getItem('refreshToken')
+                param: refreshToken.toString()
             });
 
-            const newToken = response?.data.token;
+            const newToken = response?.data.access_token;
             if (newToken) {
                 zustandMMKVStorage.setItem('token', newToken);
                 return newToken;
@@ -136,6 +157,7 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
                 throw new Error(error.response?.data?.message || 'Token refresh failed');
             }
             throw new Error('An unexpected error occurred while refreshing token');
+            
         }
     };
 
@@ -144,7 +166,11 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     const fetchData = async (): Promise<T> => {
         try {
             console.log('fetchData called with params:', params); // Thêm log
-            console.log("api: ", url)
+            console.log("api: ", url);
+            console.log("printer "+printerCode);
+
+            console.log("company "+company);
+
             setLoading(true);
             setError(null);
 
@@ -181,7 +207,7 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
         } catch (error) {
             let errorMessage = 'An unexpected error occurred';
             if (axios.isAxiosError(error)) {
-                errorMessage = error.response?.data?.message || 'Request failed';
+                errorMessage = error.response?.data?.message || error.response?.data?.Message || 'Request failed';
             }
             setError(errorMessage);
             // throw new Error(errorMessage);
