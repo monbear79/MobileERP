@@ -239,13 +239,13 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
                     }
                 }
                 console.log('call api error: '+ error)
+                setError(error)
                 throw error;
             }
         } catch (error) {
             let errorMessage = 'An unexpected error occurred';
             if (axios.isAxiosError(error)) {
                 errorMessage = handleAxiosStatus(error)
-                throw new Error(errorMessage);
             }
             setError(errorMessage);
             // throw new Error(errorMessage);
