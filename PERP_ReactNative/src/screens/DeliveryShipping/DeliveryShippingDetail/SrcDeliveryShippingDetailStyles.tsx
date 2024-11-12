@@ -10,7 +10,8 @@ const getHeight = () => {
 const styles = StyleSheet.create({
     container:{
         padding: 7,
-        backgroundColor: 'white'
+        backgroundColor: 'white',
+        height: getHeight()
     },
     area:{
         marginBottom: 10
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
     },
 
     orderListArea:{
-        height: getHeight() - 298
+        height: getHeight() - 280
     },
 
     btnArea:{

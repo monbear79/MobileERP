@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
       },
 
     tabBar: {
-        height: 40,
+        height: 60,
         width: '100%',
         flexDirection: 'row',
         justifyContent:'space-between'
