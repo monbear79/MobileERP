@@ -11,19 +11,26 @@ import MFunctionModuleModel from "../models/M-FunctionModule.model";
 import { useApiService } from "@/shared/services/api-service";
 import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 
 
 const getWidth = () => {
     return Dimensions.get('window').width;
 }
 
-const CFunctionDashboardList = ({isDrawer}) => {
+const CFunctionDashboardList = ({isDrawer,isReload}) => {
 
   const [data, setData] = useState(null);
   
   const apiService = useApiService();
   const { fetchData,data: apiData, loading, error } = apiService.admin.GetFunctionsInModule(19);
   const state = zustandMMKVStorage.getItem('stateLogin')
+
+  const [showDialog, setShowDialog] = React.useState(false)
+  const [messageDialog, setMessageDialog] = React.useState('')
+  
+  const windowWidth = Dimensions.get('window').width - 42;
+
 //#region api
 
 
@@ -44,7 +51,19 @@ const CFunctionDashboardList = ({isDrawer}) => {
       }
     }, [apiData]);
 
+    // load lại api nếu đổi company
+    useEffect(() => {
+      if (isReload) {
+        fetchData();
+      }
+    }, [isReload]);
 
+
+    useEffect(() => {
+      if (error) {
+        
+      }
+    }, [error]);
 
 
 
@@ -71,16 +90,19 @@ const CFunctionDashboardList = ({isDrawer}) => {
       };
 
 
-    const windowWidth = Dimensions.get('window').width - 42;
     const transformedData = React.useMemo(() => {
         return data ? transformScreenList(ScreenList, data) : [];
       }, [data]);
 
+    const handleCloseDialog = () => {
+        setShowDialog(false); // Đóng modal
+    };
 
     const navigation: NavigationProp<ParamListBase> = useNavigation();
 
     return (
         <SafeAreaView>
+          <CDialog visible={showDialog} onClose={handleCloseDialog} title="Lỗi Server" message={messageDialog} />
             { isDrawer && transformedData.map((item, index) => (
               <CFunctionDrawerItem key={index} dataFunction={item} navigation={navigation} />
             )) 

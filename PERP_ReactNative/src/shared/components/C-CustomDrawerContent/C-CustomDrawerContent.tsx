@@ -21,6 +21,7 @@ function CCustomDrawerContent(props) {
 	const { fetchData,data: data, loading, error } = apiService.admin.GetCompany();
 	// Gọi API và cập nhật state khi có dữ liệu
 	const state = zustandMMKVStorage.getItem('stateLogin')
+	const [reloadFunction,setReloadFunction] = useState(false);
 	
     useEffect(() => {
 		const fetchApiData = async () => {
@@ -103,8 +104,10 @@ function CCustomDrawerContent(props) {
 				)}
 				onChange={item => {
 					setSelectedDropdownValue(item.Code);
+					zustandMMKVStorage.setItem("Company",JSON.stringify(item.Code))
 					props.setSelectedDropdownValue(item.Bieft);
-					props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
+					setReloadFunction(true)
+					props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN,item)
 				}}
 
 				/>
@@ -132,7 +135,7 @@ function CCustomDrawerContent(props) {
 	  <ScrollView style={styles.scrollView} indicatorStyle='white'>
 		<View>
 			  {/* Đây là list Button từ component khác*/}
-				<CFunctionDashboardList isDrawer={true}/>
+				<CFunctionDashboardList isDrawer={true} isReload={reloadFunction}/>
 		</View>
 
       <View>

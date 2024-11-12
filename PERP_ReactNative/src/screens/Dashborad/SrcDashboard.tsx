@@ -7,8 +7,9 @@ import { faCancel, faDoorOpen, faTrash } from '@fortawesome/free-solid-svg-icons
 import { palette } from '@/theme/themes';
 
 
-const ScrDashboard: React.FC = (() => {
+const ScrDashboard: React.FC = ((props) => {
   const [isShowPop, setIsShowPop] = React.useState(false)
+  const valueChangeCompany = props['route'].params
   React.useEffect(() => {
     const backAction = () => {
       setIsShowPop(true)
@@ -23,6 +24,7 @@ const ScrDashboard: React.FC = (() => {
 
     return () => backHandler.remove();
   }, []);
+
 
   const handleCancel = () => {
     setIsShowPop(false)
@@ -67,7 +69,7 @@ const ScrDashboard: React.FC = (() => {
                     </View>
                 </View>
             </Modal>
-      <CFunctionDashboardList isDrawer={false} />
+      <CFunctionDashboardList isDrawer={false} isReload={valueChangeCompany}/>
 
       {/* <View style={{width:200,marginTop:50}}>
             <Button title="Show Dialog" color="green" onPress={showDialog} />
