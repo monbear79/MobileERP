@@ -30,6 +30,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const [requestFocusCode, setRequestFocusCode] = React.useState(false)
     const [defaultPrintCode, setDefaultPrintCode] = React.useState()
 
+    const [requestOpen, setRequestOpen ] = React.useState(false)
+
     const [selectPrinter, setSelectPrinter] = React.useState(false)
     const [loadingStates, setLoadingStates] = React.useState({
         GetOrder: false,
@@ -230,7 +232,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     const handleCloseDialog = () => {
         setShowDialog(false); // Đóng modal
-        setRequestFocusCode(true)
+        setRequestOpen(true)
     };
 
     const handleCheckInfo = () => {
@@ -283,6 +285,13 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 setIsEditInput(false)
         }
     }, [APIPrintLabelAgain.data]);
+
+    React.useEffect(() => {
+        if(requestOpen){
+            setRequestFocusCode(true)
+        }
+        setRequestOpen(false)
+    }, [requestOpen])
 
 
 
