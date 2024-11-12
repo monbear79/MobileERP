@@ -5,11 +5,14 @@ import styles from './SrcDashboardStyle';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faCancel, faDoorOpen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { palette } from '@/theme/themes';
+import { CommonActions, useNavigation } from '@react-navigation/native';
+import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 
 
 const ScrDashboard: React.FC = ((props) => {
   const [isShowPop, setIsShowPop] = React.useState(false)
   const valueChangeCompany = props['route'].params
+  const navigation = useNavigation();
   React.useEffect(() => {
     const backAction = () => {
       setIsShowPop(true)
@@ -25,6 +28,11 @@ const ScrDashboard: React.FC = ((props) => {
     return () => backHandler.remove();
   }, []);
 
+  React.useEffect(() => {
+    if(valueChangeCompany){
+      resetState();
+    }
+  },[valueChangeCompany])
 
   const handleCancel = () => {
     setIsShowPop(false)
@@ -32,6 +40,15 @@ const ScrDashboard: React.FC = ((props) => {
 
   const handleExit = () => {
      BackHandler.exitApp(); // Thoát khỏi ứng dụng
+  }
+
+  const resetState = () => {
+    navigation.dispatch(
+			CommonActions.reset({
+			  index: 0,
+			  routes: [{ name: ENUM_SCREEN_NAME.DASHBOARD_SCREEN }],
+			})
+		  );
   }
  
   return (

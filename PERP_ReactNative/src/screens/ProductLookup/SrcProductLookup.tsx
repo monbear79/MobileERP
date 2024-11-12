@@ -139,8 +139,11 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   //   }
   // };
 
-
+//todo - config lại sau
   const APIGetAllStockWarehouse = async (barcode, warehosue, status) => {
+    const ime = zustandMMKVStorage.getItem("IMEI");
+    const printerCode = zustandMMKVStorage.getItem("PrinterCode");
+    const company = zustandMMKVStorage.getItem("Company");
     try {
       setLoading(true)
       if (!barcode?.trim() || listIDWareHouse.length == 0) {
@@ -158,7 +161,11 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         headers: {
           'Content-Type': 'application/json', // Định dạng dữ liệu gửi
           'Authorization': `Bearer ${token}`,
+          'Company': company ? JSON.parse(company.toString()) : 1,
+          'IME': ime ? JSON.parse(ime.toString()) : '',
+          'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '', 
         },
+        
         body: JSON.stringify(requestBody)
       });
       
@@ -348,6 +355,17 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
 
 
   }, [listAPIFunction])
+  // const [param, setParam] = React.useState(null);
+  // var api = apiFunction.GetStockAllWarehouse(param);
+  // React.useEffect(() => {
+  //   for(var i = 1; i < 5; i++){
+  //     setParam(i);
+
+  //     api.fetchData();
+  //   }
+
+  // }, [])
+ 
 
   React.useEffect(() => {
     if(barcode){
