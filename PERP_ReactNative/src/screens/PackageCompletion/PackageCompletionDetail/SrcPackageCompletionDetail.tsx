@@ -1,4 +1,4 @@
-import { Alert, BackHandler, ScrollView, Text, TouchableOpacity, View } from "react-native"
+import { Alert, BackHandler, Keyboard, ScrollView, Text, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcPackageCompletionDetailStyles";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
@@ -26,7 +26,11 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const [statusCode, setStatusCode] = React.useState(-1);
     const [codePrinter, setCodePrinter] = React.useState('');
     const [isEditInput, setIsEditInput] = React.useState(false)
+    const [selectCode, setSelectCode] = React.useState(false)
+    const [requestFocusCode, setRequestFocusCode] = React.useState(false)
+    const [defaultPrintCode, setDefaultPrintCode] = React.useState()
 
+    const [selectPrinter, setSelectPrinter] = React.useState(false)
     const [loadingStates, setLoadingStates] = React.useState({
         GetOrder: false,
         FinishPacking: false,
@@ -110,14 +114,18 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                     setMessageDialog("Đơn hàng đã hoàn tất")
                     setShowDialog(true)
                     setTitleDialog("Hoàn tất")
+                    setSelectCode(true)
+   
                 }
                 setStatusCode(APIGetOrder.data.StatusCode)
                 setCodeOrder(cartNo)
+        
 
             } else {
                 //set lại value đã nhập cho trường hợp cập nhật
                 ({ ...defaultOrder, CartNo: cartNo })
                 showToast(`không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`, ENumToastType.ERROR)
+                setRequestFocusCode(true)
             }
         }
     }, [APIGetOrder.data]);
@@ -166,6 +174,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         if(code){
             // zustandMMKVStorage.setItem("CodePrinter", JSON.stringify(code) )
             setCodePrinter(JSON.parse(code.toString()))
+            setDefaultPrintCode(JSON.parse(code.toString()))
 
         }else{
             setTitleDialog("Thông báo")
@@ -178,6 +187,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     //#region  function
     const handleCartNo = (cartNo: string) => {
+        setSelectCode(false)
+        setRequestFocusCode(false)
         if (Validator.hasValue(cartNo)) {
             setCartNo(cartNo)
         } else {
@@ -217,6 +228,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     const handleCloseDialog = () => {
         setShowDialog(false); // Đóng modal
+        setRequestFocusCode(true)
     };
 
     const handleCheckInfo = () => {
@@ -227,13 +239,33 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         }
     }
 
-    const handleGetPrintCode = (data) => {
-        console.log(data)
+    // const handleGetPrintCode = (data) => {
+    //     if (data) {
+    //         setCodePrinter(data)
+    //         zustandMMKVStorage.setItem('PrinterCode', JSON.stringify(data))
+    //     }else{
+    //         showToast("Mã máy in không được để trống", ENumToastType.WARNING)
+    //         const code = zustandMMKVStorage.getItem('PrinterCode')
+    //         if(code){
+    //             setCodePrinter(JSON.parse(code.toString()))
+    //         }else{
+    //             setTitleDialog("Thông báo")
+    //             setShowDialog(true)
+    //             setMessageDialog("Mã máy in không hợp lệ. Vui lòng quét lại mã QR")
+    //         }
+    //     }
+    // }
+
+    const handleGetPrintCode = React.useCallback(async(data) => {
+        zustandMMKVStorage.setItem('PrinterCode', JSON.stringify(data))
         if (data) {
             setCodePrinter(data)
-            zustandMMKVStorage.setItem('PrinterCode', JSON.stringify(data))
+        }else{
+            setShowDialog(true)
+            setMessageDialog("Mã máy không được để trống")
+            setTitleDialog("Lỗi")
         }
-    }
+      },[]);
 
     //new
     const handlePrintLabel = (order: MPackedOrder) => {
@@ -268,7 +300,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             <CDialog visible={showDialog} onClose={handleCloseDialog} title={titleDialog} message={messageDialog} />
             <View style={styles.viewArea}>
                 <View style={styles.area}>
-                    <CCustomInput selectTextOnFocus={true} isFocus={true} height={30} onBlurValue={handleCartNo}
+                    <CCustomInput focusable={selectCode}  requestFocus={requestFocusCode} selectTextOnFocus={true} isFocus={true} height={30} onBlurValue={handleCartNo}
                         label="Đơn hàng hoàn tất đóng gói"
                         showScanButton={true}
                         value={order.CartNo}
@@ -344,7 +376,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                 <View style={styles.printerArea}>
                     <View style={styles.inputPrintArea}>
-                        <CCustomInput value={codePrinter} onBlurValue={(value) => handleGetPrintCode(value)} height={30} editable={true} showScanButton={true} label="Mã máy in" />
+                        <CCustomInput selectTextOnFocus={true} value={codePrinter} onBlurValue={(value) => handleGetPrintCode(value)} height={30} editable={true} showScanButton={true} label="Mã máy in" />
                     </View>
                     {/* <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
                             <FontAwesomeIcon style={styles.iconPrinter} icon={faLockOpen}/>

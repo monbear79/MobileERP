@@ -24,7 +24,9 @@ class CCustomInputProps {
     secureTextEntry?: boolean;
     isNumber?:boolean;
     isFocus?: boolean;
-    selectTextOnFocus?:boolean
+    selectTextOnFocus?:boolean;
+    focusable?: boolean;
+    requestFocus?:boolean
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -41,7 +43,9 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     secureTextEntry = false,
     isNumber = false,
     isFocus = false,
-    selectTextOnFocus = false
+    selectTextOnFocus = false,
+    focusable = false,
+    requestFocus = false
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
@@ -79,6 +83,16 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
         }
         
     };
+
+    const callBackFocus = () => {
+        
+        setTimeout(() => {
+            inputRef.current?.blur();
+            inputRef.current?.focus();
+          }, 100);
+
+        
+    }
     
 
     useEffect(() => {
@@ -92,6 +106,23 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     useEffect(() => {
         setValueInput(value)
     }, [value])
+
+    useEffect(() => {
+        const fetchShowKeyboard = async() => {
+            if(isFocus){
+                await setShowSoftInputOnFocus(false)
+            }
+            setShowSoftInputOnFocus(true)
+        } 
+
+        fetchShowKeyboard()
+    }, [1])
+
+    useEffect(() => {
+        if(requestFocus){
+            callBackFocus()
+        }
+    }, [requestFocus])
     
 
     return (
@@ -120,6 +151,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         ref={inputRef}
                         secureTextEntry={secureTextEntry}
                         selectTextOnFocus={selectTextOnFocus}
+                        focusable={focusable}
                         // keyboardType={typeInput}
                         
                         // editable={editable}
@@ -131,7 +163,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
-                        showSoftInputOnFocus={true}
+                        showSoftInputOnFocus={showSoftInputOnFocus}
+                        
                         
                         // focusable={isFocus}
                         // value={valueInput} // Gán giá trị từ props

@@ -1,4 +1,4 @@
-import { BackHandler, Button, FlatList, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native"
+import { BackHandler, Button, FlatList, Keyboard, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, useWindowDimensions, View } from "react-native"
 import * as React from 'react';
 import styles from "./SrcReceiveTransferDetailStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -103,6 +103,7 @@ const ScanToRecive = (statusAction) => {
   const [isDisableBtnSave, setIsDisableBtnSave] = React.useState(true)
 
   const [barcodeWarehouse, setBarcodeWarehouse] = React.useState<MBarcodeWarehouseModel>(new MBarcodeWarehouseModel);
+
 
   //Request API
   const [requsetCheckUpdate, setRequestCheckUpdate] = React.useState(false)

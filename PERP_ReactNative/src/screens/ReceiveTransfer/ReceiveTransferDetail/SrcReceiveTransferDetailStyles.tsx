@@ -12,7 +12,8 @@ const styles = StyleSheet.create({
     container:{
         backgroundColor:'white',
         height: '100%',
-        width: '100%'
+        width: '100%',
+
     },
     tabButton: {
         flex: 1,
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
 
     body:{
         height: getHeight() - 210,
-        padding: 7
+        padding: 7,
     },
     area:{
         marginBottom: 15
@@ -260,6 +261,9 @@ const styles = StyleSheet.create({
         alignItems:'center',
         paddingLeft: 5,
         paddingRight: 5,
+        // position: 'absolute',
+        // bottom: 0,
+        // paddingBottom: 15
     },
     btnAction:{
         backgroundColor:palette.DarkGreen,

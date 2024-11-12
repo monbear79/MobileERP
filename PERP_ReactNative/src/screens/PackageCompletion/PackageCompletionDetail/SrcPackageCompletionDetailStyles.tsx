@@ -14,6 +14,7 @@ const styles = StyleSheet.create({
         // height: '100%',
         width: '100%',
         backgroundColor: 'white',
+        height: getHeight()
     },
 
     viewArea:{

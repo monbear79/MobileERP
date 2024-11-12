@@ -500,7 +500,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
           <View style={styles.area}>
             <Text style={styles.title}>Giá bán</Text>
 
-            <Text style={[styles.price]}>{`${product.UnitPrice}đ`}</Text>
+            <Text style={[styles.price]}>{`${product?.UnitPrice || 0}đ`}</Text>
 
             {product?.BasePrice != product?.UnitPrice && (
               <Text style={[styles.price, styles.priceRed]}>
