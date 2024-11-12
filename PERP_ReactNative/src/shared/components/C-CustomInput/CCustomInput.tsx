@@ -134,7 +134,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             showScanButton ? styles.inputBarcode : styles.inputOrder,
                             editable === false || lockChecked ? styles.disableInput : null,
                             isFocusInput && styles.focusedInput,
-                            typeInput == 'numeric' ? {textAlign: 'right'} : {}
+                            isNumber ? {textAlign: 'right'} : {}
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         // autoFocus={}

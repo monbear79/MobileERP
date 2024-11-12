@@ -26,28 +26,6 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
   // api call
   const APIGetAllWareHouse = apiFunction.GetWarehouse();
 
-  const token = zustandMMKVStorage.getItem('token');
-  //#region API
-  // const APIGetAllWareHouse = async () => {
-  //   try {
-  //     setLoading(true)
-  //     const response = await fetch('http://172.16.10.86:75/conf/api/coadmin/GetWarehouse', {
-  //       method: 'POST', // Phương thức là POST
-  //       headers: {
-  //         'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-  //         'Authorization': `Bearer ${token}`,
-  //       },
-  //       body: JSON.stringify({
-  //       }),
-  //     });
-  //     const jsonData: MWarehouseModel = await response.json();
-  //     setListWarehouse(jsonData)
-  //     setLoading(false)
-  //   } catch (error) {
-  //     console.log(error.message);
-  //     setLoading(false)
-  //   }
-  // };
 
   //#region Logic
   /**

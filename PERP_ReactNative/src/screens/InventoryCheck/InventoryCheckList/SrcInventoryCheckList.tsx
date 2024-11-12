@@ -186,6 +186,15 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
     }, [APIGetInventoryGetList.error, APIGetInventoryDelete.error]);
 
 
+    //#region  loading
+    React.useEffect(() => {
+        const loadingStates = [
+            APIGetInventoryGetList.loading,
+            APIGetInventoryDelete.loading,
+        ];
+
+        setIsLoading(loadingStates.some(loading => loading));
+    }, [APIGetInventoryGetList.loading, APIGetInventoryDelete.loading]);
 
     return (
         <View style={styles.container}>

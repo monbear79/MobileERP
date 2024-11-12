@@ -38,21 +38,19 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const [isFocusShelfPosition, setIsFocusShelfPosition] = React.useState(true)
     const [isFocusQuantity, setIsFocusQuantity] = React.useState(false)
 
+    const [location, setLocation] = React.useState('')
+
     //Dialog
     const [showDialog, setShowDialog] = React.useState(false)
     const [messageDialog, setMessageDialog] = React.useState('')
 
+    //api service
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.INVENTORY_CHECK_FUNCTION);
+    const apiFunction = useApiFunction(functionCache);
 
-    const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
-
-
-    const inputRefs = {
-        locationCodeRef: React.useRef<TextInput>(null),
-        shelfPositionRef: React.useRef<TextInput>(null),
-        quantityRef: React.useRef<TextInput>(null),
-    };
-
+    //API
+    const APIGetInventoryLocation = apiFunction.GetInventoryLocation(location)
+    const APIGetInventoryUpdate = apiFunction.GetInventoryUpdate(inventory)
 
     const handleNavigationToListChecked = async () => {
         if (inventory.LocationID == 0) {
@@ -71,90 +69,85 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
             }));
         }
         zustandMMKVStorage.setItem("CallbackInventory", JSON.stringify(inventory))
-        
+
         navigation.navigate(ENUM_SCREEN_NAME.INVENTORY_CHECK_LIST_SCREEN)
 
     }
 
-    const getLinkAPI = async(nameAPI: string) => {
-        const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
-        return API.API
-    }
-
     //#region API
-    const APIGetInventoryLocation = async (location: string) => {
-        setIsFocusShelfPosition(false)
-        setIsLoading(true)
-        const urlAPI: string = await getLinkAPI("GetInventoryLocation")
-        console.log(urlAPI)
-        try {
-            const response = await fetch(urlAPI, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`,
-                },
-                body: JSON.stringify(
-                    location
-                ),
-            });
-            const jsonData: MReponseModel = await response.json();
-            console.log(jsonData)
-            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-                Toast.showToast("Lấy dữ liệu thành công", ENumToastType.SUCCESS)
-                setIvnLocate(jsonData.ObjectReturn)
-                handleObjectInventoryChange('LocationCode', jsonData.ObjectReturn.LocationCode)
-                handleObjectInventoryChange('LocationID', jsonData.ObjectReturn.LocationID)
-                handleObjectInventoryChange('SessionID', jsonData.ObjectReturn.SessionID)
-            } else {
-                setMessageDialog(jsonData.ErrorString)
-                setShowDialog(true)
-                handleObjectInventoryLocationChange('LocationCode', null)
-                handleObjectInventoryChange('LocationCode', null)
-                // setIsFocusShelfPosition(true)
-            }
-            setIsLoading(false)
-        } catch(error) {
-            setMessageDialog(error)
-            setShowDialog(true)
-            setIsLoading(false)
-        }
-    }
+    // const APIGetInventoryLocation = async (location: string) => {
+    //     setIsFocusShelfPosition(false)
+    //     setIsLoading(true)
+    //     const urlAPI: string = await getLinkAPI("GetInventoryLocation")
+    //     console.log(urlAPI)
+    //     try {
+    //         const response = await fetch(urlAPI, {
+    //             method: 'POST',
+    //             headers: {
+    //                 'Content-Type': 'application/json',
+    //                 'Authorization': `Bearer ${token}`,
+    //             },
+    //             body: JSON.stringify(
+    //                 location
+    //             ),
+    //         });
+    //         const jsonData: MReponseModel = await response.json();
+    //         console.log(jsonData)
+    //         if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+    //             Toast.showToast("Lấy dữ liệu thành công", ENumToastType.SUCCESS)
+    //             setIvnLocate(jsonData.ObjectReturn)
+    //             handleObjectInventoryChange('LocationCode', jsonData.ObjectReturn.LocationCode)
+    //             handleObjectInventoryChange('LocationID', jsonData.ObjectReturn.LocationID)
+    //             handleObjectInventoryChange('SessionID', jsonData.ObjectReturn.SessionID)
+    //         } else {
+    //             setMessageDialog(jsonData.ErrorString)
+    //             setShowDialog(true)
+    //             handleObjectInventoryLocationChange('LocationCode', null)
+    //             handleObjectInventoryChange('LocationCode', null)
+    //             // setIsFocusShelfPosition(true)
+    //         }
+    //         setIsLoading(false)
+    //     } catch(error) {
+    //         setMessageDialog(error)
+    //         setShowDialog(true)
+    //         setIsLoading(false)
+    //     }
+    // }
 
-    const APIGetInventoryUpdate = async (ivn: MInventoryModel) => {
-        setIsLoading(true)
-        // //Té
-        const urlAPI: string = await getLinkAPI("GetInventoryUpdate")
-        console.log(urlAPI)
+    // const APIGetInventoryUpdate = async (ivn: MInventoryModel) => {
+    //     setIsLoading(true)
+    //     // //Té
+    //     const urlAPI: string = await getLinkAPI("GetInventoryUpdate")
+    //     console.log(urlAPI)
 
-        try {
-            const response = await fetch(urlAPI, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`,
-                },
-                body: JSON.stringify(
-                    ivn
-                ),
-            });
-            const jsonData: MReponseModel = await response.json();
-            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-                Toast.showToast("Cập nhật dữ liệu thành công", ENumToastType.SUCCESS)
-                handleObjectInventoryChange("Barcode", null)
-                handleObjectInventoryChange("Quantity", 1)
-                // handleClearForm()
-            } else {
-                setMessageDialog(jsonData.ErrorString)
-                setShowDialog(true)
-            }
-            setIsLoading(false)
-        } catch(error) {
-            setMessageDialog(error)
-            setShowDialog(true)
-            setIsLoading(false)
-        }
-    }
+    //     try {
+    //         const response = await fetch(urlAPI, {
+    //             method: 'POST',
+    //             headers: {
+    //                 'Content-Type': 'application/json',
+    //                 'Authorization': `Bearer ${token}`,
+    //             },
+    //             body: JSON.stringify(
+    //                 ivn
+    //             ),
+    //         });
+    //         const jsonData: MReponseModel = await response.json();
+    //         if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+    //             Toast.showToast("Cập nhật dữ liệu thành công", ENumToastType.SUCCESS)
+    //             handleObjectInventoryChange("Barcode", null)
+    //             handleObjectInventoryChange("Quantity", 1)
+    //             // handleClearForm()
+    //         } else {
+    //             setMessageDialog(jsonData.ErrorString)
+    //             setShowDialog(true)
+    //         }
+    //         setIsLoading(false)
+    //     } catch(error) {
+    //         setMessageDialog(error)
+    //         setShowDialog(true)
+    //         setIsLoading(false)
+    //     }
+    // }
 
     const handleBack = () => {
         zustandMMKVStorage.removeItem("CallbackInventory")
@@ -180,12 +173,12 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     const handleGetLoctionCodeInfo = (data) => {
-        console.log(data)
         setIsFocusShelfPosition(false)
         if (data) {
             handleObjectInventoryLocationChange('LocationID', data)
-            handleObjectInventoryChange('SessionID', data)
-            APIGetInventoryLocation(data);
+            // handleObjectInventoryChange('SessionID', data)
+            setLocation(data)
+            // APIGetInventoryLocation(data);
         } else {
             Toast.showToast('Vui lòng nhập Vị trí quầy', ENumToastType.WARNING)
             setIsFocusShelfPosition(true)
@@ -216,8 +209,8 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     }
 
     const handleUpdate = () => {
-        console.log(inventory)
-        APIGetInventoryUpdate(inventory)
+        APIGetInventoryUpdate.fetchData()
+        // APIGetInventoryUpdate(inventory)
     }
 
     const handleClearForm = () => {
@@ -233,27 +226,25 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
         setShowDialog(false); // Đóng modal
     };
 
-
     React.useEffect(() => {
-        if(functionCache){
-            const data = JSON.parse(functionCache.toString()) 
-            setListAPI(data)
+        if (functionCache) {
+            const data = JSON.parse(functionCache.toString())
         }
         const fetchIMEI = async () => {
             const imei = await zustandMMKVStorage.getItem("IMEI")
             if (imei) {
                 setIMEI(imei.toString())
-                handleObjectInventoryChange('IME', JSON.parse(imei) )
+                handleObjectInventoryChange('IME', JSON.parse(imei))
             }
 
             if (!inventory?.Quantity) {
                 handleObjectInventoryChange('Quantity', 1)
             }
         }
-    
+
         fetchIMEI()
     }, [])
-    
+
 
     React.useEffect(() => {
         handleClearForm()
@@ -262,12 +253,11 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                 const productFromStorage = await zustandMMKVStorage.getItem('ItemInventory');
                 if (productFromStorage) {
                     const parsedProduct: MInventoryModel = JSON.parse(productFromStorage);
-                    // console.log(parsedProduct)
                     setInventory(parsedProduct)
                     zustandMMKVStorage.removeItem('ItemInventory')
-                }else{
+                } else {
                     const dataString = await zustandMMKVStorage.getItem('CallbackInventory')
-                    if(dataString){
+                    if (dataString) {
                         const data = JSON.parse(dataString)
                         setInventory(data)
                         setInventoryCallback(data)
@@ -296,11 +286,73 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
         return () => backHandler.remove();
     }, []);
 
+    React.useEffect(() => {
+        if (location && !inventory.LocationID) {
+            APIGetInventoryLocation.fetchData()
+        }
+    }, [location])
+
+    React.useEffect(() => {
+        if (APIGetInventoryLocation.error) {
+            setMessageDialog(APIGetInventoryLocation.error)
+            setShowDialog(true)
+            return
+        }
+
+        if (APIGetInventoryUpdate.error) {
+            setMessageDialog(APIGetInventoryUpdate.error)
+            setShowDialog(true)
+            return
+        }
+
+        if (APIGetInventoryLocation.data) {
+            const jsonData = APIGetInventoryLocation.data
+            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+                Toast.showToast("Lấy dữ liệu thành công", ENumToastType.SUCCESS)
+                setIvnLocate(jsonData.ObjectReturn)
+                handleObjectInventoryChange('LocationCode', jsonData.ObjectReturn.LocationCode)
+                handleObjectInventoryChange('LocationID', jsonData.ObjectReturn.LocationID)
+                handleObjectInventoryChange('SessionID', jsonData.ObjectReturn.SessionID)
+            } else {
+                setMessageDialog(jsonData.ErrorString)
+                setShowDialog(true)
+                handleObjectInventoryLocationChange('LocationCode', null)
+                handleObjectInventoryChange('LocationCode', null)
+            }
+        }
+
+        if (APIGetInventoryUpdate.data) {
+            const jsonData = APIGetInventoryUpdate.data
+            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+                Toast.showToast("Cập nhật dữ liệu thành công", ENumToastType.SUCCESS)
+                handleObjectInventoryChange("Barcode", null)
+                handleObjectInventoryChange("Quantity", 1)
+                // handleClearForm()
+            } else {
+                setMessageDialog(jsonData.ErrorString)
+                setShowDialog(true)
+            }
+        }
+
+    }, [APIGetInventoryLocation.data, APIGetInventoryUpdate.data, APIGetInventoryLocation.error, APIGetInventoryUpdate.error])
+
+
+    //#region  loading
+    React.useEffect(() => {
+        const loadingStates = [
+            APIGetInventoryLocation.loading,
+            APIGetInventoryUpdate.loading,
+        ];
+
+        setIsLoading(loadingStates.some(loading => loading));
+    }, [APIGetInventoryLocation.loading, APIGetInventoryUpdate.loading]);
+
+
 
 
     return (
         <ScrollView>
-             <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
+            <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
             <CLoading loading={isLoading} />
             <View style={styles.container}>
                 <View >
@@ -329,7 +381,7 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                     <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnClose]}>
                         <Text style={styles.textBtn}>ĐÓNG</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleUpdate()} style={[styles.btnAction, styles.btnUpdate, !isDisableBtnSave && inventory.LocationCode && inventory.Barcode && inventory.Quantity > 0  ? {} : { opacity: 0.8, pointerEvents: 'none' }]}>
+                    <TouchableOpacity onPress={() => handleUpdate()} style={[styles.btnAction, styles.btnUpdate, !isDisableBtnSave && inventory.LocationCode && inventory.Barcode && inventory.Quantity > 0 ? {} : { opacity: 0.8, pointerEvents: 'none' }]}>
                         <Text style={styles.textBtn}>CẬP NHẬT</Text>
                     </TouchableOpacity>
 

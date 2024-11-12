@@ -23,6 +23,9 @@ import { useApiService } from "@/shared/services/api-service";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import MFunctionModuleModel from "../Dashborad/shared/models/M-FunctionModule.model";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
+import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import { MRequestGetStockModel } from "./shared/models/M-RequestGetStock.model";
+// import { error } from "console";
 
 
 const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) => {
@@ -37,6 +40,9 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   const [listIDWareHouse, setListIDWareHouse] = React.useState([])
   const [listWarehouseStockError, setListWarehouseStockError] = React.useState([])
 
+  const [requestGetStock, setRequestGetStock] = React.useState<MRequestGetStockModel>()
+  const [statusGetStock, setStatusGetStock] = React.useState(-1)
+
   //Loading
   const token = zustandMMKVStorage.getItem('token');
   const [loading, setLoading] = React.useState(false)
@@ -45,82 +51,93 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   const [showDialog, setShowDialog] = React.useState(false)
   const [messageDialog, setMessageDialog] = React.useState('')
 
+  //api service
+  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_LOOKUP_FUNCTION);
+  const apiFunction = useApiFunction(functionCache);
+
+  //REQUEST API
+  const [requestGetAllWarehouse, setRequestGetAllWarehouse] = React.useState(false)
+  //API
+  const APIGetProductInf = apiFunction.GetProductInf(barcode);
+  const APIGetAllWareHouse = apiFunction.GetAllWarehouse()
+  // const APIGetAllStockWarehouse = apiFunction.GetStockAllWarehouse(requestGetStock)
+
+
+
   const apiService = useApiService();
 
   const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
-  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_LOOKUP_FUNCTION);
-  const getLinkAPI = async(nameAPI: string) => {
-    console.log(listAPIFunction)
-      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
 
+  const getLinkAPI = async(nameAPI: string) => {
+      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
       return API.API
   }
 
 
   //#region API
-  const APIGetProductInf = async (barcode: string) => {
-    try {
-      setLoading(true)
-      if (!barcode?.trim()) {
-        setProduct(null)
-        setLoading(false)
-        return
-      }
-      const urlAPI: string = await getLinkAPI("GetProductInf")
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: barcode
-      });
-      const jsonData = await response.json();
-      console.log(jsonData)
-      if (!jsonData.Barcode) {
-        resetAllStockToZero()
-        showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
-      } else {
-        showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
-        setProduct(jsonData)
-      }
+  // const APIGetProductInf = async (barcode: string) => {
+  //   try {
+  //     setLoading(true)
+  //     if (!barcode?.trim()) {
+  //       setProduct(null)
+  //       setLoading(false)
+  //       return
+  //     }
+  //     const urlAPI: string = await getLinkAPI("GetProductInf")
+  //     const response = await fetch(urlAPI, {
+  //       method: 'POST', // Phương thức là POST
+  //       headers: {
+  //         'Content-Type': 'application/json', // Định dạng dữ liệu gửi
+  //         'Authorization': `Bearer ${token}`,
+  //       },
+  //       body: barcode
+  //     });
+  //     const jsonData = await response.json();
+  //     console.log(jsonData)
+  //     if (!jsonData.Barcode) {
+  //       resetAllStockToZero()
+  //       showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
+  //     } else {
+  //       showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+  //       setProduct(jsonData)
+  //     }
 
-      setLoading(false)
-    } catch (error) {
-      showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
-      setLoading(false)
-    }
-  };
+  //     setLoading(false)
+  //   } catch (error) {
+  //     showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
+  //     setLoading(false)
+  //   }
+  // };
 
-  const APIGetAllWareHouse = async () => {
-    try {
-      setLoading(true)
-      const urlAPI: string = await getLinkAPI("GetAllWarehouse")
-      console.log(urlAPI)
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-        }),
-      });
-      const jsonData: MWareHouseModel[] = await response.json();
+  // const APIGetAllWareHouse = async () => {
+  //   try {
+  //     // setLoading(true)
+  //     const urlAPI: string = await getLinkAPI("GetAllWarehouse")
+  //     console.log(urlAPI)
+  //     const response = await fetch(urlAPI, {
+  //       method: 'POST', // Phương thức là POST
+  //       headers: {
+  //         'Content-Type': 'application/json', // Định dạng dữ liệu gửi
+  //         'Authorization': `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify({
+  //       }),
+  //     });
+  //     const jsonData: MWareHouseModel[] = await response.json();
 
-      if (jsonData) {
-        handleSetListWarehouseStock(jsonData)
-        setLoading(false)
-      } else {
-        setShowDialog(true)
-        setMessageDialog("Không tìm thấy Kho")
-      }
-    } catch (error) {
-      setShowDialog(true)
-      setMessageDialog(error)
-      setLoading(false)
-    }
-  };
+  //     if (jsonData) {
+  //       handleSetListWarehouseStock(jsonData)
+  //       // setLoading(false)
+  //     } else {
+  //       setShowDialog(true)
+  //       setMessageDialog("Không tìm thấy Kho")
+  //     }
+  //   } catch (error) {
+  //     setShowDialog(true)
+  //     setMessageDialog(error)
+  //     // setLoading(false)
+  //   }
+  // };
 
 
   const APIGetAllStockWarehouse = async (barcode, warehosue, status) => {
@@ -129,7 +146,6 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
       if (!barcode?.trim() || listIDWareHouse.length == 0) {
         //optional
         resetAllStockToZero()
-        setLoading(false)
         return
       }
       const requestBody = {
@@ -147,7 +163,6 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
       });
       
       const jsonData = await response.json();
-      console.log(jsonData)
       if (!jsonData.Message) {
         await handleSeStockWareHouse(jsonData[0])
         if (status == 0) {
@@ -164,9 +179,9 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
       }
       setLoading(false)
     } catch (error) {
+      setLoading(false)
       setShowDialog(true)
       setMessageDialog(error)
-      setLoading(false)
     }
   };
 
@@ -326,31 +341,37 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
 
   //#region Hook Effect
   React.useEffect(() => {
-    if(listAPIFunction.ModuleID){
-      console.log(listAPIFunction.ModuleID)
-      setLoading(true)
-      APIGetAllWareHouse()
+    if (listAPIFunction.ModuleID) {
+      APIGetAllWareHouse.fetchData()
+      setRequestGetAllWarehouse(true)
     }
 
 
   }, [listAPIFunction])
 
   React.useEffect(() => {
-    setLoading(true)
-    APIGetProductInf(barcode)
+    if(barcode){
+      APIGetProductInf.fetchData()
+    }
   }, [barcode])
 
   React.useEffect(() => {
     if (product?.Barcode && currentWarehouseIDChange) {
-      setLoading(true)
+      let req: MRequestGetStockModel = {
+        Barcode: barcode,
+        ListOfWH: [currentWarehouseIDChange]
+      }
+      setStatusGetStock(0)
+      setRequestGetStock(req)
+
       APIGetAllStockWarehouse(barcode, [currentWarehouseIDChange], 0)
     }
   }, [currentWarehouseIDChange])
 
+
   React.useEffect(() => {
     const fetchData = async () => {
       if (product?.Barcode) {
-        setLoading(true);
         try {
           for (const element of listIDWareHouse) {
             await APIGetAllStockWarehouse(barcode, [element], 1);
@@ -367,7 +388,6 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         } catch (error) {
           console.log("Có lỗi xảy ra:", error);
         } finally {
-          setLoading(false);
         }
       }
     };
@@ -389,11 +409,41 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
     return () => backHandler.remove();
   }, []);
 
+  //API RETURN
+  React.useEffect(() => {
+    if(APIGetProductInf.error){
+        resetAllStockToZero()
+        showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
+        return
+    }
+
+    if(APIGetAllWareHouse.error){
+      showToast('Lỗi khi tìm kho', ENumToastType.WARNING);
+      return
+  }
+
+    if(APIGetProductInf.data){
+      showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+      setProduct(APIGetProductInf.data)
+    }
+
+    if(APIGetAllWareHouse.data && requestGetAllWarehouse){
+      handleSetListWarehouseStock(APIGetAllWareHouse.data)
+      setRequestGetAllWarehouse(false)
+    }
+
+  }, [APIGetProductInf.data, APIGetAllWareHouse.data,APIGetProductInf.error, APIGetAllWareHouse.error])
 
 
+  //#region  loading
+  React.useEffect(() => {
+    const loadingStates = [
+      APIGetProductInf.loading,
+      APIGetAllWareHouse.loading,
+    ];
 
-
-
+    setLoading(loadingStates.some(loading => loading));
+  }, [APIGetProductInf.loading, APIGetAllWareHouse.loading]);
 
   //#region Render UI
   return (

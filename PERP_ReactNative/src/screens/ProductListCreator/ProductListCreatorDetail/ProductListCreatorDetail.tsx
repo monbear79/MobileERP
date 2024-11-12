@@ -17,6 +17,7 @@ import { ENumToastType } from "@/shared/enum/toast-type.enum"
 import CDialog from "@/shared/components/C-Dialog/C-Dialog"
 import MFunctionModuleModel from "@/screens/Dashborad/shared/models/M-FunctionModule.model"
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
+import useApiFunction from "@/shared/services/hooks/useApiFunction"
 
 
 const SrcProductListCreatorDetail: React.FC = (props: any) => {
@@ -27,7 +28,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
     const token = zustandMMKVStorage.getItem('token');
     const [barcode, setBarcode] = React.useState('')
-    const [product, setProduct] = React.useState<MMobileProductModel>()
+    const [product, setProduct] = React.useState<MMobileProductModel>(new MMobileProductModel())
     const [resetDate, setResetDate] = React.useState(false)
     const route = useRoute();
     const [IMEI, setIMEI] = React.useState('')
@@ -43,84 +44,85 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
         navigation.navigate(ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_LIST_SCREEN)
     }
 
-    const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
+    //api service
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_LIST_CREATOR_FUNCTION);
-    const getLinkAPI = async(nameAPI: string) => {
-        const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
-        return API.API
-    }
+    const apiFunction = useApiFunction(functionCache);
+
+    //API
+    const APIGetMobileProduct = apiFunction.GetMobileProduct(barcode)
+    const APIGUpdateMobileProduct = apiFunction.GetListUpdate(product)
 
     //#region API
-    const APIGetMobileProduct = async (barcode: string) => {
-        setIsLoading(true)
+    // const APIGetMobileProduct = async (barcode: string) => {
+    //     setIsLoading(true)
 
-        //TEST 
-        const urlAPI: string = await getLinkAPI("GetMobileProduct")
-        try {
-            const response = await fetch(urlAPI, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`,
-                },
-                body: JSON.stringify(
-                    barcode
-                ),
-            });
-            const jsonData: MReponseModel = await response.json();
-            console.log(jsonData)
-            const dataReturn: MMobileProductModel = jsonData.ObjectReturn
-            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-                if (!dataReturn.IME) {
-                    dataReturn.IME = IMEI
-                }
-                if (dataReturn.Quantity <= 0) {
-                    dataReturn.Quantity = 1
-                }
-                setProduct(dataReturn)
-                Toast.showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
-            } else {
-                handleClearForm()
-                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
-            }
-            setIsLoading(false)
-        } catch(error) {
-            setShowDialog(true)
-            setMessageDialog(error)
-            setIsLoading(false)
-        }
-    }
+    //     //TEST 
+    //     const urlAPI: string = await getLinkAPI("GetMobileProduct")
+    //     try {
+    //         const response = await fetch(urlAPI, {
+    //             method: 'POST',
+    //             headers: {
+    //                 'Content-Type': 'application/json',
+    //                 'Authorization': `Bearer ${token}`,
+    //             },
+    //             body: JSON.stringify(
+    //                 barcode
+    //             ),
+    //         });
+    //         const jsonData: MReponseModel = await response.json();
+    //         console.log(jsonData)
+    //         const dataReturn: MMobileProductModel = jsonData.ObjectReturn
+    //         if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+    //             if (!dataReturn.IME) {
+    //                 dataReturn.IME = IMEI
+    //             }
+    //             if (dataReturn.Quantity <= 0) {
+    //                 dataReturn.Quantity = 1
+    //             }
+    //             setProduct(dataReturn)
+    //             Toast.showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+    //         } else {
+    //             handleClearForm()
+    //             Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+    //         }
+    //         setIsLoading(false)
+    //     } catch(error) {
+    //         setShowDialog(true)
+    //         setMessageDialog(error)
+    //         setIsLoading(false)
+    //     }
+    // }
 
-    const APIGUpdateMobileProduct = async (product: MMobileProductModel) => {
-        setIsLoading(true)
-        const urlAPI: string = await getLinkAPI("GetListUpdate")
-        try {
-            const response = await fetch(urlAPI, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`,
-                },
-                body: JSON.stringify(
-                    product
-                ),
-            });
+    // const APIGUpdateMobileProduct = async (product: MMobileProductModel) => {
+    //     setIsLoading(true)
+    //     const urlAPI: string = await getLinkAPI("GetListUpdate")
+    //     try {
+    //         const response = await fetch(urlAPI, {
+    //             method: 'POST',
+    //             headers: {
+    //                 'Content-Type': 'application/json',
+    //                 'Authorization': `Bearer ${token}`,
+    //             },
+    //             body: JSON.stringify(
+    //                 product
+    //             ),
+    //         });
 
-            const jsonData: MReponseModel = await response.json();
+    //         const jsonData: MReponseModel = await response.json();
 
-            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-                Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
-                handleClearForm()
-            } else {
-                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
-            }
-            setIsLoading(false)
-        } catch (error) {
-            setShowDialog(true)
-            setMessageDialog(error)
-            setIsLoading(false)
-        }
-    }
+    //         if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+    //             Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
+    //             handleClearForm()
+    //         } else {
+    //             Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+    //         }
+    //         setIsLoading(false)
+    //     } catch (error) {
+    //         setShowDialog(true)
+    //         setMessageDialog(error)
+    //         setIsLoading(false)
+    //     }
+    // }
 
     //#region Logic
     /**
@@ -146,8 +148,8 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
      */
     const handleUpdateProductList = () => {
         if (product?.Barcode) {
-            APIGUpdateMobileProduct(product)
-        }else{
+            APIGUpdateMobileProduct.fetchData()
+        } else {
             Toast.showToast("Không tìm thấy thông tin cập nhật", ENumToastType.WARNING)
         }
     }
@@ -156,8 +158,6 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
      * Clear form
      */
     const handleClearForm = () => {
-        console.log(product)
-        console.log(barcode)
         setBarcode('')
         setProduct(null)
         setResetDate(prev => !prev)
@@ -177,8 +177,8 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
     //#region UseEffect
     React.useEffect(() => {
-        if (barcode) {
-            APIGetMobileProduct(barcode)
+        if (barcode && !product.Code) {
+            APIGetMobileProduct.fetchData()
         }
     }, [barcode])
 
@@ -199,15 +199,14 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
     React.useEffect(() => {
         const imei = zustandMMKVStorage.getItem("IMEI")
         if (imei) {
-            setIMEI(imei.toString())
+            setIMEI(JSON.parse(imei.toString()))
         }
 
     }, [])
 
     React.useEffect(() => {
-        if(functionCache){
-            const data = JSON.parse(functionCache.toString()) 
-            setListAPI(data)
+        if (functionCache) {
+            const data = JSON.parse(functionCache.toString())
         }
     }, [])
 
@@ -219,7 +218,6 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                 const productFromStorage = await zustandMMKVStorage.getItem('ItemProductListCreator');
                 if (productFromStorage) {
                     const parsedProduct: MMobileProductModel = JSON.parse(productFromStorage);
-                    //   console.log(parsedProduct)
                     setProduct(parsedProduct)
                     zustandMMKVStorage.removeItem('ItemProductListCreator')
                 }
@@ -232,6 +230,60 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
         return unsubscribe;
     }, [navigation]);
 
+    React.useEffect(() => {
+        if (APIGetMobileProduct.error) {
+            setMessageDialog(APIGetMobileProduct.error)
+            setShowDialog(true)
+            return
+        }
+
+        if (APIGUpdateMobileProduct.error) {
+            setMessageDialog(APIGUpdateMobileProduct.error)
+            setShowDialog(true)
+            return
+        }
+
+
+        if (APIGetMobileProduct.data) {
+            const jsonData = APIGetMobileProduct.data
+            const dataReturn: MMobileProductModel = jsonData.ObjectReturn
+            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+                if (!dataReturn.IME) {
+                    dataReturn.IME = IMEI
+                }
+                if (dataReturn.Quantity <= 0) {
+                    dataReturn.Quantity = 1
+                }
+                setProduct(dataReturn)
+                Toast.showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+            } else {
+                handleClearForm()
+                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+            }
+        }
+
+        if (APIGUpdateMobileProduct.data) {
+            const jsonData: MReponseModel = APIGUpdateMobileProduct.data
+            if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+                Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
+                handleClearForm()
+            } else {
+                Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+            }
+        }
+    }, [APIGetMobileProduct.data, APIGUpdateMobileProduct.data, APIGetMobileProduct.error, APIGUpdateMobileProduct.error])
+
+
+
+    //#region  loading
+    React.useEffect(() => {
+        const loadingStates = [
+            APIGetMobileProduct.loading,
+            APIGUpdateMobileProduct.loading,
+        ];
+
+        setIsLoading(loadingStates.some(loading => loading));
+    }, [APIGetMobileProduct.loading, APIGUpdateMobileProduct.loading]);
     return (
         <ScrollView>
             <CLoading loading={isLoading} />
@@ -260,11 +312,11 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                             </View>
                         </View>
                         <View>
-                        <Image
-                            resizeMode="contain"
-                            source={product?.ImageURL ? { uri: product.ImageURL } : require('../../../assets/images/no-product.png')}
-                            style={styles.imageProduct}
-                        />
+                            <Image
+                                resizeMode="contain"
+                                source={product?.ImageURL ? { uri: product.ImageURL } : require('../../../assets/images/no-product.png')}
+                                style={styles.imageProduct}
+                            />
                         </View>
                     </View>
 

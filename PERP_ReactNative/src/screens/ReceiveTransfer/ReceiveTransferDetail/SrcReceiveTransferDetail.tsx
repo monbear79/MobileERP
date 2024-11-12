@@ -23,9 +23,6 @@ import { MProductTransferModel } from "../shared/models/M-ProductTransfer.model"
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
-import { error } from "console";
-import { Rect } from "react-native-svg";
-import MFunctionModuleModel from "@/screens/Dashborad/shared/models/M-FunctionModule.model";
 
 const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
   const [statusActive, setStatusActive] = React.useState(0); // 0 for "ScanToReceive", 1 for "ListProductReceived"
@@ -61,9 +58,9 @@ const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: palette.White }}>
       {/* Custom Tab Buttons */}
-      <View style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: palette.Gray_300 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: palette.White }}>
         <TouchableOpacity
           style={[styles.tabButton, statusActive === 0 && styles.activeTabButton]}
           onPress={() => setStatusActive(0)}
@@ -72,7 +69,7 @@ const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
         </TouchableOpacity>
         <View style={styles.line}></View>
         <TouchableOpacity
-          style={[styles.tabButton, statusActive === 1 && styles.activeTabButton ]}
+          style={[styles.tabButton, statusActive === 1 && styles.activeTabButton]}
           onPress={() => setStatusActive(1)}
         >
           <Text style={[styles.tabText, statusActive === 1 && styles.activeTabText]}>SP ĐÃ NHẬN</Text>
@@ -88,7 +85,6 @@ const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
 };
 
 const ScanToRecive = (statusAction) => {
-  const [editableQuantity, setEditableQuantity] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
 
   const token = zustandMMKVStorage.getItem('token');
@@ -108,7 +104,10 @@ const ScanToRecive = (statusAction) => {
 
   const [barcodeWarehouse, setBarcodeWarehouse] = React.useState<MBarcodeWarehouseModel>(new MBarcodeWarehouseModel);
 
-  const barcodeWarehouseDefault = new MBarcodeWarehouseModel();
+  //Request API
+  const [requsetCheckUpdate, setRequestCheckUpdate] = React.useState(false)
+  const [requestGetProduct, setRequestGetProduct] = React.useState(false)
+
   //Dialog
   const [showDialog, setShowDialog] = React.useState(false)
   const [messageDialog, setMessageDialog] = React.useState('')
@@ -121,43 +120,12 @@ const ScanToRecive = (statusAction) => {
 
   // api call
   const APIGetMobProductTranfer = apiFunction.GetMobProductTranfer(barcodeWarehouse);
+  const APICheckStaffID = apiFunction.CheckStaffID(StaffID)
+  const APIUpdateMobProductTranfer = apiFunction.UpdateMobProductTranfer(currentOrder)
 
-  const APICheckStaffID = apiFunction.CheckStaffID(StaffID);
 
   //request Call API
   const [requestCheckStatus, setRequestCheckStatus] = React.useState(false)
-  const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
-  const getLinkAPI = async(nameAPI: string) => {
-      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
-      return API.API
-  }
-
-
-
-  const APIUpdateMobProductTranfer = async (order: MOrderModel) => {
-    setIsLoading(true)
-    const urlAPI: string = await getLinkAPI("UpdateMobProductTranfer")
-    try {
-      const response = await fetch(urlAPI, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(
-          order
-        ),
-      });
-      const jsonData = await response.json();
-      Toast.showToast('Cập nhật số lượng nhận thành công', ENumToastType.SUCCESS)
-      handleClear()
-      setIsLoading(false)
-    } catch (error) {
-      setShowDialog(true)
-      setMessageDialog(error)
-      setIsLoading(false)
-    }
-  }
 
   const checkNameProduct = (name) => {
     if (!name) {
@@ -170,11 +138,10 @@ const ScanToRecive = (statusAction) => {
   const handleGetBarcode = (data) => {
     setBarcodeValue(data)
     handleObjectBarcodeWarehouseChange('Barcode', data)
-    
+
   }
 
   const handleGetStaffID = (data) => {
-    console.log(data)
     setStaffID(data)
 
   }
@@ -187,12 +154,12 @@ const ScanToRecive = (statusAction) => {
     }));
   };
 
-    // Hàm để cập nhật giá trị của các trường trong order
-    const handleObjectBarcodeWarehouseChange = (field: keyof MBarcodeWarehouseModel, value: string | number | any[]) => {
-      setBarcodeWarehouse(prev => ({
-          ...prev,  // Sử dụng toán tử spread để sao chép các trường hiện tại
-          [field]: value,  // Cập nhật trường tương ứng
-      }));
+  // Hàm để cập nhật giá trị của các trường trong order
+  const handleObjectBarcodeWarehouseChange = (field: keyof MBarcodeWarehouseModel, value: string | number | any[]) => {
+    setBarcodeWarehouse(prev => ({
+      ...prev,  // Sử dụng toán tử spread để sao chép các trường hiện tại
+      [field]: value,  // Cập nhật trường tương ứng
+    }));
   };
 
   const handleClear = () => {
@@ -220,9 +187,11 @@ const ScanToRecive = (statusAction) => {
 
   }
 
-  const handleUpdateOrder = (order: MOrderModel) => {
-    APIUpdateMobProductTranfer(order)
+  const handleUpdateOrder = async () => {
+    await APIUpdateMobProductTranfer.fetchData()
+    setRequestCheckUpdate(true)
   }
+
   const enableInputQuantity = (value) => {
     if (value == 0) {
       Toast.showToast("Số lượng nhập phải khác 0", ENumToastType.WARNING)
@@ -244,7 +213,8 @@ const ScanToRecive = (statusAction) => {
     // Kiểm tra nếu fetchedWarehouseString là một chuỗi không rỗng
     if (fetchedWarehouseString) {
       try {
-        const fetchedWarehouse: MWarehouseModel = JSON.parse(fetchedWarehouseString);
+        const fetchedWarehouse: MWarehouseModel = await JSON.parse(fetchedWarehouseString);
+        handleObjectBarcodeWarehouseChange('Warehouse', fetchedWarehouse.Code)
         setWarehouse(fetchedWarehouse);
       } catch (error) {
         console.error('Error parsing warehouse data:', error);
@@ -255,7 +225,7 @@ const ScanToRecive = (statusAction) => {
     }
   };
 
-    
+
   const handleCloseDialog = () => {
     setShowDialog(false); // Đóng modal
   };
@@ -272,16 +242,17 @@ const ScanToRecive = (statusAction) => {
         setRequestCallCheckID(true);
       }
     };
-  
+
     fetchData();
   }, [StaffID]);
-  
+
 
   React.useEffect(() => {
     if (APICheckStaffID.data || requestCallCheckID) {
       if (APICheckStaffID.data == true) {
         Toast.showToast("Lấy quyền nhân viên thành công!", ENumToastType.SUCCESS);
         handleObjectOrderChange('StaffID', StaffID);
+        enableInputQuantity(currentOrder.QtyRemain)
         setIsStaff(true);
       } else {
         Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING);
@@ -293,56 +264,69 @@ const ScanToRecive = (statusAction) => {
     setRequestCallCheckID(false)
   }, [APICheckStaffID.data, requestCallCheckID])
 
- //#region  fetch data
+  //#region  fetch data
   React.useEffect(() => {
-    if (barcodeValue && warehouse.Code) {
-      APIGetMobProductTranfer.fetchData()
-    } else {
-      setEditableBarcode(true)
-      handleClear()
+    const fetchProdutct = async () => {
+      if (barcodeValue && warehouse.Code) {
+        await APIGetMobProductTranfer.fetchData()
+        setRequestGetProduct(true)
+      } else {
+        setEditableBarcode(true)
+        handleClear()
+      }
     }
+
+    fetchProdutct()
+
   }, [barcodeWarehouse])
 
-  //#region ERROR
+  //#region GETDATA
   React.useEffect(() => {
     if (APIGetMobProductTranfer.error) {
       Toast.showToast("Không tìm thấy sản phẩm", ENumToastType.WARNING)
       handleClear()
+      return
     }
-    // if(APICheckStaffID.error){
-    //   console.log(APICheckStaffID.error)
-    // }
-  }, [APIGetMobProductTranfer.error]);
+    if (APIUpdateMobProductTranfer.error) {
+      setShowDialog(true)
+      setMessageDialog(APIUpdateMobProductTranfer.error)
+      return
+    }
 
+    if (APIGetMobProductTranfer.data && requestGetProduct) {
+      if (APIGetMobProductTranfer.data) {
+        const jsonData = APIGetMobProductTranfer.data
 
-  //#region GETDATA
-  React.useEffect(() => {
-    if (APIGetMobProductTranfer.data) {
-        if(APIGetMobProductTranfer.data){
-          const jsonData = APIGetMobProductTranfer.data
-          if (jsonData.ListOfOrders.length == 0) {
-            Toast.showToast("Sản phẩm này đã nhận đủ", ENumToastType.SUCCESS)
-          } else {
-            console.log(jsonData.ListOfOrders)
-            setListOfOrder(jsonData.ListOfOrders)
-            setCurrentOrder(jsonData.ListOfOrders[0])
-            Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
-          }
+        if (jsonData.ListOfOrders.length == 0) {
+          Toast.showToast("Sản phẩm này đã nhận đủ", ENumToastType.SUCCESS)
+        } else {
+          setListOfOrder(jsonData.ListOfOrders)
+          setCurrentOrder(jsonData.ListOfOrders[0])
+          Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
         }
-        
+        setRequestGetProduct(false)
+      }
+
     }
-    // }
-  }, [APIGetMobProductTranfer.data, requestCheckStatus]);
+
+    if (requsetCheckUpdate) {
+      Toast.showToast('Cập nhật số lượng nhận thành công', ENumToastType.SUCCESS)
+      handleClear()
+      setRequestCheckUpdate(false)
+    }
+  }, [requestGetProduct, requestCheckStatus, requsetCheckUpdate, APIGetMobProductTranfer.data, APIGetMobProductTranfer.error]);
+
 
   //#region  loading
   React.useEffect(() => {
     const loadingStates = [
-        APIGetMobProductTranfer.loading,
-        // APICheckStaffID.loading,
+      APIGetMobProductTranfer.loading,
+      APICheckStaffID.loading,
+      APIUpdateMobProductTranfer.loading
     ];
-    
+
     setIsLoading(loadingStates.some(loading => loading));
-}, [APIGetMobProductTranfer.loading]);
+  }, [APIGetMobProductTranfer.loading, APICheckStaffID.loading, APIUpdateMobProductTranfer.loading]);
 
   React.useEffect(() => {
     if (statusAction.statusAction == 0) {
@@ -351,18 +335,9 @@ const ScanToRecive = (statusAction) => {
   }, [statusAction])
 
 
-  React.useEffect(() => {
-    if(functionCache){
-        const data = JSON.parse(functionCache.toString()) 
-        setListAPI(data)
-    }
-}, [])
-
-
-
   return (
     <View style={styles.container}>
-       <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
+      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <CLoading loading={isLoading} />
       <View style={styles.body}>
 
@@ -389,7 +364,7 @@ const ScanToRecive = (statusAction) => {
           </View>
 
           <View style={[styles.area, styles.areaOrder]}>
-            <CCustomInput onBlurValue={(value) => enableInputQuantity(value)} typeInput="numeric" value={currentOrder?.QtyRemain.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
+            <CCustomInput isNumber={true} onBlurValue={(value) => enableInputQuantity(value)} typeInput="numeric" value={currentOrder?.QtyRemain.toString()} label="Số lượng nhận" editable={isStaff ? true : false} />
           </View>
         </View>
 
@@ -421,7 +396,7 @@ const ScanToRecive = (statusAction) => {
         <TouchableOpacity onPress={() => handleRequestStaff()} style={[styles.btnAction, styles.btnDelete, listOfOrder.length > 0 ? {} : { opacity: 0.8, pointerEvents: 'none' }]}>
           <Text style={styles.textBtn}>SỬA SL</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => handleUpdateOrder(currentOrder)} style={[styles.btnAction, styles.btnNext, isDisableBtnSave ? { opacity: 0.8, pointerEvents: 'none' } : {}]}>
+        <TouchableOpacity onPress={() => handleUpdateOrder()} style={[styles.btnAction, styles.btnNext, isDisableBtnSave ? { opacity: 0.8, pointerEvents: 'none' } : {}]}>
           <Text style={styles.textBtn}>LƯU</Text>
         </TouchableOpacity>
       </View>
@@ -429,10 +404,12 @@ const ScanToRecive = (statusAction) => {
   )
 }
 
+
+//#region Sản phẩm đã nhận
 class ListProductReceivedProps {
   callBackReturn: (any) => void
 }
-const ListProductReceived: React.FC<ListProductReceivedProps> = ({callBackReturn}) =>  {
+const ListProductReceived: React.FC<ListProductReceivedProps> = ({ callBackReturn }) => {
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
   const Toast = useToast()
 
@@ -440,7 +417,7 @@ const ListProductReceived: React.FC<ListProductReceivedProps> = ({callBackReturn
   const [listTransferReceiving, setListTransferReceiving] = React.useState([])
   const [isLoaing, setIsLoading] = React.useState(false)
   const token = zustandMMKVStorage.getItem('token');
-  const [warehouse, setWarehouse] = React.useState<MWarehouseModel | null>(null);
+  const [warehouse, setWarehouse] = React.useState<MWarehouseModel | null>(new MWarehouseModel());
   const [listCodeOrder, setListCodeOrder] = React.useState<any>([])
 
   //Dialog
@@ -448,124 +425,21 @@ const ListProductReceived: React.FC<ListProductReceivedProps> = ({callBackReturn
   const [messageDialog, setMessageDialog] = React.useState('')
 
   const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.RECIEVE_TRANFER_FUNCTION);
+  const apiFunction = useApiFunction(functionCache);
 
-  const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
-  const getLinkAPI = async(nameAPI: string) => {
-      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
-      return API.API
-  }
+  //request API
+  const [reqGetData, setReqGetData] = React.useState(false)
+  const [reqMobAllTranfer, setReqMobAllTranfer] = React.useState(false)
+  const [reqGetMobAllTranferReceiving, setReqGetMobAllTranferReceiving] = React.useState(false)
+  const [reqUpdateMobFinishTranfer, setReqUpdateMobFinishTranfer] = React.useState(false)
 
-  const GetMobAllTranfer = async (CodeWarehouse: number) => {
-    setIsLoading(true)
-    const urlAPI: string = await getLinkAPI("GetMobAllTranfer")
-    try {
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(
-          CodeWarehouse
-        ),
-      });
-      const jsonData = await response.json();
-      console.log(jsonData)
-      if (!jsonData.Message) {
-        setListTransfer(jsonData)
-
-      } else {
-        setShowDialog(true)
-        setMessageDialog(jsonData.Message)
-
-      }
-      setIsLoading(false)
-    } catch {
-      setIsLoading(false)
-    }
-  }
-
-  const GetMobAllTranferReceiving = async (CodeWarehouse: number) => {
-    setIsLoading(true)
-    const urlAPI: string = await getLinkAPI("GetMobAllTranferReceiving")
-    try {
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(
-          CodeWarehouse
-        ),
-      });
-      const jsonData = await response.json();
-      // console.log(jsonData)
-      if (!jsonData.Message) {
-        setListTransferReceiving(jsonData)
-      } else {
-        setShowDialog(true)
-        setMessageDialog(jsonData.Message)
-      }
-      setIsLoading(false)
-    } catch {
-      setIsLoading(false)
-    }
-  }
-
-  const APIUpdateMobFinishTranfer = async (intList: number[]) => {
-    setIsLoading(true)
-    const urlAPI: string = await getLinkAPI("UpdateMobFinishTranfer")
-    try {
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(
-          intList
-        ),
-      });
-      const jsonData = await response.json();
-      if (!jsonData.Message) {
-        Toast.showToast('Hoàn tất đơn hàng thành công!', ENumToastType.SUCCESS)
-        GetMobAllTranfer(warehouse.Code);
-        GetMobAllTranferReceiving(warehouse.Code)
-      } else {
-        setShowDialog(true)
-        setMessageDialog(jsonData.Message)
-      }
-      setIsLoading(false)
-    } catch (error) {
-      Toast.showToast(error, ENumToastType.ERROR)
-      setIsLoading(false)
-    }
-  }
+  //API
+  const APIGetMobAllTranfer = apiFunction.GetMobAllTranfer(warehouse.Code);
+  const APIGetMobAllTranferReceiving = apiFunction.GetMobAllTranferReceiving(warehouse.Code);
+  const APIUpdateMobFinishTranfer = apiFunction.UpdateMobFinishTranfer(listCodeOrder)
 
   const handleValueChangeReceiving = (code, newValue) => {
     const updatedData = listTransfer.map(item => {
-      if (item.Code == code) {
-
-        return { ...item, checked: newValue };
-      }
-      return item;
-    });
-    setListTransfer(updatedData);
-
-    setListCodeOrder(prevArray => {
-      if (newValue) {
-        // Thêm Code vào list nếu checked
-        return [...prevArray, code];
-      } else {
-        // Xóa Code khỏi list nếu uncheck
-        return prevArray.filter(itemCode => itemCode !== code);
-      }
-    });
-  };
-
-  const handleValueChangeReceived = (code, newValue) => {
-    const updatedData = listTransferReceiving.map(item => {
       if (item.Code == code) {
 
         return { ...item, checked: newValue };
@@ -604,44 +478,87 @@ const ListProductReceived: React.FC<ListProductReceivedProps> = ({callBackReturn
     }
   };
 
-  const handleComplate = () => {
-    APIUpdateMobFinishTranfer(listCodeOrder)
+  const handleComplate = async () => {
+    if (listCodeOrder) {
+      await APIUpdateMobFinishTranfer.fetchData()
+      setReqUpdateMobFinishTranfer(true)
+    }
+
   }
 
-  
+
   const handleCloseDialog = () => {
     setShowDialog(false); // Đóng modal
   };
 
 
-  // React.useEffect(() => {
-  //   console.log('first')
-  //   const unsubscribe = navigation.addListener('focus', () => {
-  //     fetchWarehouse();
-  //     if(functionCache){
-  //       const data = JSON.parse(functionCache.toString()) 
-  //       setListAPI(data)
-  //   }
-  //   });
-
-  //   return unsubscribe
-  // }, []);
-
   React.useEffect(() => {
-    if (warehouse) {
-      GetMobAllTranfer(warehouse.Code);
-      GetMobAllTranferReceiving(warehouse.Code)
+    const fetchAPIGetMobProductTranfer = async () => {
+      await APIGetMobAllTranfer.fetchData();
+      setReqMobAllTranfer(true)
     }
-  }, [warehouse]);
+    const fetchAPIGetMobAllTranferReceiving = async () => {
+      await APIGetMobAllTranferReceiving.fetchData()
+      setReqGetMobAllTranferReceiving(true)
+    }
 
-  
+    const fetchData = async () => {
+      if (warehouse.Code) {
+        await fetchAPIGetMobProductTranfer()
+        await fetchAPIGetMobAllTranferReceiving()
+      }
+    }
+
+    fetchData()
+
+
+  }, [warehouse, reqGetData]);
+
+
   React.useEffect(() => {
     fetchWarehouse();
-      if(functionCache){
-        const data = JSON.parse(functionCache.toString()) 
-        setListAPI(data)
-      }
-}, [])
+  }, [])
+
+  //API Return and ERROR
+  React.useEffect(() => {
+    if (APIGetMobAllTranfer.error || APIGetMobAllTranferReceiving.error || APIUpdateMobFinishTranfer.error) {
+      setShowDialog(true);
+      setMessageDialog(
+        APIGetMobAllTranfer.error ||
+        APIGetMobAllTranferReceiving.error ||
+        APIUpdateMobFinishTranfer.error
+      );
+      return
+    }
+
+
+    if (reqMobAllTranfer) {
+      setListTransfer(APIGetMobAllTranfer.data)
+      setReqMobAllTranfer(false)
+    }
+
+    if (reqGetMobAllTranferReceiving) {
+      setListTransferReceiving(APIGetMobAllTranferReceiving.data)
+      setReqGetMobAllTranferReceiving(false)
+    }
+
+    if (reqUpdateMobFinishTranfer) {
+      Toast.showToast('Hoàn tất đơn hàng thành công!', ENumToastType.SUCCESS)
+      setReqGetData(!reqGetData)
+      setReqUpdateMobFinishTranfer(false)
+    }
+
+  }, [reqMobAllTranfer, reqGetMobAllTranferReceiving, reqUpdateMobFinishTranfer, APIGetMobAllTranfer.error, APIGetMobAllTranferReceiving.error, APIUpdateMobFinishTranfer.error])
+
+  React.useEffect(() => {
+    const loadingStates = [
+      APIGetMobAllTranfer.loading,
+      APIGetMobAllTranferReceiving.loading,
+      APIUpdateMobFinishTranfer.loading
+    ];
+
+    setIsLoading(loadingStates.some(loading => loading));
+  }, [APIGetMobAllTranfer.loading, APIGetMobAllTranferReceiving.loading, APIUpdateMobFinishTranfer.loading]);
 
   return (
     <View style={styles.container}>
@@ -652,7 +569,7 @@ const ListProductReceived: React.FC<ListProductReceivedProps> = ({callBackReturn
           <Text style={styles.title}>Đơn hàng ĐANG NHẬN</Text>
           <FlatList
             style={styles.listOrder}
-            data={listTransfer.filter(item => item.OrderNo)} 
+            data={listTransfer.filter(item => item.OrderNo)}
             numColumns={1}
             keyExtractor={(item, index) => index.toString()}
             showsVerticalScrollIndicator={false}
@@ -671,24 +588,24 @@ const ListProductReceived: React.FC<ListProductReceivedProps> = ({callBackReturn
           />
         </View>
 
-        <View style={[ styles.orderRecieved]}>
+        <View style={[styles.orderRecieved]}>
           <Text style={styles.title}>Đơn hàng ĐÃ NHẬN</Text>
           <FlatList
             // style={styles.listOrder}
-            data={listTransferReceiving} 
+            data={listTransferReceiving}
             numColumns={1}
             keyExtractor={(item, index) => index.toString()}
             showsVerticalScrollIndicator={false}
             scrollEnabled={true}
             renderItem={({ item }) =>
               <View style={styles.layoutrecieved}>
-                  <View style={styles.orderRecievedBlock1}>
-                    <Text style={styles.textRecived}>{item.ItemName}</Text>
-                    <Text style={styles.textRecived}>{item.Barcode}</Text>
-                  </View>
-                  <View style={styles.orderRecievedBlock2}>
-                    <Text style={styles.textQRecived}>{item.Quantity}</Text>
-                  </View>
+                <View style={styles.orderRecievedBlock1}>
+                  <Text style={styles.textRecived}>{item.ItemName}</Text>
+                  <Text style={styles.textRecived}>{item.Barcode}</Text>
+                </View>
+                <View style={styles.orderRecievedBlock2}>
+                  <Text style={styles.textQRecived}>{item.Quantity}</Text>
+                </View>
               </View>
             }
           />

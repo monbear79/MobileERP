@@ -18,6 +18,8 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog"
 import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList"
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
 import MFunctionModuleModel from "@/screens/Dashborad/shared/models/M-FunctionModule.model"
+import useApiFunction from "@/shared/services/hooks/useApiFunction"
+import { MIMEModel } from "../shared/models/M-IME.model"
 
 const SrcProductListCreatorList: React.FC = (props: any) => {
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
@@ -25,85 +27,94 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
   const [listProduct, setListProduct] = React.useState<MMobileProductModel[]>([])
   const token = zustandMMKVStorage.getItem('token');
   const Toast = useToast()
-  const [IMEI, setIMEI] = React.useState('')
+  const [IMEI, setIMEI] = React.useState<MIMEModel>(new MIMEModel())
+  const [productDelete, setProductDelete] = React.useState<MMobileProductModel>(new MMobileProductModel())
 
   //Dialog
   const [showDialog, setShowDialog] = React.useState(false)
   const [messageDialog, setMessageDialog] = React.useState('')
 
+  //api service
+  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_LIST_CREATOR_FUNCTION);
+  const apiFunction = useApiFunction(functionCache);
+
+  //API
+  const APIGetListProductScanned = apiFunction.GetListGetList(IMEI);
+  const APIGetListDelete = apiFunction.GetListDelete(productDelete)
+
+  //REQUEST API
+  const [reqDelete, setReqDelete] = React.useState(false)
+  const [isFetched, setIsFetched] = React.useState(false);
+
   const handleBack = () => {
     navigation.goBack()
   }
 
-  
+
   const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
-  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_LIST_CREATOR_FUNCTION);
-  const getLinkAPI = async(nameAPI: string) => {
-      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
-      return API.API
-  }
 
-  const APIGetListProductScanned = async (IME: string) => {
-    setIsLoading(true)
-    const urlAPI: string = await getLinkAPI("GetListGetList")
-    console.log(urlAPI)
-    try {
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          IME: IME
-        }),
-      });
-      const jsonData: MReponseModel = await response.json();
-      if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-        setListProduct(jsonData.ObjectReturn)
-      }else{
-        setMessageDialog(jsonData.ErrorString)
-        setShowDialog(true)
-      }
 
-      setIsLoading(false)
-    } catch (error) {
-      setMessageDialog(error)
-      setShowDialog(true)
-      setIsLoading(false)
-    }
-  }
+  // const APIGetListProductScanned = async (IME: string) => {
+  //   setIsLoading(true)
+  //   const urlAPI: string = await getLinkAPI("GetListGetList")
+  //   console.log(urlAPI)
+  //   try {
+  //     const response = await fetch(urlAPI, {
+  //       method: 'POST', // Phương thức là POST
+  //       headers: {
+  //         'Content-Type': 'application/json', // Định dạng dữ liệu gửi
+  //         'Authorization': `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify({
+  //         IME: IME
+  //       }),
+  //     });
+  //     const jsonData: MReponseModel = await response.json();
+  //     if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+  //       setListProduct(jsonData.ObjectReturn)
+  //     }else{
+  //       setMessageDialog(jsonData.ErrorString)
+  //       setShowDialog(true)
+  //     }
 
-  const APIGetListDelete = async (product: MMobileProductModel) => {
-    setIsLoading(true)
-    const urlAPI: string = await getLinkAPI("GetListDelete")
-  
-    try {
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(
-          product
-        ),
-      });
-      const jsonData: MReponseModel = await response.json();
-      if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
-        Toast.showToast("Xóa thành công!", ENumToastType.SUCCESS)
-        APIGetListProductScanned(IMEI)
-      } else {
-        setMessageDialog(jsonData.ErrorString)
-        setShowDialog(true)
-      }
-      setIsLoading(false)
-    } catch(error) {
-      setShowDialog(true)
-      setMessageDialog(error)
-      setIsLoading(false)
-    }
-  }
+  //     setIsLoading(false)
+  //   } catch (error) {
+  //     setMessageDialog(error)
+  //     setShowDialog(true)
+  //     setIsLoading(false)
+  //   }
+  // }
+
+  // const APIGetListDelete = async (product: MMobileProductModel) => {
+  //   setIsLoading(true)
+  //   const urlAPI: string = await getLinkAPI("GetListDelete")
+
+  //   try {
+  //     const response = await fetch(urlAPI, {
+  //       method: 'POST', // Phương thức là POST
+  //       headers: {
+  //         'Content-Type': 'application/json', // Định dạng dữ liệu gửi
+  //         'Authorization': `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify(
+  //         product
+  //       ),
+  //     });
+  //     const jsonData: MReponseModel = await response.json();
+  //     if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+  //       Toast.showToast("Xóa thành công!", ENumToastType.SUCCESS)
+  //       APIGetListProductScanned(IMEI)
+  //     } else {
+  //       setMessageDialog(jsonData.ErrorString)
+  //       setShowDialog(true)
+  //     }
+  //     setIsLoading(false)
+  //   } catch(error) {
+  //     setShowDialog(true)
+  //     setMessageDialog(error)
+  //     setIsLoading(false)
+  //   }
+  // }
 
   const handleEditProduct = (item: MMobileProductModel) => {
     zustandMMKVStorage.setItem('ItemProductListCreator', JSON.stringify(item));
@@ -113,7 +124,8 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
 
   const handleDeleteProduct = (item: MMobileProductModel) => {
     if (item) {
-      APIGetListDelete(item)
+      setProductDelete(item)
+      setReqDelete(true)
     }
   };
 
@@ -121,28 +133,47 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
     setShowDialog(false); // Đóng modal
   };
 
+  const FetchList = () => {
+    APIGetListProductScanned.fetchData()
+  }
+
+  // Hàm để cập nhật giá trị của các trường trong product
+  const handleChangeIme = (field, value) => {
+    setIMEI(prevProduct => ({
+      ...prevProduct,
+      [field]: value,
+    }));
+  };
+
   React.useEffect(() => {
-    if(listAPIFunction.ActivityID){
+    if (listAPIFunction.ActivityID) {
       const imei = zustandMMKVStorage.getItem("IMEI")
       if (imei) {
-        setIMEI(imei.toString())
-        APIGetListProductScanned(imei.toString())
+        handleChangeIme("IME", JSON.parse(imei.toString()))
       }
     }
-
-
   }, [listAPIFunction])
 
+  React.useEffect(() => {
+    if (IMEI) {
+      APIGetListProductScanned.fetchData()
+    }
+  }, [IMEI])
+
+  // React.useEffect(() => {
+  //   if (reqGetlist) {
+  //     APIGetListProductScanned.fetchData()
+  //     setReqGetList(false)
+  //   }
+  // }, [reqGetlist])
 
   React.useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', () => {
-      if (IMEI) {
-        APIGetListProductScanned(IMEI);
-      }
+    if (reqDelete && productDelete) {
+      APIGetListDelete.fetchData()
+      setReqDelete(false)
+    }
+  }, [reqDelete, productDelete])
 
-    });
-    return unsubscribe
-  }, [navigation]);
 
   React.useEffect(() => {
     const backAction = () => {
@@ -158,20 +189,80 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
     return () => backHandler.remove();
   }, []);
 
-  
+
   React.useEffect(() => {
-    if(functionCache){
-        const data = JSON.parse(functionCache.toString()) 
-        setListAPI(data)
+    if (functionCache) {
+      const data = JSON.parse(functionCache.toString())
+      setListAPI(data)
     }
-}, [])
+  }, [])
+
+
+  React.useEffect(() => {
+    if (APIGetListDelete.error) {
+      setMessageDialog(APIGetListDelete.error);
+      setShowDialog(true);
+      return;
+    }
+
+    if (APIGetListProductScanned.error) {
+      setMessageDialog(APIGetListProductScanned.error);
+      setShowDialog(true);
+      return;
+    }
+
+    if (APIGetListProductScanned.data) {
+      const jsonData: MReponseModel = APIGetListProductScanned.data;
+      if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+        setListProduct(jsonData.ObjectReturn);
+      } else {
+        setMessageDialog(jsonData.ErrorString);
+        setShowDialog(true);
+      }
+    }
+
+    if (APIGetListDelete.data && !isFetched) {
+      const jsonData: MReponseModel = APIGetListDelete.data;
+      if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
+        Toast.showToast("Xóa thành công!", ENumToastType.SUCCESS);
+        setIsFetched(true);  // Đặt cờ để tránh gọi lại liên tục
+        APIGetListProductScanned.fetchData();
+      } else {
+        setMessageDialog(jsonData.ErrorString);
+        setShowDialog(true);
+      }
+    }
+  }, [
+    APIGetListDelete.data,
+    APIGetListProductScanned.data,
+    APIGetListDelete.error,
+    APIGetListProductScanned.error,
+    isFetched
+  ]);
+
+  // Đặt lại isFetched về false khi cần thiết
+  React.useEffect(() => {
+    if (!APIGetListDelete.data) {
+      setIsFetched(false);
+    }
+  }, [APIGetListDelete.data]);
+
+  //#region  loading
+  React.useEffect(() => {
+    const loadingStates = [
+      APIGetListDelete.loading,
+      APIGetListProductScanned.loading,
+    ];
+
+    setIsLoading(loadingStates.some(loading => loading));
+  }, [APIGetListProductScanned.loading, APIGetListDelete.loading]);
 
 
   return (
     <View style={styles.container}>
       <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <CLoading loading={isLoading} />
-      <CCustomSwipeList callBackUpdate={(value) => handleEditProduct(value)} callBackDelete={(value) => handleDeleteProduct(value)} data={listProduct} callBackReloadData={() => APIGetListProductScanned(IMEI)} />
+      <CCustomSwipeList callBackUpdate={(value) => handleEditProduct(value)} callBackDelete={(value) => handleDeleteProduct(value)} data={listProduct} callBackReloadData={() => FetchList()} />
       <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction]}>
         <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
       </TouchableOpacity>

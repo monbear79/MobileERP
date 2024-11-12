@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
         justifyContent:'center',
         alignItems:'center',
         paddingVertical: 10,
-        backgroundColor: palette.Gray_200,
+        backgroundColor: palette.White,
       },
       activeTabButton: {
         borderBottomWidth: 2,
