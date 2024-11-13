@@ -16,6 +16,7 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faPrint } from "@fortawesome/free-solid-svg-icons";
 import { s } from "@/shared/utils/responsive";
+import useSound from "@/shared/services/hooks/useSound";
 
 const SrcPackageCompletion: React.FC = (props: any) => {
 
@@ -28,11 +29,9 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const [isEditInput, setIsEditInput] = React.useState(false)
     const [selectCode, setSelectCode] = React.useState(false)
     const [requestFocusCode, setRequestFocusCode] = React.useState(false)
-    const [defaultPrintCode, setDefaultPrintCode] = React.useState()
 
     const [requestOpen, setRequestOpen ] = React.useState(false)
 
-    const [selectPrinter, setSelectPrinter] = React.useState(false)
     const [loadingStates, setLoadingStates] = React.useState({
         GetOrder: false,
         FinishPacking: false,
@@ -44,6 +43,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const [titleDialog, setTitleDialog] = React.useState('')
     //toast
     const { showToast } = useToast();
+
+    const {handleSound} = useSound();
     //api service
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PACKAGE_COMPLETION_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
@@ -90,6 +91,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         setOrder(defaultOrder)
         setCodeOrder("")
         setIsEditInput(false)
+        handleSound('error')
     }, [APIGetOrder.error, APIFinishPacking.error,APIPrintLabelAgain.error])
 
     //Init UI
@@ -175,11 +177,9 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     React.useEffect(() => {
         const code = zustandMMKVStorage.getItem('PrinterCode')
-        if(code){
-            // zustandMMKVStorage.setItem("CodePrinter", JSON.stringify(code) )
-            setCodePrinter(JSON.parse(code.toString()))
-            setDefaultPrintCode(JSON.parse(code.toString()))
-
+        const parseCode = JSON.parse(code.toString())
+        if(parseCode){
+            setCodePrinter(parseCode)
         }else{
             setTitleDialog("Thông báo")
             setShowDialog(true)

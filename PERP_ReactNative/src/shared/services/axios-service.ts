@@ -5,9 +5,7 @@ import { API_METHOD_ENUM } from '../enum/api-method.enum';
 import { ApiHookResult } from '../models/M-ResultAPI.model';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import { ENUM_SCREEN_NAME } from '../enum/screen-name.enum';
-import { Platform, Vibration } from 'react-native';
-import SystemSetting from 'react-native-system-setting';
-import SoundPlayer from 'react-native-sound-player';
+
 
 type RequestPayload = {
     url: string,
@@ -16,67 +14,6 @@ type RequestPayload = {
     headers?: Record<string, string> | null;
     formData?: FormData;
 }
-// Định nghĩa các loại feedback
-type FeedbackType = 'success' | 'error' | 'warning' | 'info';
-
-// Hàm phát âm thanh
-const playSound = async (type: FeedbackType) => {
-    try {
-        switch (type) {
-            case 'success':
-                await SoundPlayer.playSoundFile('success', 'mp3');
-                break;
-            case 'error':
-                await SoundPlayer.playSoundFile('error', 'mp3');
-                break;
-            // case 'warning':
-            //     await SoundPlayer.playSoundFile('warning', 'mp3');
-            //     break;
-            // default:
-            //     await SoundPlayer.playSoundFile('notification', 'mp3');
-        }
-    } catch (error) {
-        console.log('Error playing sound:', error);
-    }
-};
-
-// Hàm kiểm tra và xử lý âm thanh và rung
-const handleFeedback = async (type: FeedbackType) => {
-    try {
-        // Lấy volume hiện tại của thiết bị
-        const volume = await SystemSetting.getVolume();
-        
-        
-        // Pattern rung theo loại
-        const vibrationPatterns = {
-            success: [0, 100], // Rung nhẹ một lần
-            error: [0, 400, 200, 400], // Rung mạnh hai lần
-            // warning: [0, 200, 100, 200], // Rung vừa hai lần
-            // info: [0, 100] // Rung nhẹ một lần
-        };
-
-        // Xử lý rung
-        if (Platform.OS === 'android') {
-            Vibration.vibrate(vibrationPatterns[type]);
-        } else {
-            // iOS thường chỉ hỗ trợ rung đơn giản
-            Vibration.vibrate();
-        }
-
-        // Điều chỉnh âm lượng nếu quá nhỏ
-        if (volume < 0.5) {
-            await SystemSetting.setVolume(0.5);
-            // Trả về âm lượng ban đầu sau 1 giây
-            setTimeout(async () => {
-                await SystemSetting.setVolume(volume);
-            }, 1000);
-        }
-         // Phát âm thanh
-         await playSound(type);
-    } catch (error) {
-        console.log('Error handling feedback:', error);
-    }
-};
 
 export const useApiHook = <T>({ url, method, params = null, headers = null, formData }: RequestPayload):ApiHookResult<T> => {
     const [data, setData] = useState<T | null>(null);
@@ -195,15 +132,6 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
             const statusCode = error.response?.status;
             const defaultMessage = error.response?.data?.message || 
                                  error.response?.data?.Message || 'Đã có lỗi xảy ra. Vui lòng thử lại.';
-
-             // Phát âm thanh và rung cho các lỗi nghiêm trọng
-        if (statusCode === 401 || statusCode === 403 || statusCode === 500) {
-            handleFeedback('error');
-        }
-        // Chỉ rung cho các lỗi nhẹ hơn
-        else if (statusCode === 400 || statusCode === 404) {
-            handleFeedback('error');
-        }
     
             switch (statusCode) {
                 case 400:
@@ -290,7 +218,6 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
             try {
                 const response = await makeRequest(config);
                 setData(response.data);
-                await handleFeedback('success');
                 return response.data;
             } catch (error) {
                 // Xử lý refresh token nếu là lỗi 401
@@ -298,7 +225,6 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
                     try {
                         const newToken = await refreshToken();
                         if (!newToken){
-                            handleFeedback('error');
                             onLogOut();
                         }
                         const newConfig = createAxiosConfig(newToken);
@@ -308,7 +234,6 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
                         return retryResponse.data;
                         
                     } catch (refreshError) {
-                        handleFeedback('error');
                         onLogOut();
                         throw refreshError;
                     }
