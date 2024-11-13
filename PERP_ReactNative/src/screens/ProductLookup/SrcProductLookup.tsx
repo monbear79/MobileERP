@@ -43,6 +43,9 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   const [requestGetStock, setRequestGetStock] = React.useState<MRequestGetStockModel>()
   const [statusGetStock, setStatusGetStock] = React.useState(-1)
 
+  const [selectCode, setSelectCode] = React.useState(false)
+  const [requestFocusCode, setRequestFocusCode] = React.useState(false)
+
   //Loading
   const token = zustandMMKVStorage.getItem('token');
   const [loading, setLoading] = React.useState(false)
@@ -140,57 +143,77 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   // };
 
 //todo - config lại sau
-  const APIGetAllStockWarehouse = async (barcode, warehosue, status) => {
-    const ime = zustandMMKVStorage.getItem("IMEI");
-    const printerCode = zustandMMKVStorage.getItem("PrinterCode");
-    const company = zustandMMKVStorage.getItem("Company");
-    try {
+const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
+  const ime = zustandMMKVStorage.getItem("IMEI");
+  const printerCode = zustandMMKVStorage.getItem("PrinterCode");
+  const company = zustandMMKVStorage.getItem("Company");
+  
+  try {
+    if(status == 0){
       setLoading(true)
-      if (!barcode?.trim() || listIDWareHouse.length == 0) {
-        //optional
-        resetAllStockToZero()
-        return
+    }
+
+    if (!barcode?.trim() || listIDWareHouse.length == 0) {
+      resetAllStockToZero();
+      return null;
+    }
+
+    const requestBody = {
+      Barcode: barcode,
+      ListOfWH: warehouse,
+    };
+
+    const urlAPI = await getLinkAPI("GetStockAllWarehouse");
+    const response = await fetch(urlAPI, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        'Company': company ? JSON.parse(company.toString()) : 1,
+        'IME': ime ? JSON.parse(ime.toString()) : '',
+        'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '',
+      },
+      body: JSON.stringify(requestBody)
+    });
+
+    const jsonData = await response.json();
+    
+    if (!jsonData.Message) {
+      await handleSeStockWareHouse(jsonData[0]);
+      if (status == 0) {
+        showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
       }
-      const requestBody = {
-        Barcode: barcode,
-        ListOfWH: warehosue,
+      return {
+        success: true,
+        warehouse: warehouse[0]
       };
-      const urlAPI: string = await getLinkAPI("GetStockAllWarehouse")
-      const response = await fetch(urlAPI, {
-        method: 'POST', // Phương thức là POST
-        headers: {
-          'Content-Type': 'application/json', // Định dạng dữ liệu gửi
-          'Authorization': `Bearer ${token}`,
-          'Company': company ? JSON.parse(company.toString()) : 1,
-          'IME': ime ? JSON.parse(ime.toString()) : '',
-          'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '', 
-        },
-        
-        body: JSON.stringify(requestBody)
-      });
-      
-      const jsonData = await response.json();
-      if (!jsonData.Message) {
-        await handleSeStockWareHouse(jsonData[0])
-        if (status == 0) {
-          showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
-        }
-      } else {
+    } else {
+      if (status == 0) {
+        await handleUncheckWarehouse(currentWarehouseChange)
         setShowDialog(true)
         setMessageDialog(jsonData.Message)
-        if (status == 0) {
-          await handleUncheckWarehouse(currentWarehouseChange)
-        } else {
-          listWarehouseStockError.push(warehosue)
-        }
       }
-      setLoading(false)
-    } catch (error) {
-      setLoading(false)
-      setShowDialog(true)
-      setMessageDialog(error)
+      return {
+        success: false,
+        warehouse: warehouse[0],
+        message: jsonData.Message
+
+      };
     }
-  };
+  } catch (error) {
+    if(status == 0){
+      setShowDialog(true)
+      setMessageDialog(error.toString())
+    }
+    return {
+      success: false,
+      warehouse: warehouse[0],
+      message: error.toString() 
+    };
+  } finally{
+    setLoading(false);
+  }
+};
 
   //#region Function Logic
   /**
@@ -219,6 +242,16 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
    * @param newValue 
    */
   const handleValueChange = (warehosue, newValue) => {
+   //reset state
+   if(newValue == false){
+    
+     listWarehouseStock.find(s => {
+       if(s.Code == warehosue.Code && s.Checked != newValue){
+         return s.Stock = 0
+       }
+     })
+   }
+    
     setCurrentWarehouseChange(warehosue)
     const updatedData = listWarehouseStock.map(item => {
       if (item.Code === warehosue.Code) {
@@ -228,8 +261,11 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
     });
 
     setListWarehouseStock(updatedData);
+    
     handleSelectedWareHouse(warehosue.Code)
   };
+
+
 
   //   /**
   //  * Hàm bắt sự kiện khi checkbox thay đổi
@@ -258,6 +294,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
         }
         return item;
       });
+     
       return updatedData;
     });
     handleSelectedWareHouse(ID);
@@ -268,7 +305,18 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
    * @param data 
    */
   const handleGetBarcode = (data) => {
-    setBarcode(data)
+    setSelectCode(false)
+    setRequestFocusCode(false)
+    if(data){
+      if(barcode == data){
+        APIGetProductInf.fetchData();
+      }
+      setBarcode(data)
+    }else{
+      setProduct(new MProductInfoModel());
+      resetAllStockToZero()
+      showToast("Barcode không được để trống",ENumToastType.WARNING)
+    }
   }
 
   /**
@@ -327,6 +375,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
 
     // Cập nhật listWarehouseStock với giá trị mới
     setListWarehouseStock(updatedWareHouse);
+    setProduct(new MProductInfoModel())
   };
 
   const handleCloseDialog = () => {
@@ -381,37 +430,69 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
       }
       setStatusGetStock(0)
       setRequestGetStock(req)
-
       APIGetAllStockWarehouse(barcode, [currentWarehouseIDChange], 0)
+      
+      console.log('fetch từng item')
     }
   }, [currentWarehouseIDChange])
 
 
-  React.useEffect(() => {
-    const fetchData = async () => {
-      if (product?.Barcode) {
-        try {
-          for (const element of listIDWareHouse) {
-            await APIGetAllStockWarehouse(barcode, [element], 1);
-          }
-          if (listIDWareHouse.length > 0) {
-            showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
-          }
+  // Thêm state để theo dõi tiến trình
+const [isLoadingWareHouses, setIsLoadingWareHouses] = React.useState(false);
 
-          if (listWarehouseStockError.length > 0) {
-            listWarehouseStockError.forEach(element => {
-              handleUncheckWarehouseByID(element[0])
+
+React.useEffect(() => {
+  const fetchData = async () => {
+    if (product?.Barcode) {
+      try {
+        setIsLoadingWareHouses(true);
+        let completedWarehouses = 0;
+
+        // Tạo mảng promises với callback để cập nhật tiến trình
+        const fetchPromises = listIDWareHouse.map(warehouseId => {
+          return APIGetAllStockWarehouse(barcode, [warehouseId], 1)
+            .then(result => {
+              completedWarehouses++;
+              setIsLoadingWareHouses(warehouseId);
+              return result;
             });
-          }
-        } catch (error) {
-          console.log("Có lỗi xảy ra:", error);
-        } finally {
-        }
-      }
-    };
+        });
 
-    fetchData();
-  }, [product]);
+        // Thực thi tất cả promises song song
+        const results = await Promise.all(fetchPromises);
+        
+        // Xử lý kết quả
+        const errors = results.filter(result => !result.success);
+        const successes = results.filter(result => result.success);
+
+        // Xử lý thành công
+        if (successes.length > 0) {
+          showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
+        }
+
+        // Xử lý lỗi
+        if (errors.length > 0) {
+          errors.forEach(error => {
+            handleUncheckWarehouseByID(error.warehouse);
+          });
+
+          const errorMessages = errors.map(error => error.message).join('\n');
+          setShowDialog(true);
+          setMessageDialog(errorMessages);
+        }
+
+      } catch (error) {
+        console.log("Có lỗi xảy ra:", error);
+        setShowDialog(true);
+        setMessageDialog(error.toString());
+      } finally {
+        setIsLoadingWareHouses(false);
+      }
+    }
+  };
+
+  fetchData();
+}, [product]);
 
   React.useEffect(() => {
     const backAction = () => {
@@ -432,6 +513,8 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
     if(APIGetProductInf.error){
         resetAllStockToZero()
         showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
+        setSelectCode(true)
+        setRequestFocusCode(true)
         return
     }
 
@@ -463,10 +546,19 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
     setLoading(loadingStates.some(loading => loading));
   }, [APIGetProductInf.loading, APIGetAllWareHouse.loading]);
 
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('vi-VN', {
+        style: 'currency',
+        currency: 'VND',
+    }).format(amount);
+};
+
+
   //#region Render UI
   return (
     <View>
       <CLoading loading={loading} />
+     {!loading && <CLoading loading={isLoadingWareHouses} />}
       <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <ScrollView>
 
@@ -474,7 +566,7 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
           {/* Barcode */}
           <View style={[styles.area, styles.area1]} >
             <View style={styles.barcodeArea}>
-              <CCustomInput isFocus={true} onBlurValue={handleGetBarcode} label="Barcode" showScanButton={true} />
+              <CCustomInput isFocus={true} selectTextOnFocus={true} focusable={selectCode}  requestFocus={requestFocusCode}   onBlurValue={handleGetBarcode} label="Barcode" showScanButton={true} />
               <View style={styles.area}>
                 <Text style={checkNameProduct(product?.VNName).haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct(product?.VNName).name}</Text>
               </View>
@@ -500,17 +592,17 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
           <View style={styles.area}>
             <Text style={styles.title}>Giá bán</Text>
 
-            <Text style={[styles.price]}>{`${product?.UnitPrice || 0}đ`}</Text>
+            <Text style={[styles.price]}>{ product?.UnitPrice ? formatCurrency(product?.UnitPrice) : formatCurrency(0)}</Text>
 
             {product?.BasePrice != product?.UnitPrice && (
               <Text style={[styles.price, styles.priceRed]}>
-                {`${product.BasePrice}đ`}
+                {formatCurrency(product?.BasePrice)}
               </Text>
             )}
 
             {product?.MembershipPrice != product?.UnitPrice && (
               <Text style={[styles.price, styles.priceGreen]}>
-                {`${product.MembershipPrice}đ`}
+                {formatCurrency(product?.MembershipPrice)}
               </Text>
             )}
           </View>

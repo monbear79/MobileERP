@@ -12,9 +12,9 @@ const getHeight = () => {
 const styles = StyleSheet.create({
     container:{
         // height: '100%',
-        width: '100%',
+        // width: '100%',
         backgroundColor: 'white',
-        height: getHeight()
+        height: getHeight() - 90
     },
 
     viewArea:{
@@ -63,8 +63,6 @@ const styles = StyleSheet.create({
         flexDirection:'row',
         justifyContent: 'space-between',
         alignItems:'center',
-        // position: 'absolute',
-        // bottom: 0,
         gap: 4
     },
     btnAction:{

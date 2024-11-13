@@ -73,12 +73,15 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setShowDialog(true)
             setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu: ${APIGetOrder.error}`)
             setTitleDialog("Lỗi Server")
+            handleSound('error')
         }
         if (APIFinishPacking.error) {
+            
             setOrder(defaultOrder)
             setCodeOrder(null)
             setStatusCode(-1)
 
+            //message
             setShowDialog(true)
             setTitleDialog("Lỗi Server")
             setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.error}`)
@@ -91,7 +94,6 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         setOrder(defaultOrder)
         setCodeOrder("")
         setIsEditInput(false)
-        handleSound('error')
     }, [APIGetOrder.error, APIFinishPacking.error,APIPrintLabelAgain.error])
 
     //Init UI
@@ -122,6 +124,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                     setSelectCode(true)
    
                 }
+                handleSound('success')
                 setStatusCode(APIGetOrder.data.StatusCode)
                 setCodeOrder(cartNo)
         
@@ -131,6 +134,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 setOrder({ ...defaultOrder, CartNo: cartNo })
                 showToast(`không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`, ENumToastType.ERROR)
                 setRequestFocusCode(true)
+                handleSound('error')
             }
         }
     }, [APIGetOrder.data]);
@@ -177,10 +181,11 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     React.useEffect(() => {
         const code = zustandMMKVStorage.getItem('PrinterCode')
-        const parseCode = JSON.parse(code.toString())
-        if(parseCode){
+        if(code){
+            const parseCode = JSON.parse(code.toString())
             setCodePrinter(parseCode)
-        }else{
+        }
+        else{
             setTitleDialog("Thông báo")
             setShowDialog(true)
             setMessageDialog("Mã máy in không hợp lệ. Vui lòng quét lại mã QR")
@@ -260,16 +265,28 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     //     }
     // }
 
-    const handleGetPrintCode = React.useCallback(async(data) => {
-        zustandMMKVStorage.setItem('PrinterCode', JSON.stringify(data))
+    const handleGetPrintCode = React.useCallback(async (data) => {
         if (data) {
-            setCodePrinter(data)
-        }else{
-            setShowDialog(true)
-            setMessageDialog("Mã máy không được để trống")
-            setTitleDialog("Lỗi")
+            zustandMMKVStorage.setItem('PrinterCode', JSON.stringify(data));
+            setCodePrinter(data);
+            showToast('Lấy Mã máy in thành công', 1);
+        } else {
+            setCodePrinter(data);
+            setShowDialog(true);
+            setMessageDialog("Mã máy không được để trống");
+            setTitleDialog("Lỗi");
         }
-      },[]);
+    }, []);
+
+    React.useEffect(() => {
+        if(!codePrinter){
+           const code = zustandMMKVStorage.getItem('PrinterCode')
+           if(code){
+               const parseCode = JSON.parse(code.toString())
+               setCodePrinter(parseCode);
+           }
+        }
+    }, [codePrinter]);
 
     //new
     const handlePrintLabel = (order: MPackedOrder) => {
@@ -286,12 +303,12 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         }
     }, [APIPrintLabelAgain.data]);
 
-    React.useEffect(() => {
-        if(requestOpen){
-            setRequestFocusCode(true)
-        }
-        setRequestOpen(false)
-    }, [requestOpen])
+    // React.useEffect(() => {
+    //     if(requestOpen){
+    //         setRequestFocusCode(true)
+    //     }
+    //     setRequestOpen(false)
+    // }, [requestOpen])
 
 
 
@@ -299,6 +316,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
 //#region Render
     return (
+        <ScrollView>
         <View style={styles.container}>
             <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
             <CDialog visible={showDialog} onClose={handleCloseDialog} title={titleDialog} message={messageDialog} />
@@ -417,6 +435,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 </TouchableOpacity>
             </View>
         </View>
+        </ScrollView>
 
     )
 }

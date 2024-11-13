@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as React from 'react';
 import styles from "./SysLoginStyles";
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
@@ -9,6 +9,7 @@ import {
   TextInput, 
   TouchableOpacity, 
   Image, 
+  Keyboard,
 } from 'react-native';
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import Validator from '@/shared/utils/dataValidate';
@@ -37,6 +38,7 @@ const SrcSysLogin: React.FC = (props: any) => {
     const getTokenAPI = apiService.auth.GetToken(loginParams);
 
     const {setConfig } = useConfigStore();
+    const inputRef = useRef(null);
 
    useEffect(() => {
     zustandMMKVStorage.removeItem("stateLogin")
@@ -109,10 +111,13 @@ useEffect(() => {
     if (getTokenAPI.error && loginParams) {
       // Vui lòng kiểm tra lại thông tin đăng nhập hoặc Cấu hình Server:
         showToast(`Đăng nhập thất bại! ${getTokenAPI.error}`, ENumToastType.ERROR);
+        inputRef.current.focus();
+        
     }
 }, [getTokenAPI.error]);
 
 const handleLoginPress = useCallback(() => {
+  
     if (!Validator.hasValue(email)) {
         showToast("Bạn chưa nhập vào Tài khoản", ENumToastType.WARNING);
         return;
@@ -122,10 +127,10 @@ const handleLoginPress = useCallback(() => {
         showToast("Bạn chưa nhập vào Mật khẩu", ENumToastType.WARNING);
         return;
     }
-
     try {
         const params = {[email]:password};
         setLoginParams(params);
+        Keyboard.dismiss();
     } catch (err) {
         showToast(`Đăng nhập thất bại: ${err}`, ENumToastType.ERROR);
     }
@@ -155,6 +160,7 @@ const handleLoginPress = useCallback(() => {
           <FontAwesomeIcon icon={faEnvelope} size={20} color="gray" style={styles.icon} />
             <TextInput
               style={[styles.input]}
+              autoFocus={true}
               placeholder="Tài khoản"
               value={email}
               onChangeText={handleEmailChange}
@@ -167,6 +173,7 @@ const handleLoginPress = useCallback(() => {
           <View style={[styles.inputContainer, passwordFocused && styles.inputFocused]}>
           <FontAwesomeIcon icon={faLock} size={20} color="gray" style={styles.icon} />
             <TextInput
+              ref={inputRef}
               style={[styles.input]}
               placeholder="Mật khẩu"
               value={password}

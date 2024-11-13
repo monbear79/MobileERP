@@ -133,7 +133,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
                 </View>
             </Modal>
             <View>
-                <CCustomSearch onBlurValue={handleGetKeySearch} height={45} placeholder="Tìm sản phẩm theo tên, barcode" />
+                <CCustomSearch   onBlurValue={handleGetKeySearch} height={45} placeholder="Tìm sản phẩm theo tên, barcode" />
             </View>
 
             <View style={styles.headList}>

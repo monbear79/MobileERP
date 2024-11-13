@@ -1,16 +1,17 @@
-import { createContext, useState, useContext, ReactNode } from 'react';
+import { createContext, useState, useContext, ReactNode, useCallback } from 'react';
 import { ENumToastType } from '../enum/toast-type.enum';
 
-// Định nghĩa kiểu cho toast state
-export interface ToastState {
+// Định nghĩa kiểu cho toast message
+export interface ToastMessage {
+  id: number;
   message: string;
-  visible: boolean;
   type: ENumToastType;
+  timestamp: number;
 }
 
 // Định nghĩa kiểu cho context
 export interface ToastContextType {
-  toast: ToastState;
+  toast: ToastMessage | null;
   showToast: (message: string, type?: ENumToastType) => void;
 }
 
@@ -19,16 +20,38 @@ export const ToastContext = createContext<ToastContextType | undefined>(undefine
 
 // Hook để tạo logic cho Toast
 export const useToastLogic = (): ToastContextType => {
-  const [toast, setToast] = useState<ToastState>({ visible: false, message: '', type: ENumToastType.INFO });
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [toastTimer, setToastTimer] = useState<NodeJS.Timeout | null>(null);
 
-  const showToast = (message: string, type: ENumToastType = ENumToastType.INFO) => {
-    setToast({ message, visible: true, type });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, visible: false }));
-    }, 2000);
+  const showToast = useCallback((message: string, type: ENumToastType = ENumToastType.INFO) => {
+    // Nếu có timer cũ, clear nó đi
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+
+    const newToast: ToastMessage = {
+      id: Date.now(), 
+      message,
+      type,
+      timestamp: Date.now()
+    };
+
+    // Đặt toast mới
+    setToast(newToast);
+
+    // Tạo timer mới
+    const timer = setTimeout(() => {
+      setToast(null);
+    }, 2000); // Thời gian hiển thị mặc định
+
+    // Lưu timer để có thể clear nếu cần
+    setToastTimer(timer);
+  }, [toastTimer]);
+
+  return { 
+    toast, 
+    showToast 
   };
-
-  return { toast, showToast };
 };
 
 // Custom hook để sử dụng toast

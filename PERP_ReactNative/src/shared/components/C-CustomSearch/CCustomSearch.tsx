@@ -33,6 +33,7 @@ const CCustomSearch: React.FC<CCustomSearchProps> = ({height = 35, placeholder =
                     styles.input,
                     isFocusInput && styles.focusedInput
                 ]}
+                
                 placeholder={placeholder}
                 onFocus={() => setIsFocusInput(true)}
                 onBlur={() => {
@@ -42,6 +43,7 @@ const CCustomSearch: React.FC<CCustomSearchProps> = ({height = 35, placeholder =
                     }
                 }}
                 onChangeText={handleChangeText}
+                // autoFocus={true}
             />
         </View>
     )
