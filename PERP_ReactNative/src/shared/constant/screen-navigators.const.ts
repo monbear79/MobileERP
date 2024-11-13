@@ -2,7 +2,6 @@ import { MScreenModel } from "@/shared/models/M-Screen.model.ts";
 import { LoginScreen } from "@/screens";
 import { ConfigScreen } from "@/screens/Login";
 import { DashboardScreen, EndShiftScreen } from "@/screens";
-import { ProductDetailScreen } from "@/screens/Product";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import { ReceiveTranferDetailScreen, ReceiveTranferListScreen } from "@/screens/ReceiveTransfer";
 import { ProductLookupScreen } from "@/screens/ProductLookup";
@@ -134,22 +133,7 @@ export const ScreenList: MScreenModel[] = [
         nameDescription:'Lập danh sách sản phẩm',
         subTitle:"Danh sách sản phẩm đã quét"
     },
-    //#endregion
-    // {
-    //     name: 'item3',
-    //     component: DashboardScreen,
-    //     children: [],
-    //     icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
-    //     nameDescription:'In tem sản phẩm',
-    // },
-    // {
-    //     name: 'item4',
-    //     component: DashboardScreen,
-    //     children: [],
-    //     icon:'https://upload.wikimedia.org/wikipedia/vi/thumb/a/a1/Man_Utd_FC_.svg/2021px-Man_Utd_FC_.svg.png',
-    //     nameDescription:'Lập danh sách hàng hóa',
-    // },
-
+   
 
     //#region ĐÓNG CA BÁN HÀNG
     {
