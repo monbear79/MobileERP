@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 130
+        height: getHeight() - 150
     },
 
     area:{
@@ -72,11 +72,12 @@ const styles = StyleSheet.create({
     },
 
     btnArea:{
-        width: '100%',
+        
         backgroundColor: 'white',
         flexDirection:'row',
         justifyContent: 'space-between',
         alignItems:'center',
+        gap:10
 
     },
     btnAction:{

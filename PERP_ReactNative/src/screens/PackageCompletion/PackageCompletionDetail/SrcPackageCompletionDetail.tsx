@@ -291,7 +291,12 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     //new
     const handlePrintLabel = (order: MPackedOrder) => {
         if(order.Code != 0){
-            APIPrintLabelAgain.fetchData();
+            if(Validator.hasValue(codePrinter)){
+                APIPrintLabelAgain.fetchData();
+            }else{
+                setShowDialog(true);
+                setMessageDialog("Mã máy in không được để trống");  
+            }
         }
     }
 
@@ -420,7 +425,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                 {/* Hiển thị nút dưới nếu codeOrder có giá trị */}
                 {codeOrder && (
-                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete, statusCode != 0 ? {pointerEvents: 'none', opacity: 0.7} : {} ]} onPress={() => handlePrintLabel(order)}>
+                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete, statusCode != 0? {pointerEvents: 'none', opacity: 0.7} : {} ]} onPress={() => handlePrintLabel(order)}>
                         <FontAwesomeIcon icon={faPrint} size={20} color="white" />
                         <Text numberOfLines={2} style={styles.textBtnCen}>
                             {codeOrder}

@@ -131,23 +131,23 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
         if (axios.isAxiosError(error)) {
             const statusCode = error.response?.status;
             const defaultMessage = error.response?.data?.message || 
-                                 error.response?.data?.Message || 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+                                 error.response?.data?.Message;
     
             switch (statusCode) {
                 case 400:
-                    return `Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin. ${defaultMessage}`;
+                    return `Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin. ${defaultMessage ? defaultMessage : ''}`;
                 case 401:
-                    return `Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. ${defaultMessage}`;
+                    return `Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. ${defaultMessage ? defaultMessage : ''}`;
                 case 403:
-                    return `Bạn không có quyền thực hiện thao tác này. ${defaultMessage}`;
+                    return `Bạn không có quyền thực hiện thao tác này. ${defaultMessage ? defaultMessage : ''}`;
                 case 404:
-                    return `Không tìm thấy dữ liệu yêu cầu. ${defaultMessage}`;
+                    return `Không tìm thấy dữ liệu yêu cầu. ${defaultMessage ? defaultMessage : ''}`;
                 case 500:
-                    return `Lỗi hệ thống. Vui lòng thử lại sau. ${defaultMessage}`;
+                    return `Lỗi hệ thống. Vui lòng thử lại sau. ${defaultMessage ? defaultMessage : ''}`;
                 case 502:
-                    return `Máy chủ đang bảo trì. Vui lòng thử lại sau. ${defaultMessage}`;
+                    return `Máy chủ đang bảo trì. Vui lòng thử lại sau. ${defaultMessage ? defaultMessage : ''}`;
                 case 503:
-                    return `Dịch vụ tạm thời không khả dụng. ${defaultMessage}`;
+                    return `Dịch vụ tạm thời không khả dụng. ${defaultMessage ? defaultMessage : ''}`;
                 default:
                     return defaultMessage;
             }
@@ -176,7 +176,9 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
             });
 
             const newToken = response?.data.access_token;
+            const newRefreshToken = response?.data.refresh_token;
             if (newToken) {
+                zustandMMKVStorage.setItem('refreshToken',newRefreshToken);
                 zustandMMKVStorage.setItem('token', newToken);
                 return newToken;
             }
@@ -197,7 +199,6 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
             console.log('fetchData called with params:', params); // Thêm log
             console.log("api: ", url);
             console.log("printer "+printerCode);
-            console.log("company "+company);
 
             setLoading(true);
             setError(null);
@@ -238,7 +239,6 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
                         throw refreshError;
                     }
                 }
-                console.log('call api error: '+ error)
                 setError(error)
                 throw error;
             }

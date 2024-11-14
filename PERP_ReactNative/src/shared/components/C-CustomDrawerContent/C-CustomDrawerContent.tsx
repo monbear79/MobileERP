@@ -44,9 +44,23 @@ function CCustomDrawerContent(props) {
 	  const [selectedDropdownValue, setSelectedDropdownValue] = useState(null);
 	  useEffect(() => {
 		if (data && data.length > 0) {
-		  setSelectedDropdownValue(data[0].Code);
+			const company = zustandMMKVStorage.getItem("Company")
+			if (company) {
+				setSelectedDropdownValue(JSON.parse(company.toString()));
+			}else{
+				setSelectedDropdownValue(data[0].Code);
+			}
 		}
 	  }, [data]);
+
+	//   useEffect(() => {
+	// 	const company = zustandMMKVStorage.getItem("Company")
+	// 	if (company) {
+
+	// 	  setSelectedDropdownValue(JSON.parse(company.toString()));
+	// 	}
+	//   }, [data]);
+
 
 	  //#region Button click
 	  const [pressedButtons, setPressedButtons] = useState({

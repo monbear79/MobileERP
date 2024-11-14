@@ -54,7 +54,7 @@ const SrcEndShift: React.FC = ((props: any) => {
                         <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={[styles.btnAction, styles.btnClose]}>
-                        <Text style={styles.textBtn}>XÓA ĐỢT GIAO HÀNG</Text>
+                        <Text style={styles.textBtn}>ĐÓNG CA LÀM VIỆC</Text>
                     </TouchableOpacity>
                 </View>
             </View>

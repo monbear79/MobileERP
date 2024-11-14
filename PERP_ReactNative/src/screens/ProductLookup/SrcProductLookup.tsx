@@ -147,7 +147,6 @@ const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
   const ime = zustandMMKVStorage.getItem("IMEI");
   const printerCode = zustandMMKVStorage.getItem("PrinterCode");
   const company = zustandMMKVStorage.getItem("Company");
-  
   try {
     if(status == 0){
       setLoading(true)
@@ -458,7 +457,7 @@ React.useEffect(() => {
             });
         });
 
-        // Thực thi tất cả promises song song
+        // Thực thi tất cả promises song song - đa luồng
         const results = await Promise.all(fetchPromises);
         
         // Xử lý kết quả
