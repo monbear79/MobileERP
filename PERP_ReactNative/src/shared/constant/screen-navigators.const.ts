@@ -1,7 +1,7 @@
 import { MScreenModel } from "@/shared/models/M-Screen.model.ts";
-import { LoginScreen } from "@/screens";
-import { ConfigScreen } from "@/screens/Login";
-import { DashboardScreen, EndShiftScreen } from "@/screens";
+import { LoginScreen,ConfigScreen } from "@/screens/Login";
+import { DashboardScreen } from "@/screens/Dashborad";
+import { EndShift,OpenShift } from "@/screens/Shift";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import { ReceiveTranferDetailScreen, ReceiveTranferListScreen } from "@/screens/ReceiveTransfer";
 import { ProductLookupScreen } from "@/screens/ProductLookup";
@@ -135,16 +135,39 @@ export const ScreenList: MScreenModel[] = [
     },
    
 
-    //#region ĐÓNG CA BÁN HÀNG
+    //#region Shift
+
+    //Mở ca
+    {
+        name: ENUM_SCREEN_NAME.OPEN_SHIFT_SCREEN,
+        component: OpenShift,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Mở Ca Bán Hàng'
+    },
+    //Đóng ca
     {
         name: ENUM_SCREEN_NAME.END_SHIFT_SCREEN,
-        component: EndShiftScreen,
+        component: EndShift,
         children: [],
         nameDescription:'Đóng ca bán hàng',
-        subTitle:'Danh sách đơn hàng'
     },
    //#endregion
 
+   //#region BÁN HÀNG TRÊN EDA
+   
+   
+    //#endregion
+
+    //#region TRẢ HÀNG POS
+   {
+    name: ENUM_SCREEN_NAME.MARKETPLACE_RETURNS,
+    component: OpenShift,
+    children: [],
+    nameDescription:'Trả hàng POS',
+    subTitle:'Hóa đơn mua hàng'
+    },
+    //#endregion
     
 
 

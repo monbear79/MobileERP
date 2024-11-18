@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
-import styles from './SrcEndShiftStyles';
+import styles from '../SrcEndShiftStyles';
 import CCustomInput from '@/shared/components/C-CustomInput/CCustomInput';
 import { useNavigation } from '@react-navigation/native';
 

@@ -33,7 +33,6 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
 
 //#region api
 
-
     // Gọi API và cập nhật state khi có dữ liệu
     useEffect(() => {
       const fetchApiData = async () => {

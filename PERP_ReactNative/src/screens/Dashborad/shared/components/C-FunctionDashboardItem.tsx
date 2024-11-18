@@ -21,7 +21,10 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
     useEffect(() => {
         const prefetchImage = async () => {
             try {
-                await Image.prefetch(dataFunction.ImageSetting);
+                if(dataFunction){
+                    await Image.prefetch(dataFunction.ImageSetting);
+                }
+                
                 setImageLoaded(true);
                 Animated.timing(slideAnim, {
                     toValue: 1,
@@ -37,6 +40,7 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
     }, []);
     
     return (
+        dataFunction ? (
         <TouchableWithoutFeedback onPress={onPress}>
             <View style={styleFunctionItem.card}>
                 <View style={styleFunctionItem.imageContainer}>
@@ -48,7 +52,7 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
                     
                     {imageLoaded && (
                         <View style={styleFunctionItem.imageWrapper}>
-                            <Image
+                          <Image
                                 source={{ uri: dataFunction.ImageSetting }}
                                 style={styleFunctionItem.imageFunction}
                                 resizeMode="cover"
@@ -73,7 +77,7 @@ const PFunctionDashboardItem = ({dataFunction, navigation })  =>{
                     {dataFunction.Vietnamese}
                 </Text>
             </View>
-        </TouchableWithoutFeedback>
+        </TouchableWithoutFeedback> ) : null
     )
 }
 

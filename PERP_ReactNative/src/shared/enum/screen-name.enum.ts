@@ -4,6 +4,7 @@ export enum ENUM_SCREEN_NAME {
     // HOME_SCREEN = 'Home',
     // PRODUCT_DETAIL_SCREEN = 'ProductDetail',
     END_SHIFT_SCREEN = 'EndShift',
+    OPEN_SHIFT_SCREEN = 'BanHangTrenEDA.MoCaBanHangActivity',
 
     DASHBOARD_SCREEN = 'Dashboard',
 
@@ -24,5 +25,11 @@ export enum ENUM_SCREEN_NAME {
 
     PRODUCT_LIST_CREATOR_DETAIL_SCREEN = 'LapDanhSachSanPham.DanhsachLapDanhSachSanPhamActivity',
     PRODUCT_LIST_CREATOR_LIST_SCREEN = 'ProductListCreatorList',
+
+    //bán hàng trên EDA
+    ONLINE_MARKETPLACE = 'BanHangTrenEDA.MoCaBanHangActivity',
+
+    //trả hàng trên EDA
+    MARKETPLACE_RETURNS = 'TraHangPOS.TraHangPOSActivity'
 }
 

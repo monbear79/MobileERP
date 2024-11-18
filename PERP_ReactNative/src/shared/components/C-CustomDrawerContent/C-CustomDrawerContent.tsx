@@ -66,7 +66,7 @@ function CCustomDrawerContent(props) {
 	  const [pressedButtons, setPressedButtons] = useState({
 		home: false,
 		endShift: false,
-		openShift: false,
+		// openShift: false,
 		logOut:false
 	  });
 
@@ -169,15 +169,16 @@ function CCustomDrawerContent(props) {
             <Text style={styles.textBtnNavigate}>Đóng ca làm việc</Text>
           </TouchableOpacity>
 
-		  <TouchableOpacity 
+		  {/* <TouchableOpacity 
             style={[styles.btnNavigate, pressedButtons.openShift ? styles.btnPressed : {}]}
 			onPressIn={() => handlePressIn('openShift')}
           	onPressOut={() => handlePressOut('openShift')}
 			activeOpacity={0.5}
+			onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.OPEN_SHIFT_SCREEN)}
           >
             <Image style={styles.icon} source={require('../../../assets/images/icon-clock-approve.png')}/>
             <Text style={styles.textBtnNavigate}>Mở ca làm việc</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
 
       </View>

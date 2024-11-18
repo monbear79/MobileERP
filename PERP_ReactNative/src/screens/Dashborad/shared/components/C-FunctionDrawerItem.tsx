@@ -22,29 +22,34 @@ const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
 	  };
     
     return (
-        <TouchableOpacity 
-        style={[isPressed ? styleFunctionItem.btnPressed : {}]}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.5}
-        onPress={onPress}>
-            <View style={styleFunctionItem.card}>
-                <View style={styleFunctionItem.imageFunction}>
-                    <Image 
-                        style={styleFunctionItem.image}
-                        source={{
-                            uri: dataFunction.ImageSetting
-                        }}
-                        // tintColor="white"
-                    />
+        dataFunction ? (
+            <TouchableOpacity 
+                style={[isPressed ? styleFunctionItem.btnPressed : {}]}
+                onPressIn={handlePressIn}
+                onPressOut={handlePressOut}
+                activeOpacity={0.5}
+                onPress={onPress}
+            >
+                <View style={styleFunctionItem.card}>
+                    <View style={styleFunctionItem.imageFunction}>
+                        <Image 
+                            style={styleFunctionItem.image}
+                            source={{
+                                uri: dataFunction.ImageSetting
+                            }}
+                            // tintColor="white"
+                        />
+                    </View>
+                   
+                   <Text style={styleFunctionItem.nameFunction}>
+                        {dataFunction.Vietnamese}
+                    </Text>
+                    
                 </View>
-               
-                <Text style={styleFunctionItem.nameFunction}>
-                    {dataFunction.Vietnamese}
-                </Text>
-            </View>
-          
-        </TouchableOpacity>
+              
+            </TouchableOpacity>
+        ) : null
+        
         
         
     )
