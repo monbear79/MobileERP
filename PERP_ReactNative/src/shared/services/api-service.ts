@@ -79,7 +79,7 @@ export const useApiService = () => {
 
    interface DynamicApis {
     [key: string]: (params?: any) => ApiHookResult<any>;
-  }
+}
   
   const createDynamicApi = (apiList: MFunctionAPIModel[]): DynamicApis => {
     const dynamicApis: DynamicApis = {};

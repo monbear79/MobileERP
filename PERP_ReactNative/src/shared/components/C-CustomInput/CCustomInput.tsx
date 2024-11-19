@@ -8,6 +8,7 @@ import CheckBox from "@react-native-community/checkbox";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CScreenScanner from "../C-CustomScanner/CustomScanner";
+import Validator from "@/shared/utils/dataValidate";
 
 
 class CCustomInputProps {
@@ -18,6 +19,7 @@ class CCustomInputProps {
     showLockChecked?: boolean;
     titleLockChecked?: string;
     typeInput?: string;
+    placeholder?:string;
     value?: string | number; 
     onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
     onBlurValue?: (text: string) => void;
@@ -36,6 +38,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     height = 35,
     editable = true,
     showLockChecked = false,
+    placeholder = '',
     value = '', // Nhận giá trị từ props
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
@@ -60,9 +63,9 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
         if (isNumber) {
             // Xử lý chỉ cho phép nhập số nguyên, ngay cả khi người dùng xóa để nhập lại
             const sanitizedData = data.replace(/[^0-9]/g, ""); // Loại bỏ các ký tự không phải là số
-            setValueInput(sanitizedData);
+            setValueInput(Validator.formatNumber(sanitizedData));
             if (onChangeValue) {
-                onChangeValue(sanitizedData);
+                onChangeValue(Validator.formatNumber(sanitizedData));
             }
         } else {
             setValueInput(data);
@@ -161,11 +164,11 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                             isFocusInput && styles.focusedInput,
                             isNumber ? {textAlign: 'right'} : {}
                         ]}
-                        value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
+                        value={typeof valueInput === 'number' ? Validator.formatNumber(valueInput.toString()) : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
                         showSoftInputOnFocus={showSoftInputOnFocus}
                         editable={editable}
-                        
+                        placeholder={placeholder}
                         // focusable={isFocus}
                         // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}

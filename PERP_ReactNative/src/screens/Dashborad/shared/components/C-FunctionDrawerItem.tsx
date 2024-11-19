@@ -1,17 +1,81 @@
 import { useFunctionCacheStore } from "@/shared/services/store/function-cache.store";
 import * as React from "react"
 import { useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { Alert, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import MFunctionModuleModel from "../models/M-FunctionModule.model";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import Validator from "@/shared/utils/dataValidate";
+import { zustandMMKVStorage } from "@/shared/utils/storage";
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
+import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import MShiftModel from "../models/M-Shift.model";
+import MReponseModel from "@/shared/models/M-Reponse.model";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 
-const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
-    const setCurrentFunction = useFunctionCacheStore(state => state.setCurrentFunction);
-    const onPress = () => {
-        if (dataFunction) {
-            setCurrentFunction(dataFunction);
-            // zustandMMKVStorage.setItem("FunctionInModule",JSON.stringify(dataFunction))
-            navigation.navigate(dataFunction.DLLPackage,{dataFunction});
+interface CFunctionDashboardItemProps {
+    dataFunction: MFunctionModuleModel;
+    navigation: any;
+}
+  
+const CFunctionDrawerItem : React.FC<CFunctionDashboardItemProps> = ({ dataFunction, navigation }) => {
+
+    const handleFormat = (dataFunction) => {
+        if(dataFunction && dataFunction.DLLPackage === ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION){
+            return dataFunction
+        }else{
+            return null
         }
     }
+
+    //api service
+    const dataFormat = handleFormat(dataFunction)
+    const apiFunction = useApiFunction(dataFormat,false);
+    // api call
+    const APICheckShiftOpen = apiFunction?.CheckShiftOpen();
+
+    //value
+    const shift = new MShiftModel();
+    const deviceCode = zustandMMKVStorage.getItem('IMEI');
+
+
+    //Dialog
+     const [showDialog, setShowDialog] = React.useState(false)
+     const [messageDialog, setMessageDialog] = React.useState('')
+
+    const setCurrentFunction = useFunctionCacheStore(state => state.setCurrentFunction);
+
+
+    
+
+    const onPress = async () => {
+        if (dataFunction) {
+            setCurrentFunction(dataFunction);
+            if(dataFunction.DLLPackage === ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION){
+                if (deviceCode) {
+                    try {
+                        shift.MaxID = JSON.parse(deviceCode.toString())
+                        const result = await APICheckShiftOpen.fetchData(shift);
+                        if (Validator.hasValue(result.ObjectReturn)) {
+                            navigation.navigate(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
+                        } else {
+                            setShowDialog(true);
+                            setMessageDialog(result.ErrorString)
+                        }
+                    } catch (error) {
+                        setShowDialog(true);
+                        setMessageDialog(error)
+                    }
+                }
+            }else{
+                navigation.navigate(dataFunction.DLLPackage,{dataFunction})
+            }
+        }
+    }
+
+    const handleCloseDialog = () => {
+        setShowDialog(false); // Đóng modal
+    };
+
     const [isPressed, setIsPressed] = useState(false);
 	  const handlePressIn = () => {
 		setIsPressed(true); // Thay đổi trạng thái khi nhấn
@@ -20,6 +84,8 @@ const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
 	  const handlePressOut = () => {
 		setIsPressed(false); // Đặt lại trạng thái khi nhả tay
 	  };
+    
+      
     
     return (
         dataFunction ? (
@@ -31,6 +97,7 @@ const CFunctionDrawerItem = ({dataFunction, navigation })  =>{
                 onPress={onPress}
             >
                 <View style={styleFunctionItem.card}>
+                <CDialog visible={showDialog} onClose={handleCloseDialog} title="Thông báo" message={messageDialog} />
                     <View style={styleFunctionItem.imageFunction}>
                         <Image 
                             style={styleFunctionItem.image}

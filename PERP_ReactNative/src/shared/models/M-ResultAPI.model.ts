@@ -1,6 +1,7 @@
 export interface ApiHookResult<T> {
-    fetchData: () => Promise<T | undefined>;
+    fetchData: (param?:any) => Promise<T | void>;
     data: T | null;
     loading: boolean;
     error: string | null;
+    // reset: () => void;
 }

@@ -12,6 +12,7 @@ import { useApiService } from "@/shared/services/api-service";
 import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import Validator from "@/shared/utils/dataValidate";
 
 
 const getWidth = () => {
@@ -69,7 +70,7 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
 
 
     const transformScreenList = (screenList, data:MReponseModel) => {
-        if (!data || !data.ObjectReturn || data.ObjectReturn.length === 0) {
+        if (!Validator.hasValue(data) && !Validator.hasListValue(data.ObjectReturn)) {
           return [];
         }
       
@@ -81,7 +82,7 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
             ...screen,
           } : null;
         })
-        if (dashboardScreen.length > 0) {
+        if (Validator.hasListValue(dashboardScreen)) {
           return dashboardScreen;
         }
       
@@ -102,11 +103,11 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
     return (
         <SafeAreaView>
           <CDialog visible={showDialog} onClose={handleCloseDialog} title="Lỗi Server" message={messageDialog} />
-            { isDrawer && transformedData.map((item, index) => (
+            { isDrawer && transformedData && transformedData.map((item, index) => (
               <CFunctionDrawerItem key={index} dataFunction={item} navigation={navigation} />
             )) 
             }
-            { !isDrawer && (
+            { !isDrawer && transformedData &&  (
                 <FlatList
                     style={styles.rowContainer}
                     data={transformedData}

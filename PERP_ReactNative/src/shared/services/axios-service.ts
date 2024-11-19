@@ -15,15 +15,181 @@ type RequestPayload = {
     formData?: FormData;
 }
 
-export const useApiHook = <T>({ url, method, params = null, headers = null, formData }: RequestPayload):ApiHookResult<T> => {
+
+
+export const useApiHook = <T>({ url, method, params: defaultParams = null, headers = null, formData }: RequestPayload):ApiHookResult<T> => {
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    
     const ime = zustandMMKVStorage.getItem("IMEI");
     const printerCode = zustandMMKVStorage.getItem("PrinterCode");
     const company = zustandMMKVStorage.getItem("Company")
     const navigation = useNavigation();
-    // useEffect(() => {
+
+   //todo - service old
+
+
+    //log out nếu refresh không thành công
+    const onLogOut = () => {
+		//todo
+		zustandMMKVStorage.removeItem('stateLogin')
+		zustandMMKVStorage.removeItem('token');
+        zustandMMKVStorage.removeItem('refreshToken');
+		navigation.dispatch(
+			CommonActions.reset({
+			  index: 0,
+			  routes: [{ name: ENUM_SCREEN_NAME.LOGIN_SCREEN }],
+			})
+		  );
+      }
+
+      const handleAxiosStatus = (error: any): string => {
+        if (axios.isAxiosError(error)) {
+            const statusCode = error.response?.status;
+            const defaultMessage = error.response?.data?.message || 
+                                 error.response?.data?.Message;
+    
+            switch (statusCode) {
+                case 400:
+                    return `Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin. ${defaultMessage ? defaultMessage : ''}`;
+                case 401:
+                    return `Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. ${defaultMessage ? defaultMessage : ''}`;
+                case 403:
+                    return `Bạn không có quyền thực hiện thao tác này. ${defaultMessage ? defaultMessage : ''}`;
+                case 404:
+                    return `Không tìm thấy dữ liệu yêu cầu. ${defaultMessage ? defaultMessage : ''}`;
+                case 500:
+                    return `Lỗi hệ thống. Vui lòng thử lại sau. ${defaultMessage ? defaultMessage : ''}`;
+                case 502:
+                    return `Máy chủ đang bảo trì. Vui lòng thử lại sau. ${defaultMessage ? defaultMessage : ''}`;
+                case 503:
+                    return `Dịch vụ tạm thời không khả dụng. ${defaultMessage ? defaultMessage : ''}`;
+                default:
+                    return defaultMessage;
+            }
+        }
+        return 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+    };
+
+    // Config Headers
+    const createAxiosConfig = (token?: string): AxiosRequestConfig => ({
+        headers: {
+            ...headers,
+            'Content-Type': formData ? 'multipart/form-data' : 'application/json',
+            'Authorization': token ? `Bearer ${token}` : '',
+            'Company': company ? JSON.parse(company.toString()) : 1,
+            'IME': ime ? JSON.parse(ime.toString()) : '',
+            'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '', 
+        },
+    });
+
+    // Refresh Token
+    const refreshToken = async (): Promise<string> => {
+        try {
+            const currentRefreshToken = zustandMMKVStorage.getItem('refreshToken');
+            const response = await axios[API_METHOD_ENUM.POST]('URL Refresh Token', {
+                param: currentRefreshToken?.toString()
+            });
+
+            const newToken = response?.data.access_token;
+            const newRefreshToken = response?.data.refresh_token;
+            
+            if (newToken) {
+                zustandMMKVStorage.setItem('refreshToken', newRefreshToken);
+                zustandMMKVStorage.setItem('token', newToken);
+                return newToken;
+            }
+            
+            throw new Error('Failed to retrieve new access token');
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                throw new Error(error.response?.data?.message || error.response?.data?.Message || 'Token refresh failed');
+            }
+            throw new Error('An unexpected error occurred while refreshing token');
+        }
+    };
+
+    //makeRequest 
+    const makeRequest = async (
+        config: AxiosRequestConfig, 
+        currentParams?: any
+    ): Promise<AxiosResponse<T>> => {
+        const finalParams = currentParams ?? defaultParams;
+        
+        if (formData) {
+            return axios[method](url, formData, config);
+        }
+        if (method === 'get' || method === 'delete') {
+            return axios[method](url, { ...config, params: finalParams });
+        }
+        return axios[method](url, finalParams, config);
+    };
+
+
+    // fetchData
+    const fetchData = async (customParams?: any): Promise<T> => {
+        setLoading(true);
+        setError(null);
+
+        try {
+            console.log('fetchData called with params:', customParams ?? defaultParams);
+            console.log("api:", url);
+            console.log("printer:", printerCode);
+
+            const token = zustandMMKVStorage.getItem('token');
+            const config = token ? createAxiosConfig(token.toString()) : createAxiosConfig();
+
+            try {
+                const response = await makeRequest(config, customParams);
+                setData(response.data);
+                
+                return response.data;
+            } catch (error) {
+                if (axios.isAxiosError(error) && error.response?.status === 401) {
+                    try {
+                        const newToken = await refreshToken();
+                        if (!newToken) {
+                            onLogOut();
+                            throw new Error('Token refresh failed');
+                        }
+
+                        const newConfig = createAxiosConfig(newToken);
+                        const retryResponse = await makeRequest(newConfig, customParams);
+
+                        setData(retryResponse.data);
+                        return retryResponse.data;
+                    } catch (refreshError) {
+                        onLogOut();
+                        throw refreshError;
+                    }
+                }
+                setError(error)
+                throw error;
+            }
+        } catch (error) {
+            const errorMessage = axios.isAxiosError(error) 
+                ? handleAxiosStatus(error)
+                : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+                
+                setError(errorMessage);
+
+            // throw errorMessage;
+        } finally{
+            setLoading(false);
+        }
+    }
+
+    return { fetchData, data, loading, error };
+
+
+};
+
+export default useApiHook;
+
+
+
+ // useEffect(() => {
     //     // Refresh Token
     //     const refreshToken = async () => {
     //         try {
@@ -111,150 +277,3 @@ export const useApiHook = <T>({ url, method, params = null, headers = null, form
     // }, [url, method, params, headers, formData]);
 
     // return { data, loading, error };
-
-
-    //log out nếu refresh không thành công
-    const onLogOut = () => {
-		//todo
-		zustandMMKVStorage.removeItem('stateLogin')
-		zustandMMKVStorage.removeItem('token');
-        zustandMMKVStorage.removeItem('refreshToken');
-		navigation.dispatch(
-			CommonActions.reset({
-			  index: 0,
-			  routes: [{ name: ENUM_SCREEN_NAME.LOGIN_SCREEN }],
-			})
-		  );
-      }
-
-    const handleAxiosStatus = (error: any) => {
-        if (axios.isAxiosError(error)) {
-            const statusCode = error.response?.status;
-            const defaultMessage = error.response?.data?.message || 
-                                 error.response?.data?.Message;
-    
-            switch (statusCode) {
-                case 400:
-                    return `Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin. ${defaultMessage ? defaultMessage : ''}`;
-                case 401:
-                    return `Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. ${defaultMessage ? defaultMessage : ''}`;
-                case 403:
-                    return `Bạn không có quyền thực hiện thao tác này. ${defaultMessage ? defaultMessage : ''}`;
-                case 404:
-                    return `Không tìm thấy dữ liệu yêu cầu. ${defaultMessage ? defaultMessage : ''}`;
-                case 500:
-                    return `Lỗi hệ thống. Vui lòng thử lại sau. ${defaultMessage ? defaultMessage : ''}`;
-                case 502:
-                    return `Máy chủ đang bảo trì. Vui lòng thử lại sau. ${defaultMessage ? defaultMessage : ''}`;
-                case 503:
-                    return `Dịch vụ tạm thời không khả dụng. ${defaultMessage ? defaultMessage : ''}`;
-                default:
-                    return defaultMessage;
-            }
-        }
-        return 'Đã có lỗi xảy ra. Vui lòng thử lại.';
-    };
-
-    // Config Headers
-    const createAxiosConfig = (token?: string): AxiosRequestConfig => ({
-        headers: {
-            ...headers,
-            'Content-Type': formData ? 'multipart/form-data' : 'application/json',
-            'Authorization': token ? `Bearer ${token}` : '',
-            'Company': company ? JSON.parse(company.toString()) : 1,
-            'IME': ime ? JSON.parse(ime.toString()) : '',
-            'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '', 
-        },
-    });
-
-    // Refresh Token
-    const refreshToken = async () => {
-        try {
-            const refreshToken = zustandMMKVStorage.getItem('refreshToken')
-            const response = await axios[API_METHOD_ENUM.POST]('URL Refresh Token', {
-                param: refreshToken.toString()
-            });
-
-            const newToken = response?.data.access_token;
-            const newRefreshToken = response?.data.refresh_token;
-            if (newToken) {
-                zustandMMKVStorage.setItem('refreshToken',newRefreshToken); 
-                zustandMMKVStorage.setItem('token', newToken);
-                return newToken;
-            }
-            throw new Error('Failed to retrieve new access token');
-        } catch (error) {
-            if (axios.isAxiosError(error)) {
-                throw new Error(error.response?.data?.message || 'Token refresh failed');
-            }
-            throw new Error('An unexpected error occurred while refreshing token');
-            
-        }
-    };
-
-
-    // fetchData
-    const fetchData = async (): Promise<T> => {
-        try {
-            console.log('fetchData called with params:', params); // Thêm log
-            console.log("api: ", url);
-            console.log("printer "+printerCode);
-
-            setLoading(true);
-            setError(null);
-
-            const token = zustandMMKVStorage.getItem('token');
-            const config = token ? createAxiosConfig(token.toString()) : createAxiosConfig();
-
-            const makeRequest = async (config: AxiosRequestConfig) => {
-                if (formData) {
-                    return axios[method](url, formData, config);
-                }
-                if (method === 'get' || method === 'delete') {
-                    return axios[method](url, { ...config, params });
-                }
-                return axios[method](url, params, config);
-            };
-
-            try {
-                const response = await makeRequest(config);
-                setData(response.data);
-                return response.data;
-            } catch (error) {
-                // Xử lý refresh token nếu là lỗi 401
-                if (axios.isAxiosError(error) && error.response?.status === 401) {
-                    try {
-                        const newToken = await refreshToken();
-                        if (!newToken){
-                            onLogOut();
-                        }
-                        const newConfig = createAxiosConfig(newToken);
-                        const retryResponse = await makeRequest(newConfig);
-
-                        setData(retryResponse.data);
-                        return retryResponse.data;
-                        
-                    } catch (refreshError) {
-                        onLogOut();
-                        throw refreshError;
-                    }
-                }
-                setError(error)
-                throw error;
-            }
-        } catch (error) {
-            let errorMessage = 'An unexpected error occurred';
-            if (axios.isAxiosError(error)) {
-                errorMessage = handleAxiosStatus(error)
-            }
-            setError(errorMessage);
-            // throw new Error(errorMessage);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return { fetchData, data, loading, error };
-};
-
-export default useApiHook;

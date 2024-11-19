@@ -3,6 +3,7 @@ import { create, StateCreator } from 'zustand';
 import { createJSONStorage, persist,PersistOptions  } from 'zustand/middleware';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import MFunctionModuleModel from '@/screens/Dashborad/shared/models/M-FunctionModule.model';
+import { ENUM_FUNCTION_NAME } from '@/shared/enum/function-name.enum';
 
 
 interface FunctionCacheState {
@@ -28,7 +29,10 @@ export const useFunctionCacheStore = create<FunctionCacheState>()(
                 
                 if (prevDLLPackage && prevDLLPackage !== functionData.DLLPackage) {
                     const oldCacheKey = generateCacheKey(prevDLLPackage);
-                    zustandMMKVStorage.removeItem(oldCacheKey);
+                    //Kiểm tra nếu là bán hàng EDA thì sẽ không remove vì đóng ca không nằm trong list function 
+                   if(oldCacheKey !== ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION){
+                       zustandMMKVStorage.removeItem(oldCacheKey);
+                   }
                 }
 
                 const newCacheKey = generateCacheKey(functionData.DLLPackage);

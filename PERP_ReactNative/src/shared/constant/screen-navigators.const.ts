@@ -10,6 +10,7 @@ import { PackageCompletionScreen } from "@/screens/PackageCompletion";
 import { InventoryCheckDetailScreen, InventoryCheckListScreen } from "@/screens/InventoryCheck";
 import { ProductTagPrinterDetailScreen, ProductTagPrinterListScreen } from "@/screens/ProductTagPrinter";
 import { ProductListCreatorDetail, ProductListCreatorList } from "@/screens/ProductListCreator";
+import { MarketPlaceReturnDetailScreen } from "@/screens/MarketPlaceReturn";
 
 export const ScreenList: MScreenModel[] = [
     //#region ĐĂNG NHẬP
@@ -162,7 +163,7 @@ export const ScreenList: MScreenModel[] = [
     //#region TRẢ HÀNG POS
    {
     name: ENUM_SCREEN_NAME.MARKETPLACE_RETURNS,
-    component: OpenShift,
+    component: MarketPlaceReturnDetailScreen,
     children: [],
     nameDescription:'Trả hàng POS',
     subTitle:'Hóa đơn mua hàng'
