@@ -11,7 +11,7 @@ export default class MDetailCardModel{
     CardNo: string = ''
     CardName: string = ''
     CardPhone: string = ''
-    CardPoint: string = ''
+    CardPoint: number = 0
     CartNo: string = ''
     CartBaseAmount:  number = 0
     CartDiscountAllocation:  number = 0

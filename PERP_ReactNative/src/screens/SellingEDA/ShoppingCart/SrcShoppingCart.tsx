@@ -9,11 +9,21 @@ import { faList,faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import MDetailCardModel from "../shared/models/M-DetailCard.model";
 import Validator from "@/shared/utils/dataValidate";
 import MProductModel from "../shared/models/M-Product.model";
 import { Image } from "react-native";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+
+const getWidth = () => {
+    return Dimensions.get('window').width;
+}
+
+const getHeight = () => {
+    return Dimensions.get('window').height;
+}
+
 
 const SrcShoppingCart: React.FC = (props) => {
     const [cartData, setCartData] = useState(new MDetailCardModel())
@@ -23,19 +33,37 @@ const SrcShoppingCart: React.FC = (props) => {
     const navigate = useNavigation();
 
     // api call
-    const APIGetCart = apiFunction.GetCart();
-    const APIGetCartDetails = apiFunction.GetCartDetails();
+    // const APIGetCart = apiFunction.GetCart();
+    // const APIGetCartDetails = apiFunction.GetCartDetails();
+    const APIGetCart = null;
+    const APIGetCartDetails = null;
     //variable
     const {showToast} = useToast();
 
     //Dialog
     const [showDialog, setShowDialog] = React.useState(false)
     const [messageDialog, setMessageDialog] = React.useState('');
-
+    const [isKeyboardVisible, setKeyboardVisible] = useState(false);
     
     useEffect(() => {
-        GetCart();
+        // GetCart();
     },[])
+
+    useEffect(() => {
+        const keyboardShowListener = Keyboard.addListener(
+            'keyboardDidShow',
+            () => setKeyboardVisible(true)
+        );
+        const keyboardHideListener = Keyboard.addListener(
+            'keyboardDidHide',
+            () => setKeyboardVisible(false)
+        );
+    
+        return () => {
+            keyboardShowListener.remove();
+            keyboardHideListener.remove();
+        };
+    }, []);
 
 
     const GetCart = async () => {
@@ -90,8 +118,10 @@ const GetCartDetails = async () => {
         setMessageDialog(error);
     }
 }
+
     return(
         <View style={styles.container}>
+            <ScrollView>
             <View style={styles.customer}>
                 <View style={styles.customerItem1}>
                 <Text style={[styles.label,{fontWeight:'bold'}]}>Khách hàng</Text>
@@ -117,7 +147,7 @@ const GetCartDetails = async () => {
             <View style={styles.cart}>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold'}]}>Giỏ hàng</Text>
-                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.DarkGreen}]}>{ cartData.CartNo ? ' | '+ cartData.CartNo : 'asd'}</Text>
+                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.DarkGreen}]}>{ cartData.CartNo ? ' | '+ cartData.CartNo : ''}</Text>
                 </View>
 
                 <View style={styles.cartItem1}>
@@ -149,21 +179,56 @@ const GetCartDetails = async () => {
 
             <View style={styles.product}>
                 <View style={styles.productItem1}>
-                    <Text style={[styles.productLabel,{fontWeight:'bold'}]}>Sản phẩm quét gần nhất</Text>
+                    <Text style={[styles.productLabel]}>Sản phẩm quét gần nhất</Text>
                     <TouchableOpacity style={styles.buttonKH}>
                         <FontAwesomeIcon size={18} color={palette.Light_Blue} icon={faList} />
-                        <Text style={[styles.productLabel,{color:palette.Light_Blue}]}>Xem giỏ hàng</Text>
+                        <Text style={[styles.productLabel,{color:palette.Light_Blue, fontWeight:'500'}]}>Xem giỏ hàng</Text>
                 </TouchableOpacity>
                 </View>
                 <View style={styles.productItem2}>
                 <Image
-                    resizeMode="contain"
-                    source={product?.ImageSetting ? { uri: product?.ImageSetting } : require('../../../assets/images/no-product.png')}
+                    resizeMode='cover'
+                    source={require('../../../assets/images/no-product.png')}
                     style={styles.imageProduct}
                     />
-                    <Text>{product?.Barcode + '  | ' + product?.ProductName}</Text>
+                    <Text>{'4901626058412' + '  |  ' + 'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)'}</Text>
+                </View>
+
+                <View>
+                    <View style={styles.cartItem1}>
+                        <Text style={[styles.productLabel,{width:getWidth() * 0.43}]}>Quét sản phẩm bán</Text>
+                        <Text style={[styles.productLabel,{color:palette.Red_500,width:getWidth() * 0.25}]}>| SKU: 2000</Text>
+                        <Text style={[styles.productLabel,{color:palette.Light_Blue}]}>| SL: 3000</Text>
+                    </View>
+                    <CCustomInput placeholder="Nhập mã sản phẩm" label="" colorLabel="black" showScanButton={true}>
+                        
+                    </CCustomInput>
                 </View>
             </View>
+</ScrollView>
+{!isKeyboardVisible && <View style={styles.footer}>
+            <View style={styles.btnArea}>
+                <View style={{flexDirection:'column',gap:5}}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]}>
+                    <Text style={[styles.textBtn, styles.textBtnGroup]}>F4</Text>
+                    <Text style={[styles.textBtn, styles.textBtnGroup]}>IN LẠI HĐ</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]}>
+                    <Text style={[styles.textBtn, styles.textBtnGroup]}>F2</Text>
+                    <Text style={[styles.textBtn, styles.textBtnGroup]}>HOÃN HĐ</Text>
+                </TouchableOpacity>
+                </View>
+          
+            <TouchableOpacity style={[styles.btnAction, styles.btnF7]}>
+                <Text style={styles.textBtn}>F3</Text>
+                <Text style={styles.textBtn}>TẠO MỚI</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} >
+                <Text style={styles.textBtn}>F9</Text>
+                <Text style={styles.textBtn}>THANH TOÁN</Text>
+            </TouchableOpacity>
+            </View>
+        </View>}
         </View>
     )
 
@@ -171,7 +236,7 @@ const GetCartDetails = async () => {
 
 const styles = StyleSheet.create({
     container:{
-        flex: 1,
+        flex:1,
         backgroundColor:'white',
         padding:10,
     },
@@ -184,7 +249,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 3,
+        paddingTop: 3,
         color: 'black',
     },
     buttonKH:{
@@ -205,7 +270,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'flex-start',
         alignItems: 'center',
-        padding: 3,
+        paddingTop: 3,
+        paddingBottom:3,
         color: 'black',
     },
     cartLabel:{
@@ -214,30 +280,75 @@ const styles = StyleSheet.create({
         width:200
     },
     product:{
-
+        
     },
     productItem1:{
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 3,
+        paddingTop: 3,
+        paddingBottom:3,
         color: 'black',
     },
     productLabel:{
         color:'black',
         fontSize:15,
+        fontWeight:'bold'
     },
     productItem2:{
         flexDirection: 'row',
         justifyContent: 'flex-start',
         alignItems: 'center',
+        gap:10,
+        paddingBottom:5,
+        paddingRight: getWidth() - 350
     },
     imageProduct:{
         // flex: 1,
-        height: '100%', 
-        width: 100,
+      width:60,
+      height:60
+        // width: 400,
         // objectFit: 'contain'
     },
+
+    footer:{
+        position:'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor:'white',
+        padding: 10,
+    },
+    btnArea: {
+        flexDirection: 'row',
+        paddingTop:10,
+        gap:5
+    },
+    btnAction: {
+        backgroundColor: palette.DarkGreen,
+        padding: 5,
+        borderRadius: 5,
+        
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    btnCancel: {
+        width: getWidth() * 0.3,
+    },
+    btnF7: {
+        width: getWidth() * 0.3,
+    },
+    btnChooseContinue: {
+        width: getWidth() * 0.33,
+    },
+    textBtn: {
+        color: 'white',
+        fontWeight: 'bold',
+        textAlign: 'center',
+    },
+    textBtnGroup:{
+        fontSize:10
+    }
     
 
 

@@ -30,6 +30,7 @@ class CCustomInputProps {
     focusable?: boolean;
     requestFocus?:boolean;
     colorText?:string;
+    colorLabel?:string;
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -50,7 +51,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     selectTextOnFocus = false,
     focusable = false,
     requestFocus = false,
-    colorText = ''
+    colorText = '',
+    colorLabel = '',
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
@@ -76,7 +78,6 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             // Loại bỏ dấu phẩy để lưu giá trị thực
             const rawValue = sanitizedData.replace(/,/g, '');
             
-            // Kiểm tra độ dài không quá 10 số
             if (rawValue.length > 10) {
                 return; // Không cho phép nhập thêm nếu đã đủ 10 số
             }
@@ -156,7 +157,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
         <View style={styles.container}>
             <View style={styles.area}>
                 <View style={styles.titleArea}>
-                    <Text style={styles.title}>{label}</Text>
+                    {label && <Text style={[styles.title, {color:colorLabel}]}>{label}</Text>}
                     {showLockChecked && (
                         <TouchableOpacity onPress={() => setLockChecked(!lockChecked)}>
                             <View style={styles.checkboxArea}>
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
         color: palette.DarkGreen,
         fontSize: 14,
         marginBottom: 2,
-        fontWeight: 'bold'
+        fontWeight: 'bold',
     },
     orderArea: {
         flexDirection: "row",
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
     titleArea: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center'
+        alignItems: 'center',
     }
 });
 
