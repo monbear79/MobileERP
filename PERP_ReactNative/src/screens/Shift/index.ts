@@ -1,2 +1,2 @@
-export { default as EndShift} from './EndShift/ScrEndShift';
-export { default as OpenShift} from './OpenShift/SrcOpenShift';
+export { default as EndShiftScreen} from './EndShift/ScrEndShift';
+export { default as OpenShiftScreen} from './OpenShift/SrcOpenShift';

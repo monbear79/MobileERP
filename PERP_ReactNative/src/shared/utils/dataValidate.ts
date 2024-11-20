@@ -163,44 +163,7 @@ getTimeAgo: (dateString: string | Date): string => {
     return `${diffDays} ngày trước`;
   }
 },
-/**
- * Format số theo định dạng Việt Nam
- * @param number Số cần format
- * @param options Các tùy chọn format
- * @returns Chuỗi số đã format
- */
-formatNumber : (
-  number: number | string | null | undefined, 
-  options?: {
-    decimals?: number;
-    currency?: boolean;
-  }
-): string => {
-  // Xử lý trường hợp null, undefined hoặc không phải số
-  if (number === null || number === undefined) return '';
-  
-  // Chuyển đổi sang số
-  const num = typeof number === 'string' ? parseFloat(number) : number;
-  
-  // Kiểm tra số hợp lệ
-  if (isNaN(num)) return '';
 
-  // Cấu hình mặc định
-  const {
-    decimals = 0,  // Số chữ số thập phân
-    currency = false // Có phải định dạng tiền tệ không
-  } = options || {};
-
-  // Format số
-  const formattedNumber = new Intl.NumberFormat('vi-VN', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-    useGrouping: true
-  }).format(num);
-
-  // Trả về số đã format
-  return currency ? formattedNumber : formattedNumber;
-},
   
 };
   

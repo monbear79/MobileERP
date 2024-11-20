@@ -28,7 +28,8 @@ class CCustomInputProps {
     isFocus?: boolean;
     selectTextOnFocus?:boolean;
     focusable?: boolean;
-    requestFocus?:boolean
+    requestFocus?:boolean;
+    colorText?:string;
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -42,13 +43,14 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     value = '', // Nhận giá trị từ props
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
-    typeInput,
+    typeInput = '',
     secureTextEntry = false,
     isNumber = false,
     isFocus = false,
     selectTextOnFocus = false,
     focusable = false,
-    requestFocus = false
+    requestFocus = false,
+    colorText = ''
 }) => {
     const [isFocusInput, setIsFocusInput] = useState(false);
     const [lockChecked, setLockChecked] = useState(true);
@@ -56,16 +58,36 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const inputRef = useRef<TextInput>(null);
     const [showScanner, setShowScanner] = useState(false);
     const [showSoftInputOnFocus, setShowSoftInputOnFocus] = useState(false)
-
+    const [showPassword, setShowPassword] = useState(false);
    
+
+    const formatNumber = (num: string) => {
+        // Loại bỏ dấu phẩy nếu có và chuyển thành số
+        const cleanNum = num.replace(/,/g, '');
+        // Format số với dấu phẩy
+        return cleanNum.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    };
+
     // Hàm xử lý khi giá trị thay đổi
     const handleChangeText = (data: string) => {
         if (isNumber) {
-            // Xử lý chỉ cho phép nhập số nguyên, ngay cả khi người dùng xóa để nhập lại
-            const sanitizedData = data.replace(/[^0-9]/g, ""); // Loại bỏ các ký tự không phải là số
-            setValueInput(Validator.formatNumber(sanitizedData));
+            // Loại bỏ tất cả ký tự không phải số và dấu phẩy
+            const sanitizedData = data.replace(/[^0-9,]/g, "");
+            // Loại bỏ dấu phẩy để lưu giá trị thực
+            const rawValue = sanitizedData.replace(/,/g, '');
+            
+            // Kiểm tra độ dài không quá 10 số
+            if (rawValue.length > 10) {
+                return; // Không cho phép nhập thêm nếu đã đủ 10 số
+            }
+    
+            // Format số với dấu phẩy để hiển thị
+            const formattedValue = formatNumber(rawValue);
+            
+            setValueInput(formattedValue);
             if (onChangeValue) {
-                onChangeValue(Validator.formatNumber(sanitizedData));
+                // Truyền giá trị không có dấu phẩy cho parent component
+                onChangeValue(rawValue);
             }
         } else {
             setValueInput(data);
@@ -74,6 +96,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             }
         }
     };
+    
     
 
     // Hàm xử lý khi mã được quét
@@ -152,19 +175,20 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                 <View style={[styles.orderArea, { height: height }]}>
                     <TextInput
                         ref={inputRef}
-                        secureTextEntry={secureTextEntry}
+                        secureTextEntry={typeInput === 'password' && !showPassword || secureTextEntry}
                         selectTextOnFocus={selectTextOnFocus}
                         focusable={focusable}
                         // keyboardType={typeInput}
                         
                         // editable={editable}
                         style={[
+                            colorText && {color: colorText },
                             showScanButton ? styles.inputBarcode : styles.inputOrder,
                             editable === false || lockChecked ? styles.disableInput : null,
                             isFocusInput && styles.focusedInput,
                             isNumber ? {textAlign: 'right'} : {}
                         ]}
-                        value={typeof valueInput === 'number' ? Validator.formatNumber(valueInput.toString()) : valueInput} // Gán giá trị từ props
+                        value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
                         showSoftInputOnFocus={showSoftInputOnFocus}
                         editable={editable}
@@ -178,7 +202,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                                 onBlurValue(valueInput); // Gọi hàm khi blur
                             }
                         }}
-                        onChangeText={handleChangeText} // Xử lý thay đổi giá trị
+                        onChangeText={handleChangeText} // Xử lý thay đổi giá trịas
                     />
                    
                    
@@ -193,6 +217,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
        
                 </View>
             </View>
+
             {showScanner && (
                 <View style={StyleSheet.absoluteFill}>
                      <CScreenScanner

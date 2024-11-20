@@ -1,7 +1,7 @@
 import { MScreenModel } from "@/shared/models/M-Screen.model.ts";
 import { LoginScreen,ConfigScreen } from "@/screens/Login";
 import { DashboardScreen } from "@/screens/Dashborad";
-import { EndShift,OpenShift } from "@/screens/Shift";
+import { EndShiftScreen,OpenShiftScreen } from "@/screens/Shift";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum.ts";
 import { ReceiveTranferDetailScreen, ReceiveTranferListScreen } from "@/screens/ReceiveTransfer";
 import { ProductLookupScreen } from "@/screens/ProductLookup";
@@ -11,6 +11,7 @@ import { InventoryCheckDetailScreen, InventoryCheckListScreen } from "@/screens/
 import { ProductTagPrinterDetailScreen, ProductTagPrinterListScreen } from "@/screens/ProductTagPrinter";
 import { ProductListCreatorDetail, ProductListCreatorList } from "@/screens/ProductListCreator";
 import { MarketPlaceReturnDetailScreen } from "@/screens/MarketPlaceReturn";
+import { CartCheckoutScreen, DeferredTransactionListScreen, LoyalCustomerScreen, RefundProductScreen, ShoppingCartDetailScreen, ShoppingCartScreen } from "@/screens/SellingEDA";
 
 export const ScreenList: MScreenModel[] = [
     //#region ĐĂNG NHẬP
@@ -105,7 +106,7 @@ export const ScreenList: MScreenModel[] = [
     //#endregion
 
      //#region IN TEM SẢN PHẨM
-     {
+    {
         name: ENUM_SCREEN_NAME.PRODUCT_TAG_PRINTER_DETAIL_SCREEN,
         component: ProductTagPrinterDetailScreen,
         children: [],
@@ -120,8 +121,8 @@ export const ScreenList: MScreenModel[] = [
     },
     //#endregion
 
-      //#region LẬP DANH SÁCH SẢN PHẨM
-      {
+    //#region LẬP DANH SÁCH SẢN PHẨM
+    {
         name: ENUM_SCREEN_NAME.PRODUCT_LIST_CREATOR_DETAIL_SCREEN,
         component: ProductListCreatorDetail,
         children: [],
@@ -135,13 +136,11 @@ export const ScreenList: MScreenModel[] = [
         subTitle:"Danh sách sản phẩm đã quét"
     },
    
-
     //#region Shift
-
     //Mở ca
     {
         name: ENUM_SCREEN_NAME.OPEN_SHIFT_SCREEN,
-        component: OpenShift,
+        component: OpenShiftScreen,
         children: [],
         nameDescription:'Bán hàng trên EDA',
         subTitle:'Mở Ca Bán Hàng'
@@ -149,24 +148,70 @@ export const ScreenList: MScreenModel[] = [
     //Đóng ca
     {
         name: ENUM_SCREEN_NAME.END_SHIFT_SCREEN,
-        component: EndShift,
+        component: EndShiftScreen,
         children: [],
         nameDescription:'Đóng ca bán hàng',
     },
    //#endregion
 
    //#region BÁN HÀNG TRÊN EDA
-   
+   {
+        name: ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN,
+        component: LoyalCustomerScreen,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Kiểm tra mã KHTT'
+    },
+    //giao dịch hoãn
+    {
+        name: ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_LIST_SCREEN,
+        component: DeferredTransactionListScreen,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Danh sách Giao dịch hoãn'
+    },
+    //giỏ hàng
+    {
+        name: ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN,
+        component: ShoppingCartScreen,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Giỏ hàng'
+    },
+    //chi tiết giỏ hàng
+    {
+        name: ENUM_SCREEN_NAME.SHOPPING_CART_DETAIL_SCREEN,
+        component: ShoppingCartDetailScreen,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Chi tiết Giỏ hàng'
+    },
+    //trả hàng
+    {
+        name: ENUM_SCREEN_NAME.REFUND_PRODUCT_SCREEN,
+        component: RefundProductScreen,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Trả hàng'
+    },
+    //thanh toán giỏ hàng
+    {
+        name: ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN,
+        component: CartCheckoutScreen,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Thanh toán Giỏ hàng'
+    },
    
     //#endregion
 
     //#region TRẢ HÀNG POS
    {
-    name: ENUM_SCREEN_NAME.MARKETPLACE_RETURNS,
-    component: MarketPlaceReturnDetailScreen,
-    children: [],
-    nameDescription:'Trả hàng POS',
-    subTitle:'Hóa đơn mua hàng'
+        name: ENUM_SCREEN_NAME.MARKETPLACE_RETURNS_SCREEN,
+        component: MarketPlaceReturnDetailScreen,
+        children: [],
+        nameDescription:'Trả hàng POS',
+        subTitle:'Hóa đơn mua hàng'
     },
     //#endregion
     

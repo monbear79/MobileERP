@@ -2,7 +2,34 @@ import React, { useState } from 'react';
 import { View, Text, Modal, Button, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { palette } from '@/theme/themes';
 
-const CDialog = ({ visible, onClose, title, message }) => {
+interface CDialogProps {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  message: string;
+  onPressOK?: () => void | Promise<void>;
+  closeOnOKPress?: boolean;
+}
+
+
+const CDialog: React.FC<CDialogProps> = ({ 
+  visible, 
+  onClose, 
+  title, 
+  message, 
+  onPressOK,
+  closeOnOKPress = true 
+}) => {
+  const handleOKPress = async () => {
+    if (onPressOK) {
+      await onPressOK();
+    }
+    
+    if (closeOnOKPress) {
+      onClose();
+    }
+  };
+  
   return (
     <Modal
       animationType="fade"
@@ -16,7 +43,7 @@ const CDialog = ({ visible, onClose, title, message }) => {
           <Text numberOfLines={10} style={styles.modalText}>{message}</Text>
           <TouchableOpacity
             style={styles.button}
-            onPress={onClose}
+            onPress={handleOKPress}
           >
             <Text style={styles.buttonText}>OK</Text>
           </TouchableOpacity>
