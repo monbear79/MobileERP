@@ -15,6 +15,8 @@ import Validator from "@/shared/utils/dataValidate";
 import MProductModel from "../shared/models/M-Product.model";
 import { Image } from "react-native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import { number } from "zod";
 
 
 const getWidth = () => {
@@ -27,13 +29,13 @@ const getHeight = () => {
 
 
 
-const SrcCartCheckout: React.FC = (props) => {
+const SrcCartCheckout: React.FC = (props: any) => {
     const [cartData, setCartData] = useState(new MDetailCardModel())
     const [product, setProduct] = useState(new MProductModel())
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
-    const navigate = useNavigation();
-
+    
+    const cart = props.route.params;
     // api call
     // const APIGetCart = apiFunction.GetCart();
     // const APIGetCartDetails = apiFunction.GetCartDetails();
@@ -47,20 +49,66 @@ const SrcCartCheckout: React.FC = (props) => {
     const [messageDialog, setMessageDialog] = React.useState('');
     const [isKeyboardVisible, setKeyboardVisible] = useState(false);
 
-    const [amountInput, setAmountInput] = useState('');
-    const [selectedAmount, setSelectedAmount] = useState(null);
+    const [amountInput, setAmountInput] = useState(null);
+    const [selectedAmount, setSelectedAmount] = useState(0);
 
-    const handleAmountChange = (text) => {
-        setAmountInput(text.replace(/[^0-9]/g, ''));
-    };
+    const [selectedAction, setSelectedAction] = useState(null);
 
+    const [actions, setActions] = useState([
+        { id: 1, text: null, icon: faGift, value: null },
+        { id: 2, text: null, icon: faCopy, value: null },
+        { id: 3, text: null, icon: faCreditCard, value: null },
+        { id: 4, text: null, icon: faDollarSign, value: null }
+      ]);
+
+      const handleActionPress = (id) => {
+        // Nếu click vào action đang được chọn thì set về null
+        setSelectedAction(id === selectedAction ? null : id);
+        
+        // Tạo bản sao của mảng actions để update
+        const updatedActions = [...actions];
+        
+        // Reset tất cả các action về giá trị ban đầu
+        updatedActions.forEach(action => {
+          action.value = null;
+        });
+        
+        // Xử lý riêng từng action
+        switch(id) {
+          case 1: 
+          
+            break;
+          case 2:
+            
+            break;
+          case 3:
+           
+            break;
+          case 4:
+            updatedActions[3].value = cartData.CartPayment.toLocaleString('en-US');
+            break;
+        }
+        
+        // Cập nhật lại state của actions
+        setActions(updatedActions);
+      };
+
+    
     const handleAmountPress = (amount) => {
         setSelectedAmount(amount);
     };
+
+    const handleAmountInput = (amount) => {
+        const rawValue = amount.replace(/,/g, '');
+        setSelectedAmount(Number(rawValue));
+    };
+
     
     useEffect(() => {
-        // GetCart();
-    },[])
+       if(cart){
+        setCartData(cart)
+       }
+    },[cart])
 
     useEffect(() => {
         const keyboardShowListener = Keyboard.addListener(
@@ -78,58 +126,13 @@ const SrcCartCheckout: React.FC = (props) => {
         };
     }, []);
 
+    
 
-    const GetCart = async () => {
-        try {
 
-            const result: MReponseModel = await APIGetCart.fetchData({"CardID": 57860})
-            if(result){
-                if(result.ObjectReturn){
-                    setCartData(result.ObjectReturn)
-                    if(APIGetCart.loading == false){
-                        showToast("Lấy thành công giỏ hàng",ENumToastType.SUCCESS)
-                    }
-                    GetCartDetails();
-                }
-                else{
-                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
-                        setShowDialog(true)
-                        setMessageDialog(result.ErrorString);
-                    }else{
-                        showToast("Không tìm thấy thông tin")
-                    }
-                }
-            }
-        } catch (error) {
-            setShowDialog(true)
-            setMessageDialog(error);
-        }
-}
+   
 
-const GetCartDetails = async () => {
-    try {
-
-        const result: MReponseModel = await APIGetCartDetails.fetchData({"CardID": 57860})
-        if(result){
-            if(result.ObjectReturn){
-                setProduct(result.ObjectReturn[0])
-                if(APIGetCart.loading == false){
-                    showToast("Lấy thành công sản phẩm trong giỏ hàng",ENumToastType.SUCCESS)
-                }
-            }
-            else{
-                if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
-                    setShowDialog(true)
-                    setMessageDialog(result.ErrorString);
-                }else{
-                    showToast("Không tìm thấy thông tin")
-                }
-            }
-        }
-    } catch (error) {
-        setShowDialog(true)
-        setMessageDialog(error);
-    }
+const handleBack = () => {
+    props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
 }
 
     return(
@@ -144,38 +147,39 @@ const GetCartDetails = async () => {
               
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel]}>Tổng tiền PHẢI trả</Text>
-                    <Text  style={[styles.cartLabel,{fontWeight:'bold'}]}>: {cartData.CartAmount.toLocaleString('en-US')}</Text>
+                    <Text  style={[styles.cartLabel,{fontWeight:'bold'}]}>: {cartData.CartPayment.toLocaleString('en-US')}</Text>
                 </View>
+                {/* tự tính */}
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel]}>Tổng tiền ĐÃ trả</Text>
-                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Light_Blue}]}>: {cartData.CartCardDiscount.toLocaleString('en-US')}</Text>
+                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Light_Blue}]}>: {selectedAmount.toLocaleString('en-US')}</Text>
                 </View>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>CÒN LẠI</Text>
-                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>: {cartData.CartPayment.toLocaleString('en-US')}</Text>
+                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>: { (cartData.CartPayment - selectedAmount).toLocaleString('en-US')} </Text>
                 </View>
 
             </View>
 
             <View style={styles.product}>
-                <CCustomInput placeholder="Nhập số tiền" label="Tiền mặt khách trả" colorLabel="black" isNumber={true} value={amountInput}
-                    onChangeValue={handleAmountChange}/>
+                <CCustomInput placeholder="Nhập số tiền" label="Tiền mặt khách trả" colorLabel="black" isNumber={true}
+                   onBlurValue={handleAmountInput}/>
                     <View style={{flexDirection:'row',gap:120}}>
 
                <View style={styles.buttonContainer}>
-                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(50000)}>
+                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(500000)}>
                         <Text style={styles.buttonText}>F5.</Text>
                         <Text style={styles.buttonText}>500.000</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(50000)}>
+                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(1000000)}>
                         <Text style={styles.buttonText}>F6.</Text>
                         <Text style={styles.buttonText}>1.000.000</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(50000)}>
+                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(1500000)}>
                         <Text style={styles.buttonText}>F7.</Text>
                         <Text style={styles.buttonText}>1.500.000</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(50000)}>
+                    <TouchableOpacity style={styles.amountButton} onPress={() => handleAmountPress(2000000)}>
                         <Text style={styles.buttonText}>F8.</Text>
                         <Text style={styles.buttonText}>2.000.000</Text>
                     </TouchableOpacity>
@@ -183,7 +187,7 @@ const GetCartDetails = async () => {
 
                 <View>
 
-                <TouchableOpacity style={styles.confirmButton}>
+                <TouchableOpacity style={styles.confirmButton} onPress={() => handleAmountPress(cartData.CartPayment)}>
                     <Text style={styles.buttonTextDutien}>F10.</Text>
                     <Text style={styles.buttonTextDutien}>ĐỦ TIỀN</Text>
                 </TouchableOpacity>
@@ -194,24 +198,30 @@ const GetCartDetails = async () => {
 
             <View style={{ alignItems: 'flex-end', paddingBottom: 10}}>
             
-            <TouchableOpacity>
-                <FontAwesomeIcon style={styles.icon} size={20} icon={faGift} color={palette.Gray_600} />
-            </TouchableOpacity>
-            <TouchableOpacity>
-                <FontAwesomeIcon style={styles.icon} size={20} icon={faCopy} color={palette.Gray_600} />
-            </TouchableOpacity>
-            <TouchableOpacity>
-                <FontAwesomeIcon style={styles.icon} size={20} icon={faCreditCard} color={palette.Gray_600} />
-            </TouchableOpacity>
-            <TouchableOpacity>
-                <FontAwesomeIcon style={styles.icon} size={20} icon={faDollarSign} color={palette.Gray_600} />
-            </TouchableOpacity>
+            {actions.map((action) => (
+        <View key={action.id} style={styles.amountAction}>
+          <Text style={{color:palette.DarkGreen, fontSize: 16, fontWeight:'bold', marginTop:5}}>{action.value}</Text>
+          <TouchableOpacity onPress={() => handleActionPress(action.id)}>
+            <FontAwesomeIcon 
+              style={styles.icon} 
+              size={20} 
+              icon={action.icon} 
+              color={
+                selectedAction === action.id 
+                  ? palette.DarkGreen // Màu được chọn 
+                  : palette.Gray_600 // Màu mặc định
+              } 
+            />
+          </TouchableOpacity>
+        </View>
+      ))}
+           
             </View>
     </ScrollView>
 
     {!isKeyboardVisible && <View style={styles.footer}>
            <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnBack]}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnBack]} onPress={handleBack}>
                     <Text style={styles.textBtn}>QUAY VỀ</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} >
@@ -326,6 +336,12 @@ const styles = StyleSheet.create({
     },
     textBtnGroup:{
         fontSize:10
+    },
+    amountAction:{
+        flexDirection:'row',
+        alignItems:'center',
+        gap:10,
+        justifyContent:'center'
     }
 
 })

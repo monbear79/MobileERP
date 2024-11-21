@@ -9,12 +9,13 @@ import { faList,faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
-import { Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { BackHandler, Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import MDetailCardModel from "../shared/models/M-DetailCard.model";
 import Validator from "@/shared/utils/dataValidate";
 import MProductModel from "../shared/models/M-Product.model";
 import { Image } from "react-native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -26,14 +27,14 @@ const getHeight = () => {
 
 
 
-const SrcRefundProduct: React.FC = (props)=> {
+const SrcRefundProduct: React.FC = (props: any)=> {
 
     const [cartData, setCartData] = useState(new MDetailCardModel())
     const [product, setProduct] = useState(new MProductModel())
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
-    const navigate = useNavigation();
-
+  
+    const cart = props.route.params;
     // api call
     // const APIGetCart = apiFunction.GetCart();
     // const APIGetCartDetails = apiFunction.GetCartDetails();
@@ -48,8 +49,11 @@ const SrcRefundProduct: React.FC = (props)=> {
     const [isKeyboardVisible, setKeyboardVisible] = useState(false);
     
     useEffect(() => {
-        // GetCart();
-    },[])
+        if(cart){
+            setCartData(cart);
+            setProduct(cart.LastItem)
+        }
+    },[cart,])
 
     useEffect(() => {
         const keyboardShowListener = Keyboard.addListener(
@@ -68,69 +72,41 @@ const SrcRefundProduct: React.FC = (props)=> {
     }, []);
 
 
-    const GetCart = async () => {
-        try {
-
-            const result: MReponseModel = await APIGetCart.fetchData({"CardID": 57860})
-            if(result){
-                if(result.ObjectReturn){
-                    setCartData(result.ObjectReturn)
-                    if(APIGetCart.loading == false){
-                        showToast("Lấy thành công giỏ hàng",ENumToastType.SUCCESS)
-                    }
-                    GetCartDetails();
-                }
-                else{
-                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
-                        setShowDialog(true)
-                        setMessageDialog(result.ErrorString);
-                    }else{
-                        showToast("Không tìm thấy thông tin")
-                    }
-                }
-            }
-        } catch (error) {
-            setShowDialog(true)
-            setMessageDialog(error);
-        }
-}
-
-const GetCartDetails = async () => {
-    try {
-
-        const result: MReponseModel = await APIGetCartDetails.fetchData({"CardID": 57860})
-        if(result){
-            if(result.ObjectReturn){
-                setProduct(result.ObjectReturn[0])
-                if(APIGetCart.loading == false){
-                    showToast("Lấy thành công sản phẩm trong giỏ hàng",ENumToastType.SUCCESS)
-                }
-            }
-            else{
-                if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
-                    setShowDialog(true)
-                    setMessageDialog(result.ErrorString);
-                }else{
-                    showToast("Không tìm thấy thông tin")
-                }
-            }
-        }
-    } catch (error) {
-        setShowDialog(true)
-        setMessageDialog(error);
+    const shoppingCart = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_DETAIL_SCREEN,cartData)
     }
-}
 
+    React.useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true; // Ngăn chặn hành vi mặc định
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
+
+    const handleBack = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
+    }
+
+    const navigateBill = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN,cartData)
+    }
+    
     return(
         <View style={styles.container}>
             <ScrollView>
             <View style={styles.cart}>
-                <View style={styles.cartItem1}>
+            <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold'}]}>Thông tin Giỏ hàng</Text>
                     <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.DarkGreen}]}>{ cartData.CartNo ? ' | '+ cartData.CartNo : ''}</Text>
                 </View>
-
-                <View style={styles.cartItem1}>
+            <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel]}>Tổng cộng giá gốc</Text>
                     <Text  style={[styles.cartLabel,{fontWeight:'bold'}]}>: {cartData.CartBaseAmount.toLocaleString('en-US')}</Text>
                 </View>
@@ -140,7 +116,7 @@ const GetCartDetails = async () => {
                 </View>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel]}>Giảm giá hóa đơn</Text>
-                    <Text  style={[styles.cartLabel,{}]}>: {cartData.CartDiscountAmount.toLocaleString('en-US')}</Text>
+                    <Text  style={[styles.cartLabel,{}]}>: { cartData.CartDiscountAmount != 0 ?'- '+cartData.CartDiscountAmount.toLocaleString('en-US') : 0}</Text>
                 </View>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel]}>Tổng giá trị bán</Text>
@@ -148,30 +124,30 @@ const GetCartDetails = async () => {
                 </View>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel]}>Chiết khấu KHTT</Text>
-                    <Text  style={[styles.cartLabel,{}]}>: {cartData.CartCardDiscount.toLocaleString('en-US')}</Text>
+                    <Text  style={[styles.cartLabel,{}]}>: { cartData.CartCardDiscount != 0 ? '- '+cartData.CartCardDiscount.toLocaleString('en-US') : 0}</Text>
                 </View>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>PHẢI TRẢ</Text>
-                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>: {cartData.CartPayment.toLocaleString('en-US') + '       '} <Text style={{color:palette.Light_Blue}}>| 0</Text></Text>
+                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>: {cartData.CartPayment.toLocaleString('en-US') + '       '} <Text style={{color:palette.Light_Blue}}>{' | '+ cartData.CashBack}</Text></Text>
                 </View>
 
             </View>
 
             <View style={styles.product}>
-                <View style={styles.productItem1}>
-                    <Text style={[styles.productLabel]}>Sản phẩm trả gần nhất</Text>
-                    <TouchableOpacity style={styles.buttonKH}>
+            <View style={styles.productItem1}>
+                    <Text style={[styles.productLabel]}>Sản phẩm quét gần nhất</Text>
+                    <TouchableOpacity style={styles.buttonKH} onPress={() => shoppingCart()} disabled={(cartData.Code == 0 || product.Code == 0)}>
                         <FontAwesomeIcon size={18} color={palette.Light_Blue} icon={faList} />
                         <Text style={[styles.productLabel,{color:palette.Light_Blue, fontWeight:'500'}]}>Xem giỏ hàng</Text>
                 </TouchableOpacity>
                 </View>
                 <View style={styles.productItem2}>
                 <Image
-                    resizeMode='cover'
-                    source={require('../../../assets/images/no-product.png')}
+                    resizeMode="cover"
+                    source={product.ImageThumb ? { uri: product.ImageThumb } : require('../../../assets/images/no-product.png')}
                     style={styles.imageProduct}
-                    />
-                    <Text>{'4901626058412' + '  |  ' + 'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)'}</Text>
+                />
+                    <Text>{product.Barcode + '  |  ' + product.ProductName }</Text>
                 </View>
 
                
@@ -183,10 +159,10 @@ const GetCartDetails = async () => {
                 <CCustomInput placeholder="Nhập Security Code" label="" showScanButton={true}/>
             </View>
             {!isKeyboardVisible  && <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnBack]}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnBack]} onPress={handleBack}>
                     <Text style={styles.textBtn}>QUAY VỀ</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} >
+                <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]}  onPress={navigateBill}>
                     <Text style={styles.textBtn}>F9</Text>
                     <Text style={styles.textBtn}>THANH TOÁN</Text>
                 </TouchableOpacity>
@@ -253,7 +229,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap:10,
         paddingBottom:5,
-        paddingRight: getWidth() - 350
+        paddingRight: getWidth() - 340
     },
     imageProduct:{
         // flex: 1,

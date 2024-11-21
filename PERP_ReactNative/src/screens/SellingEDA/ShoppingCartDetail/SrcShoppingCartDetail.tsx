@@ -13,6 +13,7 @@ import MDetailCardModel from "../shared/models/M-DetailCard.model";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import MProductModel from "../shared/models/M-Product.model";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -92,6 +93,9 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
     const handleBack = () => {
         navigate.goBack();
     }
+    const navigateBill = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN,cart)
+    }
     
       //#endregion
     
@@ -102,8 +106,8 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
           {productData.length > 0 && 
           <View style={{flexDirection:'row', justifyContent:'space-between'}}>  
             <Text style={styles.title}>Tên sản phẩm
-                <Text style={{color:palette.Red_500}}>  | SKU: 2000</Text>
-                <Text style={{color:palette.Light_Blue}}>  | SL: 3000</Text>
+                <Text style={{color:palette.Red_500}}>  | SKU: {cart ? cart.TotalSKU : 0}</Text>
+                <Text style={{color:palette.Light_Blue}}>  | SL: {cart ? cart.TotalQuantity: 0}</Text>
            </Text>
            
            <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>SL quét</Text>
@@ -133,10 +137,10 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
             <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={() => handleBack()}>
                 <Text style={styles.textBtn}>QUAY VỀ</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction,styles.btnReturn]}>
+            <TouchableOpacity style={[styles.btnAction,styles.btnReturn]} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.REFUND_PRODUCT_SCREEN,cart)}>
                 <Text style={styles.textBtn}>TRẢ HÀNG</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnF9]} >
+            <TouchableOpacity style={[styles.btnAction, styles.btnF9]} onPress={navigateBill}>
                 <Text style={styles.textBtn}>F9</Text>
                 <Text style={styles.textBtn}>THANH TOÁN</Text>
             </TouchableOpacity>

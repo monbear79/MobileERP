@@ -9,6 +9,7 @@ import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import MShiftModel from "../models/M-Shift.model";
 import Validator from "@/shared/utils/dataValidate";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 
 
 interface CFunctionDashboardItemProps {
@@ -78,8 +79,9 @@ const PFunctionDashboardItem: React.FC<CFunctionDashboardItemProps> = ({ dataFun
                     try {
                         shift.MaxID = JSON.parse(deviceCode.toString())
                         const result = await APICheckShiftOpen.fetchData(shift);
-                        if (Validator.hasValue(result.ObjectReturn)) {
+                        if (result.StatusCode == 0) {
                             navigation.navigate(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
+                            navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
                         } else {
                             setShowDialog(true);
                             setMessageDialog(result.ErrorString)

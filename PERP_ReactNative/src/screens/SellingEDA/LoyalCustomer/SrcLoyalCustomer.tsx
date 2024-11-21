@@ -44,12 +44,11 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
     useEffect(() => {
         if(loyalCustomerCache){
             const dataCache = JSON.parse(loyalCustomerCache.toString())
-            console.log(dataCache)
             if(dataCache && dataCache.Code != 0){
-                setCustomerData([dataCache])
+                const setValue = {...dataCache, IsChecked: true}
+                setCustomerData([setValue])
+                setSaveCustomer(setValue)
             }
-          
-            
         }
     },[loyalCustomerCache])
     //#endregion
@@ -89,25 +88,34 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
     }
 
 
-    const handleCheck = (index) => {
+    const handleCheck = (index, customer) => {
         const updatedData = customerData.map((cust, i) => {
-          if (customerData.length === 1) {
-            // Nếu chỉ có 1 item, toggle trạng thái IsChecked
+          if (i === index) {
+            // Nếu click vào item đã được chọn, toggle trạng thái
             return {
               ...cust,
               IsChecked: !cust.IsChecked
             };
           } else {
-            // Nếu có nhiều item, chỉ được chọn 1 item
+            // Các item khác sẽ được uncheck
             return {
               ...cust,
-              IsChecked: i === index
+              IsChecked: false
             };
           }
         });
       
+        // Tìm customer được chọn
+        const selectedCustomer = updatedData.find(cust => cust.IsChecked);
+        if(selectedCustomer){
+            setSaveCustomer(selectedCustomer);
+        }else{
+            setSaveCustomer(new MListCardModel());
+        }
+        
         setCustomerData(updatedData);
       };
+      
 
       React.useEffect(() => {
         const backAction = () => {
@@ -125,11 +133,20 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
 
     const handleBack = () => {
         props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
+        zustandMMKVStorage.removeItem('LoyalCustomer');
     }
     const handleContinue = () => {
-        console.log(saveCustomer)
-        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
-        zustandMMKVStorage.setItem('LoyalCustomer',JSON.stringify(saveCustomer))
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN,saveCustomer)
+        // console.log(saveCustomer)
+        if(saveCustomer){
+            if(saveCustomer.IsChecked == true){
+                zustandMMKVStorage.setItem('LoyalCustomer',JSON.stringify(saveCustomer))
+            }else{
+                zustandMMKVStorage.removeItem('LoyalCustomer')
+            }
+        }
+       
+
     }
       //#endregion
     
@@ -161,7 +178,7 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
                   tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
                   disabled={false}
                   value={customer.IsChecked}
-                  onValueChange={() => handleCheck(index)}
+                  onValueChange={() => handleCheck(index,customer)}
                 />
               </View>
             </View>
@@ -171,7 +188,7 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
         <View style={styles.footer}>
             <CCustomInput label="Nhập số điện thoại/Tên khách hàng" placeholder="Nhập số điện thoại/Tên khách hàng"  onBlurValue={GetListCard} colorText="red"></CCustomInput>
             <View style={styles.btnArea}>
-            <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={() => handleBack}>
+            <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
                 <Text style={styles.textBtn}>ĐÓNG</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.btnAction, styles.btnF7]} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_LIST_SCREEN)}>

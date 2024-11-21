@@ -132,7 +132,7 @@ function ApplicationNavigator() {
 				// )}
 				options={{
 					headerShown: screen.isDrawerShow, 
-					unmountOnBlur: screen.name != ENUM_SCREEN_NAME.DASHBOARD_SCREEN &&  screen.name != ENUM_SCREEN_NAME.LOGIN_SCREEN,  //Xóa state cũ khi navigate
+					unmountOnBlur: screen.name != ENUM_SCREEN_NAME.DASHBOARD_SCREEN &&  screen.name != ENUM_SCREEN_NAME.LOGIN_SCREEN && screen.name != ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN,  //Xóa state cũ khi navigate
 					headerTitle: screen.name === ENUM_SCREEN_NAME.DASHBOARD_SCREEN ? () => (
 					<View>
 						<Text style={styles.title}>{selectedDropdownValue}</Text>

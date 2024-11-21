@@ -19,6 +19,7 @@ import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import MListCardModel from "../shared/models/M-ListCard.model";
+import { number } from "zod";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -32,12 +33,12 @@ const getHeight = () => {
 const SrcShoppingCart: React.FC = (props: any) => {
     const [cartData, setCartData] = useState(new MDetailCardModel())
     const [product, setProduct] = useState(new MProductModel())
-    const [customer,setCustomer] = useState(new MListCardModel())
+    const [customer,setCustomer] = useState(new MListCardModel());
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
-   
-    const loyalCustomerCache = zustandMMKVStorage.getItem("LoyalCustomer")
-
+    
+    const loyalCustomerCache = zustandMMKVStorage.getItem("LoyalCustomer");
+    const itemCard = props.route.params
     // api call
     const APIGetCart = apiFunction.GetCart();
     const APIUpdateCart = apiFunction.UpdateCart();
@@ -54,15 +55,19 @@ const SrcShoppingCart: React.FC = (props: any) => {
     const [messageDialog, setMessageDialog] = React.useState('');
     const [isKeyboardVisible, setKeyboardVisible] = useState(false);
     
-    useEffect(() => {
-        GetCart();
-    },[])
+   
 
     useEffect(() => {
         if(loyalCustomerCache){
             setCustomer(JSON.parse(loyalCustomerCache.toString()));
         }
     },[loyalCustomerCache])
+
+    useEffect(() => {
+        GetCart();
+    },[])
+
+    
 
     //loading
     React.useEffect(() => {
@@ -103,9 +108,11 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 if(result){
                     if(result.ObjectReturn){
                         setCartData(result.ObjectReturn)
+                        zustandMMKVStorage.setItem('newCart',JSON.stringify(result.ObjectReturn))
                         setProduct(result.ObjectReturn.LastItem)
                         if(APIGetCart.loading == false){
                             showToast("Quét sản phẩm thành công",ENumToastType.SUCCESS)
+                            barcode = ''
                         }
                     }
                     else{
@@ -129,10 +136,11 @@ const SrcShoppingCart: React.FC = (props: any) => {
 
     const GetCart = async () => {
         try {
-            console.log(customer)
-            const CardID = customer && customer.Code != 0 ? cartData.CardID : 0
-            cartData.CardID = CardID
-            const result: MReponseModel = await APIGetCart.fetchData(cartData)
+            const cus = getCustomerCache(loyalCustomerCache);
+            cartData.CardID = cus ? cus.Code : 0
+            const newCart = zustandMMKVStorage.getItem("newCart");
+            const cart = newCart ? JSON.parse(newCart.toString()) : cartData
+            const result: MReponseModel = await APIGetCart.fetchData(cart)
             if(result){
                 if(result.ObjectReturn){
                     setCartData(result.ObjectReturn)
@@ -155,10 +163,23 @@ const SrcShoppingCart: React.FC = (props: any) => {
             setMessageDialog(error);
         }
     }
+    
+    const getCustomerCache = (cache) => {
+        if(!cache) return null
+        const value = JSON.parse(cache.toString())
+        return value
+    }
+
+    const addNewCart = () => {
+        setCartData(new MDetailCardModel());
+        setProduct(new MProductModel())
+    }
 
     const onClearLoyalCustomer = () => {
         if(Validator.hasValue(customer)){
             setCustomer(new MListCardModel());
+            cartData.CardPoint = 0
+            cartData.CardID = 0
             showToast("Xóa thành công KHTT",ENumToastType.SUCCESS)
         }else{
             showToast("Chưa có KHTT",ENumToastType.WARNING)
@@ -168,16 +189,19 @@ const SrcShoppingCart: React.FC = (props: any) => {
         if(Validator.hasValue(customer)){
             showToast('Vui lòng xóa KHTT trước đó để chọn lại KHTT',ENumToastType.WARNING)
         }else{
+            zustandMMKVStorage.removeItem("newCart");
             props.navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
         }
     }
 
-    const shoppingCart = () => {
-        if(Validator.hasValue(cartData) && Validator.hasValue(cartData.LastItem)){
-            props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_DETAIL_SCREEN,{cartData})
-        }else{
-            showToast('Chưa có sản phẩm nào trong giỏ', ENumToastType.WARNING)
+    const shoppingCart = (cart,product) => {
+        if(cart && cart.Code != 0 || product.Code != 0){
+            props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_DETAIL_SCREEN,cartData)
         }
+    }
+
+    const navigateBill = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN,cartData)
     }
 
 
@@ -191,18 +215,18 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 <Text style={[styles.label,{fontWeight:'bold'}]}>Khách hàng</Text>
                 {customer && <Text  style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen}]}>{ ' | '+ customer.CardNo}</Text>}
                 <TouchableOpacity style={styles.buttonKH}
-                 onPress={onNavigateKHTT}>
+                 onPress={onNavigateKHTT} disabled={ cartData && cartData.Code != 0}>
                     <FontAwesomeIcon size={18} color={palette.Light_Blue} icon={faList} />
                     <Text style={[styles.label,{color:palette.Light_Blue, fontWeight:'500'}]}>Chọn KHTT</Text>
                 </TouchableOpacity>
                 </View>
 
                 <View style={styles.customerItem1}>
-                    <Text style={styles.label}>{customer?.FullName}</Text>
+                    <Text style={styles.label}>{customer.FullName}</Text>
 
                     <View style={styles.buttonKH}>
-                        <Text style={styles.label}>{' | '+ cartData.CardPoint} điểm</Text>
-                        <TouchableOpacity onPress={onClearLoyalCustomer}>
+                        <Text style={styles.label}>{' | '+ cartData?.CardPoint.toLocaleString('en-US')} điểm</Text>
+                        <TouchableOpacity onPress={onClearLoyalCustomer} disabled={ cartData && cartData.Code != 0}>
                             <FontAwesomeIcon size={15} color={palette.Red_600} icon={faTrash} />
                         </TouchableOpacity>
                     </View>
@@ -245,7 +269,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
             <View style={styles.product}>
                 <View style={styles.productItem1}>
                     <Text style={[styles.productLabel]}>Sản phẩm quét gần nhất</Text>
-                    <TouchableOpacity style={styles.buttonKH} onPress={shoppingCart}>
+                    <TouchableOpacity style={styles.buttonKH} onPress={() => shoppingCart(cartData,product)} disabled={(cartData.Code == 0 || product.Code == 0)}>
                         <FontAwesomeIcon size={18} color={palette.Light_Blue} icon={faList} />
                         <Text style={[styles.productLabel,{color:palette.Light_Blue, fontWeight:'500'}]}>Xem giỏ hàng</Text>
                 </TouchableOpacity>
@@ -286,11 +310,11 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 </TouchableOpacity>
                 </View>
           
-            <TouchableOpacity style={[styles.btnAction, styles.btnF7]}>
+            <TouchableOpacity style={[styles.btnAction, styles.btnF7]} onPress={addNewCart}>
                 <Text style={styles.textBtn}>F3</Text>
                 <Text style={styles.textBtn}>TẠO MỚI</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} >
+            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue , cartData.Code == 0 ? {pointerEvents: 'none', opacity: 0.7} : {}]} onPress={navigateBill} >
                 <Text style={styles.textBtn}>F9</Text>
                 <Text style={styles.textBtn}>THANH TOÁN</Text>
             </TouchableOpacity>

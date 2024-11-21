@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
         paddingBottom:10,
     },
     grid:{
-       marginBottom:130,
+       marginBottom:70,
     },
     gridCustomer:{
         borderTopWidth:1,
