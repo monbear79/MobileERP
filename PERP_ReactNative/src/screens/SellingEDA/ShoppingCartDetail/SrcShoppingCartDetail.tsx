@@ -12,6 +12,7 @@ import { BackHandler, Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity
 import MDetailCardModel from "../shared/models/M-DetailCard.model";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
+import MProductModel from "../shared/models/M-Product.model";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -21,185 +22,15 @@ const getHeight = () => {
     return Dimensions.get('window').height;
 }
 
-const SrcShoppingCartDetail: React.FC = (props => {
+const SrcShoppingCartDetail: React.FC = (props: any) => {
     {
-    const [productData, setProductData] = useState([
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        {
-            Barcode:'74589137487465782',
-            ProductName:'Bánh gạo phô mai hạnh nhân Sanko, kết hợp 2 loại phô mai đậm vị 65.2g (15 cái)',
-            SKU: 10,
-            TotalQuantity:10,
-            Quantity: 3,
-            Price: 300000
-        },
-        
-    ])
+    const [productData, setProductData] = useState<MProductModel[]>([])
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
     const navigate = useNavigation();
-
+    const cart = props.route.params
     // api call
-    const APIGetListHoldCart = apiFunction?.GetListHoldCart();
+    const APIGetCartDetails = apiFunction.GetCartDetails();
     
     //variable
     const {showToast} = useToast();
@@ -211,35 +42,37 @@ const SrcShoppingCartDetail: React.FC = (props => {
 
     //#region effect
     useEffect(() => {
-        // GetListHoldCart();
+        GetCartDetails();
     },[])
 
     //#endregion
 
     //#region  function
-    const GetListHoldCart = async () => {
-            try {
-                const result: MReponseModel = await APIGetListHoldCart.fetchData()
-                if(result){
-                    if(result.ObjectReturn){
-                        setProductData(result.ObjectReturn)
-                        if(APIGetListHoldCart.loading == false){
-                            showToast("Tìm thành công danh sách Giao dịch hoãn",ENumToastType.SUCCESS)
-                        }
-                    }
-                    else{
-                        if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
-                            setShowDialog(true)
-                            setMessageDialog(result.ErrorString);
-                        }else{
-                            showToast("Không tìm thấy thông tin")
-                        }
+    const GetCartDetails = async () => {
+        try {
+    
+            const result: MReponseModel = await APIGetCartDetails.fetchData(cart)
+            if(result){
+                if(result.ObjectReturn){
+                    setProductData(result.ObjectReturn)
+                    if(APIGetCartDetails.loading == false){
+                        showToast("Lấy thành công danh sách sản phẩm trong giỏ hàng",ENumToastType.SUCCESS)
                     }
                 }
-            } catch (error) {
-                setShowDialog(true)
-                setMessageDialog(error);
+                else{
+                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+                        setShowDialog(true)
+                        setMessageDialog(result.ErrorString);
+                    }else{
+                        showToast("Không tìm thấy sản phẩm nào trong giỏ")
+                    }
+                }
             }
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error);
+        }
+        
     }
     
       React.useEffect(() => {
@@ -264,7 +97,7 @@ const SrcShoppingCartDetail: React.FC = (props => {
     
       return (
         <View style={styles.container}>
-            <CLoading loading={APIGetListHoldCart?.loading}></CLoading>
+            <CLoading loading={APIGetCartDetails.loading}></CLoading>
             <CDialog visible={showDialog} onClose={() => setShowDialog(false)} title={'Lỗi'} message={messageDialog} />
           {productData.length > 0 && 
           <View style={{flexDirection:'row', justifyContent:'space-between'}}>  
@@ -288,6 +121,7 @@ const SrcShoppingCartDetail: React.FC = (props => {
               </View>
               <View style={styles.itemGrid}>
                 <Text  style={[styles.label,{width:getWidth()* 0.7,paddingBottom:5}]}>{product.ProductName} </Text>
+              {product.PriceBase != product.Price  && <Text style={{color:'black',textDecorationLine: 'line-through',textAlign:"center",}}>{product.PriceBase.toLocaleString('en-US')}</Text>}
               </View>
 
             </View>
@@ -311,7 +145,7 @@ const SrcShoppingCartDetail: React.FC = (props => {
         </View>
       );
     }
-});
+};
   
 
 

@@ -1,3 +1,5 @@
+import MProductModel from "./M-Product.model"
+
 export default class MDetailCardModel{
     StaffName: string = ''
     DocumentNo: string = ''
@@ -7,7 +9,7 @@ export default class MDetailCardModel{
     VoucherPaid: null
     ReturnPaid: null
     Code: number = 0
-    CardID: string = ''
+    CardID: number = 0
     CardNo: string = ''
     CardName: string = ''
     CardPhone: string = ''
@@ -24,5 +26,5 @@ export default class MDetailCardModel{
     IsProcess: boolean = false
     TotalQuantity:  number = 0
     PowerCard?
-    LastItem?
+    LastItem = new MProductModel();
 }

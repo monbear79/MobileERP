@@ -57,7 +57,7 @@ const SrcDeferredTransactionList: React.FC = (props: any) => {
                     if(result.ObjectReturn){
                         setCartData(result.ObjectReturn)
                         if(APIGetListHoldCart.loading == false){
-                            showToast("Tìm thành công danh sách Giao dịch hoãn",ENumToastType.SUCCESS)
+                            showToast("Lấy thành công danh sách Giao dịch hoãn",ENumToastType.SUCCESS)
                         }
                     }
                     else{

@@ -25,9 +25,10 @@ const getHeight = () => {
 
 const SrcLoyalCustomer: React.FC = (props: any) => {
     const [customerData, setCustomerData] = useState<MListCardModel[]>([])
+    const [saveCustomer, setSaveCustomer] = useState(new MListCardModel());
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
-
+    const loyalCustomerCache = zustandMMKVStorage.getItem('LoyalCustomer')
     // api call
     const APIGetListCard = apiFunction.GetListCard();
     
@@ -40,11 +41,17 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
 
 
     //#region effect
-    // useEffect(() => {
-    //     if(cellphone){
-    //         GetListCard(cellphone);
-    //     }
-    // },[cellphone])
+    useEffect(() => {
+        if(loyalCustomerCache){
+            const dataCache = JSON.parse(loyalCustomerCache.toString())
+            console.log(dataCache)
+            if(dataCache && dataCache.Code != 0){
+                setCustomerData([dataCache])
+            }
+          
+            
+        }
+    },[loyalCustomerCache])
     //#endregion
 
     //#region  function
@@ -55,8 +62,10 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
                 if(result){
                     if(result.ObjectReturn){
                         result.ObjectReturn[0].IsChecked = true
+                        setSaveCustomer(result.ObjectReturn[0])
                         setCustomerData(result.ObjectReturn)
                         if(APIGetListCard.loading == false){
+                            zustandMMKVStorage.removeItem('LoyalCustomer')
                             showToast("Tìm thành công danh sách KHTT",ENumToastType.SUCCESS)
                         }
                     }
@@ -80,9 +89,23 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
     }
 
 
-      const handleCheck = (index) => {
-        const updatedData = [...customerData];
-        updatedData[index].IsChecked = !updatedData[index].IsChecked;
+    const handleCheck = (index) => {
+        const updatedData = customerData.map((cust, i) => {
+          if (customerData.length === 1) {
+            // Nếu chỉ có 1 item, toggle trạng thái IsChecked
+            return {
+              ...cust,
+              IsChecked: !cust.IsChecked
+            };
+          } else {
+            // Nếu có nhiều item, chỉ được chọn 1 item
+            return {
+              ...cust,
+              IsChecked: i === index
+            };
+          }
+        });
+      
         setCustomerData(updatedData);
       };
 
@@ -102,6 +125,11 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
 
     const handleBack = () => {
         props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
+    }
+    const handleContinue = () => {
+        console.log(saveCustomer)
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
+        zustandMMKVStorage.setItem('LoyalCustomer',JSON.stringify(saveCustomer))
     }
       //#endregion
     
@@ -150,7 +178,7 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
                 <Text style={styles.textBtn}>F7</Text>
                 <Text style={styles.textBtn}>GDỊCH HOÃN</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)}>
+            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} onPress={handleContinue}>
                 <Text style={styles.textBtn}>CHỌN &</Text>
                 <Text style={styles.textBtn}>TIẾP TỤC</Text>
             </TouchableOpacity>
