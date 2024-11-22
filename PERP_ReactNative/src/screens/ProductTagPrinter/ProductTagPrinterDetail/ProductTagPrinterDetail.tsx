@@ -16,6 +16,7 @@ import useApiFunction from "@/shared/services/hooks/useApiFunction"
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum"
 import { NavigationProp, useNavigation } from "@react-navigation/native"
+import useSound from "@/shared/services/hooks/useSound"
 
 
 
@@ -28,6 +29,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
         getMobileProduct: false,
         getPrintUpdate: false
     });
+    const [isFocusBarcode, setIsFocusBarcode] = React.useState(false)
     //imei
     const ImeiCache = zustandMMKVStorage.getItem("IMEI")
     const [imei, setImei] = React.useState(null);
@@ -51,6 +53,9 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
     //toasy
     const { showToast } = useToast();
 
+    //sound
+    const { handleSound } = useSound();
+
     //#region useFffect
     //loading
     React.useEffect(() => {
@@ -67,10 +72,12 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
         if(APIGetMobileProduct.error){
             setShowDialog(true)
             setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu: ${APIGetMobileProduct.error}`)
+            handleSound('error')
         }
         if(APIGetPrintUpdate.error){
             setShowDialog(true)
             setMessageDialog(`Đã xảy ra lỗi khi Cập nhật sản phẩm: ${APIGetPrintUpdate.error}`)
+            // handleSound('error')
         }
     }, [APIGetMobileProduct.error,APIGetPrintUpdate.error])
 
@@ -98,11 +105,14 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
             if(APIGetMobileProduct.data.ObjectReturn){
                 setProduct({...APIGetMobileProduct.data.ObjectReturn, Quantity: 1, IME: imei});
                 showToast("Tìm sản phẩm thành công",ENumToastType.SUCCESS)
+                handleSound('success')
             }else{
                 const newProduct = new MMobileProduct()
                 //set lại value đã nhập cho trường hợp cập nhật
                 setProduct({...newProduct, Barcode: barcode, Quantity: 1,})
                 showToast(`không tìm thấy sản phẩm: ${APIGetMobileProduct.data.ErrorString}`,ENumToastType.ERROR)
+                setIsFocusBarcode(true)
+                handleSound('error')
             }
         }
     }, [APIGetMobileProduct.data]);
@@ -115,10 +125,12 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
             if(APIGetPrintUpdate.data.ObjectReturn || APIGetPrintUpdate.data.ObjectReturn == 0){
                 showToast("Cập nhật sản phẩm thành công",ENumToastType.SUCCESS)
                 setProduct(productDefault)
+                // handleSound('success')
             }else{
                 //show dialog
                 setShowDialog(true)
                 setMessageDialog(`Đã xảy ra lỗi khi cập nhật sản phẩm: ${APIGetPrintUpdate.data.ErrorString}`)
+                // handleSound('error')
             }
         }
     }, [APIGetPrintUpdate.data]);
@@ -166,6 +178,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
    
 //#region function
    const handleGetBarcode = (barcode:string) => {
+        setIsFocusBarcode(false)
         if(Validator.hasValue(barcode)){
             setBarcode(barcode)
         }else{
@@ -228,7 +241,10 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
 
                 <View style={[styles.area, styles.productIDArea]}>
                     <View style={styles.inputIdProduct}>
-                        <CCustomInput height={35}
+                        <CCustomInput 
+                                selectTextOnFocus={true} 
+                                requestFocus={isFocusBarcode}
+                                height={35}
                                 isFocus={true}
                                 label="Nhập mã sản phẩm (F3)"
                                 showScanButton={true}

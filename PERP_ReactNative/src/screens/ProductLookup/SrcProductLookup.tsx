@@ -25,6 +25,7 @@ import MFunctionModuleModel from "../Dashborad/shared/models/M-FunctionModule.mo
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import { MRequestGetStockModel } from "./shared/models/M-RequestGetStock.model";
+import useSound from "@/shared/services/hooks/useSound";
 // import { error } from "console";
 
 
@@ -64,6 +65,9 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   const APIGetProductInf = apiFunction.GetProductInf(barcode);
   const APIGetAllWareHouse = apiFunction.GetAllWarehouse()
   // const APIGetAllStockWarehouse = apiFunction.GetStockAllWarehouse(requestGetStock)
+
+  //sound
+  const { handleSound } = useSound();
 
 
 
@@ -514,22 +518,26 @@ React.useEffect(() => {
         showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
         setSelectCode(true)
         setRequestFocusCode(true)
+        handleSound('error')
         return
     }
 
     if(APIGetAllWareHouse.error){
       showToast('Lỗi khi tìm kho', ENumToastType.WARNING);
+      // handleSound('error')
       return
   }
 
     if(APIGetProductInf.data){
       showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+      handleSound('success')
       setProduct(APIGetProductInf.data)
     }
 
     if(APIGetAllWareHouse.data && requestGetAllWarehouse){
       handleSetListWarehouseStock(APIGetAllWareHouse.data)
       setRequestGetAllWarehouse(false)
+      // handleSound('success')
     }
 
   }, [APIGetProductInf.data, APIGetAllWareHouse.data,APIGetProductInf.error, APIGetAllWareHouse.error])

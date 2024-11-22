@@ -9,7 +9,7 @@ const styles = StyleSheet.create({
     container: {
         backgroundColor: 'white',
         padding: 7,
-        height: '100%'
+        height: getHeight()
     },
 
     head:{

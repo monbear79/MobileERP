@@ -13,12 +13,12 @@ import MReponseModel from "@/shared/models/M-Reponse.model";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { MInventoryModel } from "../shared/models/M-Inventory.model";
 import { MInventoryLocationModel } from "../shared/models/M-InventoryLocation.model";
-import KeyEvent from 'react-native-keyevent';
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import MFunctionModuleModel, { MFunctionAPIModel } from "@/screens/Dashborad/shared/models/M-FunctionModule.model";
+import useSound from "@/shared/services/hooks/useSound";
 
 const SrcInventoryCheckDetail: React.FC = (props: any) => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
@@ -40,6 +40,11 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
     const [location, setLocation] = React.useState('')
 
+    const [isFocusLocation, setIsFocusLocation] = React.useState(false)
+    const [isFocusID, setIsFocusID] = React.useState(false)  
+
+    const [dialogOf, setDialogOf] = React.useState('')
+
     //Dialog
     const [showDialog, setShowDialog] = React.useState(false)
     const [messageDialog, setMessageDialog] = React.useState('')
@@ -51,6 +56,9 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     //API
     const APIGetInventoryLocation = apiFunction.GetInventoryLocation(location)
     const APIGetInventoryUpdate = apiFunction.GetInventoryUpdate(inventory)
+
+    //sound
+    const { handleSound } = useSound();
 
     const handleNavigationToListChecked = async () => {
         if (inventory.LocationID == 0) {
@@ -173,7 +181,9 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
 
     const handleGetLoctionCodeInfo = (data) => {
+        setIsFocusLocation(false)
         setIsFocusShelfPosition(false)
+        handleObjectInventoryChange('LocationID' , null)
         if (data) {
             handleObjectInventoryLocationChange('LocationID', data)
             // handleObjectInventoryChange('SessionID', data)
@@ -223,6 +233,10 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
     }
 
     const handleCloseDialog = () => {
+        if(dialogOf == 'location'){
+            setIsFocusLocation(true)
+        }
+        setDialogOf('')
         setShowDialog(false); // Đóng modal
     };
 
@@ -313,29 +327,38 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
                 handleObjectInventoryChange('LocationCode', jsonData.ObjectReturn.LocationCode)
                 handleObjectInventoryChange('LocationID', jsonData.ObjectReturn.LocationID)
                 handleObjectInventoryChange('SessionID', jsonData.ObjectReturn.SessionID)
+                handleSound('success')
             } else {
                 setMessageDialog(jsonData.ErrorString)
                 setShowDialog(true)
-                handleObjectInventoryLocationChange('LocationCode', null)
-                handleObjectInventoryChange('LocationCode', null)
+                setDialogOf('location')
+                handleSound('error')
+                // handleObjectInventoryLocationChange('LocationCode', null)
+                // handleObjectInventoryChange('LocationCode', null)
             }
         }
 
+       
+
+    }, [APIGetInventoryLocation.data, APIGetInventoryLocation.error, APIGetInventoryUpdate.error])
+
+
+    React.useEffect(() => {
         if (APIGetInventoryUpdate.data) {
             const jsonData = APIGetInventoryUpdate.data
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 Toast.showToast("Cập nhật dữ liệu thành công", ENumToastType.SUCCESS)
                 handleObjectInventoryChange("Barcode", null)
                 handleObjectInventoryChange("Quantity", 1)
+                // handleSound('success')
                 // handleClearForm()
             } else {
                 setMessageDialog(jsonData.ErrorString)
                 setShowDialog(true)
+                // handleSound('error')
             }
         }
-
-    }, [APIGetInventoryLocation.data, APIGetInventoryUpdate.data, APIGetInventoryLocation.error, APIGetInventoryUpdate.error])
-
+    }, [APIGetInventoryUpdate.data])
 
     //#region  loading
     React.useEffect(() => {
@@ -364,11 +387,11 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
                 <View style={styles.body}>
                     <View style={styles.area}>
-                        <CCustomInput isFocus={isFocusShelfPosition} value={inventory?.LocationCode} onBlurValue={(value) => handleGetLoctionCodeInfo(value)} height={40} label="Vị trí quầy kệ (F2)" showScanButton={true} />
+                        <CCustomInput selectTextOnFocus={true} requestFocus={isFocusLocation}  isFocus={isFocusShelfPosition} value={inventory?.LocationCode} onBlurValue={(value) => handleGetLoctionCodeInfo(value)} height={40} label="Vị trí quầy kệ (F2)" showScanButton={true} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput isFocus={isFocusLocationCode} value={inventory?.Barcode} onBlurValue={(value) => handleGetInventoryCodeInfo(value)} height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true} />
+                        <CCustomInput requestFocus={isFocusID}  isFocus={isFocusLocationCode} value={inventory?.Barcode} onBlurValue={(value) => handleGetInventoryCodeInfo(value)} height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true} />
                     </View>
 
                     <View style={styles.area}>

@@ -16,6 +16,7 @@ import useApiFunction from "@/shared/services/hooks/useApiFunction"
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
 import MReponseModel from "@/shared/models/M-Reponse.model"
 import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList"
+import useSound from "@/shared/services/hooks/useSound"
 
 const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
 
@@ -36,6 +37,9 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
   const APIGetPrintDelete = apiFunction.GetPrintDelete(product);
   
   const isFirstRender = React.useRef(true);
+
+  //sound
+  const { handleSound } = useSound();
 
   React.useEffect(() => {
     if (isFirstRender.current) {
@@ -71,6 +75,7 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
     if(APIGetPrintDelete.data && APIGetPrintDelete.data.ObjectReturn == 0){
       showToast("Xóa thành công tem sản phẩm",ENumToastType.SUCCESS)
       APIGetPrintGetList.fetchData();
+      // handleSound('success')
     }
   },[APIGetPrintDelete.data])
 

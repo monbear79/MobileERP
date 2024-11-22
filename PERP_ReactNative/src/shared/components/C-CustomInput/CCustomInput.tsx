@@ -61,6 +61,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const [showScanner, setShowScanner] = useState(false);
     const [showSoftInputOnFocus, setShowSoftInputOnFocus] = useState(false)
     const [showPassword, setShowPassword] = useState(false);
+    const [editableRequest, setEditableRequest] = useState(editable)
    
 
     const formatNumber = (num: string) => {
@@ -125,14 +126,35 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     useEffect(() => {
         if (showLockChecked) {
             setLockChecked(true);
+            
         } else {
+  
             setLockChecked(false);
         }
+        console.log(editableRequest)
     }, [showLockChecked]);
 
     useEffect(() => {
         setValueInput(value)
     }, [value])
+
+    
+    useEffect(() => {
+        setEditableRequest(editable)
+    },[editable])
+
+    useEffect(() => {
+        if(showLockChecked){
+            if(lockChecked){
+                setEditableRequest(false)
+            }else if(!lockChecked){
+                setEditableRequest(true)
+     
+            }   
+        }
+    
+    }, [lockChecked])
+
 
     useEffect(() => {
         const fetchShowKeyboard = async() => {
@@ -186,14 +208,14 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         style={[
                             colorText && {color: colorText },
                             showScanButton ? styles.inputBarcode : styles.inputOrder,
-                            editable === false || lockChecked ? styles.disableInput : null,
+                            editableRequest === false || lockChecked ? styles.disableInput : null,
                             isFocusInput && styles.focusedInput,
                             isNumber ? {textAlign: 'right'} : {}
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
                         showSoftInputOnFocus={showSoftInputOnFocus}
-                        editable={editable}
+                        editable={editableRequest}
                         placeholder={placeholder}
                         // focusable={isFocus}
                         // value={valueInput} // Gán giá trị từ props

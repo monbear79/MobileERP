@@ -20,6 +20,7 @@ import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
 import MFunctionModuleModel from "@/screens/Dashborad/shared/models/M-FunctionModule.model"
 import useApiFunction from "@/shared/services/hooks/useApiFunction"
 import { MIMEModel } from "../shared/models/M-IME.model"
+import useSound from "@/shared/services/hooks/useSound"
 
 const SrcProductListCreatorList: React.FC = (props: any) => {
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
@@ -50,6 +51,8 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
     navigation.goBack()
   }
 
+  //sound
+  const { handleSound } = useSound();
 
   const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
 
@@ -226,10 +229,12 @@ const SrcProductListCreatorList: React.FC = (props: any) => {
       if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
         Toast.showToast("Xóa thành công!", ENumToastType.SUCCESS);
         setIsFetched(true);  // Đặt cờ để tránh gọi lại liên tục
+        // handleSound('success')
         APIGetListProductScanned.fetchData();
       } else {
         setMessageDialog(jsonData.ErrorString);
         setShowDialog(true);
+        // handleSound('error')
       }
     }
   }, [
