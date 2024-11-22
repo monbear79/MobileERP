@@ -20,6 +20,7 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import { MInventoryGetListModel } from "../shared/models/M-InventoryGetList.model";
+import useSound from "@/shared/services/hooks/useSound";
 
 
 const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
@@ -48,6 +49,9 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
 
     const APIGetInventoryGetList = apiFunction.GetInventoryGetList(invInfo);
     const APIGetInventoryDelete = apiFunction.GetInventoryDelete(itemDelete)
+
+    //sound
+    const { handleSound } = useSound();
 
     const handleBack = () => {
         navigation.goBack()
@@ -165,9 +169,11 @@ const SrcInventoryCheckList: React.FC = (props: any, { route }) => {
                 if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                     Toast.showToast("Xóa thành công", ENumToastType.SUCCESS)
                     APIGetInventoryGetList.fetchData()
+                    // handleSound('success')
                 } else {
                     setShowDialog(true)
                     setMessageDialog(jsonData.ErrorString)
+                    // handleSound('error')
                 }
                 setRequestDelete(false)
         }

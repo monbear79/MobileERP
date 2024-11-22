@@ -18,6 +18,7 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog"
 import MFunctionModuleModel from "@/screens/Dashborad/shared/models/M-FunctionModule.model"
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum"
 import useApiFunction from "@/shared/services/hooks/useApiFunction"
+import useSound from "@/shared/services/hooks/useSound"
 
 
 const SrcProductListCreatorDetail: React.FC = (props: any) => {
@@ -33,6 +34,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
     const route = useRoute();
     const [IMEI, setIMEI] = React.useState('')
     const data = route.params
+    const [isFocusBarcode, setIsFocusBarcode] = React.useState(false)
 
     //Dialog
     const [showDialog, setShowDialog] = React.useState(false)
@@ -51,6 +53,10 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
     //API
     const APIGetMobileProduct = apiFunction.GetMobileProduct(barcode)
     const APIGUpdateMobileProduct = apiFunction.GetListUpdate(product)
+
+    
+  //sound
+  const { handleSound } = useSound();
 
     //#region API
     // const APIGetMobileProduct = async (barcode: string) => {
@@ -130,7 +136,9 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
      * @param data 
      */
     const handleGetBarCode = (data: string) => {
+        setIsFocusBarcode(false)
         if (!data) {
+            setBarcode('')
             handleClearForm()
         }
         setBarcode(data)
@@ -256,24 +264,36 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                 }
                 setProduct(dataReturn)
                 Toast.showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
+                handleSound('success')
             } else {
-                handleClearForm()
+                // handleClearForm()
                 Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                setIsFocusBarcode(true)
+                setProduct(null)
+                setResetDate(prev => !prev)
+                handleSound('error')
             }
         }
 
+      
+    }, [APIGetMobileProduct.data, APIGetMobileProduct.error, APIGUpdateMobileProduct.error])
+
+    React.useEffect(() => {
         if (APIGUpdateMobileProduct.data) {
             const jsonData: MReponseModel = APIGUpdateMobileProduct.data
             if (jsonData.StatusCode == 0 && !jsonData.ErrorString) {
                 Toast.showToast("Cập nhật thành công", ENumToastType.SUCCESS)
                 handleClearForm()
+                setBarcode('')
+                // handleSound('success')
             } else {
                 Toast.showToast(jsonData.ErrorString, ENumToastType.WARNING)
+                // handleSound('error')
             }
         }
-    }, [APIGetMobileProduct.data, APIGUpdateMobileProduct.data, APIGetMobileProduct.error, APIGUpdateMobileProduct.error])
+    }, [APIGUpdateMobileProduct.data])
 
-
+    
 
     //#region  loading
     React.useEffect(() => {
@@ -303,7 +323,12 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
                     <View style={[styles.area, styles.productIDArea]}>
                         <View style={styles.inputIdProduct}>
-                            <CCustomInput isFocus={true} value={product?.Barcode ? product?.Barcode : barcode} onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" showScanButton={true} />
+                            <CCustomInput        
+                                selectTextOnFocus={true} 
+                                requestFocus={isFocusBarcode} 
+                                isFocus={true} value={product?.Barcode ? product?.Barcode : barcode} 
+                                onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" 
+                                showScanButton={true} />
                             <View style={[styles.area, styles.nameProductArea]}>
                                 <Text style={styles.textProduct}>Tên sản phẩm</Text>
                                 <Text numberOfLines={2} style={styles.textProduct}>

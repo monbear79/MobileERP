@@ -23,6 +23,7 @@ import { MProductTransferModel } from "../shared/models/M-ProductTransfer.model"
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import useSound from "@/shared/services/hooks/useSound";
 
 const SrcRecieveTranferDetail: React.FC<{ route: any }> = ({ route }) => {
   const [statusActive, setStatusActive] = React.useState(0); // 0 for "ScanToReceive", 1 for "ListProductReceived"
@@ -104,6 +105,7 @@ const ScanToRecive = (statusAction) => {
 
   const [barcodeWarehouse, setBarcodeWarehouse] = React.useState<MBarcodeWarehouseModel>(new MBarcodeWarehouseModel);
 
+  const [focusTextbox, setFocusTextbox] = React.useState(false)
 
   //Request API
   const [requsetCheckUpdate, setRequestCheckUpdate] = React.useState(false)
@@ -128,6 +130,9 @@ const ScanToRecive = (statusAction) => {
   //request Call API
   const [requestCheckStatus, setRequestCheckStatus] = React.useState(false)
 
+  //sound
+  const {handleSound} = useSound();
+
   const checkNameProduct = (name) => {
     if (!name) {
       return { name: 'Tên sản phẩm', haveProduct: false }
@@ -137,12 +142,14 @@ const ScanToRecive = (statusAction) => {
   }
 
   const handleGetBarcode = (data) => {
+    setFocusTextbox(false)
     setBarcodeValue(data)
     handleObjectBarcodeWarehouseChange('Barcode', data)
 
   }
 
   const handleGetStaffID = (data) => {
+    setFocusTextbox(false)
     setStaffID(data)
 
   }
@@ -255,10 +262,13 @@ const ScanToRecive = (statusAction) => {
         handleObjectOrderChange('StaffID', StaffID);
         enableInputQuantity(currentOrder.QtyRemain)
         setIsStaff(true);
+        handleSound('success')
       } else {
         Toast.showToast("Mã nhân viên không hợp lệ!", ENumToastType.WARNING);
-        enableInputQuantity(currentOrder.QtyRemain);
+        // enableInputQuantity(currentOrder.QtyRemain);
+        setFocusTextbox(true)
         handleObjectOrderChange('StaffID', StaffID);
+        handleSound('error')
       }
 
     }
@@ -284,8 +294,11 @@ const ScanToRecive = (statusAction) => {
   //#region GETDATA
   React.useEffect(() => {
     if (APIGetMobProductTranfer.error) {
+
       Toast.showToast("Không tìm thấy sản phẩm", ENumToastType.WARNING)
       handleClear()
+      setFocusTextbox(true)
+      handleSound('error')
       return
     }
     if (APIUpdateMobProductTranfer.error) {
@@ -300,10 +313,12 @@ const ScanToRecive = (statusAction) => {
 
         if (jsonData.ListOfOrders.length == 0) {
           Toast.showToast("Sản phẩm này đã nhận đủ", ENumToastType.SUCCESS)
+          handleSound('success')
         } else {
           setListOfOrder(jsonData.ListOfOrders)
           setCurrentOrder(jsonData.ListOfOrders[0])
           Toast.showToast('Lấy sản phẩm thành công', ENumToastType.SUCCESS)
+          handleSound('success')
         }
         setRequestGetProduct(false)
       }
@@ -313,7 +328,10 @@ const ScanToRecive = (statusAction) => {
     if (requsetCheckUpdate) {
       Toast.showToast('Cập nhật số lượng nhận thành công', ENumToastType.SUCCESS)
       handleClear()
+      setBarcodeValue(null)
       setRequestCheckUpdate(false)
+      setFocusTextbox(true)
+
     }
   }, [requestGetProduct, requestCheckStatus, requsetCheckUpdate, APIGetMobProductTranfer.data, APIGetMobProductTranfer.error]);
 
@@ -344,7 +362,7 @@ const ScanToRecive = (statusAction) => {
 
         {/* Barcode */}
         <View style={styles.area} >
-          <CCustomInput isFocus={true} secureTextEntry={statusInput == 1 ? false : true} editable={editableBarcode} value={statusInput == 1 ? barcodeValue : StaffID} onBlurValue={statusInput == 1 ? handleGetBarcode : handleGetStaffID} showScanButton={true} label="Barcode" />
+          <CCustomInput selectTextOnFocus={true} isFocus={true} requestFocus={focusTextbox} secureTextEntry={statusInput == 1 ? false : true} editable={editableBarcode} value={statusInput == 1 ? barcodeValue : StaffID} onBlurValue={statusInput == 1 ? handleGetBarcode : handleGetStaffID} showScanButton={true} label="Barcode" />
         </View >
 
         {/* Đơn hàng và số lượng hàng */}
@@ -438,6 +456,9 @@ const ListProductReceived: React.FC<ListProductReceivedProps> = ({ callBackRetur
   const APIGetMobAllTranfer = apiFunction.GetMobAllTranfer(warehouse.Code);
   const APIGetMobAllTranferReceiving = apiFunction.GetMobAllTranferReceiving(warehouse.Code);
   const APIUpdateMobFinishTranfer = apiFunction.UpdateMobFinishTranfer(listCodeOrder)
+
+    //sound
+    const {handleSound} = useSound();
 
   const handleValueChangeReceiving = (code, newValue) => {
     const updatedData = listTransfer.map(item => {

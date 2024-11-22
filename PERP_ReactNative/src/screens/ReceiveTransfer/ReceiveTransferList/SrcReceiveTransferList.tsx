@@ -9,6 +9,7 @@ import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import useSound from "@/shared/services/hooks/useSound";
 
 const SrcRecieveTranferList: React.FC = (props: any) => {
   //#region  Varible
@@ -25,6 +26,10 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
   const apiFunction = useApiFunction(functionCache);
   // api call
   const APIGetAllWareHouse = apiFunction.GetWarehouse();
+
+  //sound
+  const {handleSound} = useSound();
+
 
 
   //#region Logic
@@ -47,6 +52,7 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
   React.useEffect(() => {
     if(APIGetAllWareHouse.data){
       setListWarehouse(APIGetAllWareHouse.data)
+      // handleSound('success')
     }
   }, [APIGetAllWareHouse.data])
 
@@ -54,6 +60,7 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
     if(APIGetAllWareHouse.error){
       setMessageDialog(APIGetAllWareHouse.error)
       setShowDialog(true)
+      // handleSound('error')
     }
 
   }, [APIGetAllWareHouse.error])

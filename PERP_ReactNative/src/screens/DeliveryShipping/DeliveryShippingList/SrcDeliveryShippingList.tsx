@@ -10,6 +10,7 @@ import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import MShipper from "../shared/models/M-Shipper.model";
+import useSound from "@/shared/services/hooks/useSound";
 
 const SrcDeliveryShippingList: React.FC<{ navigation: any; route: any }> = ({ route,navigation }) => {
   const [listShiper, setListShiper] = React.useState<MShipper[]>([]);
@@ -17,6 +18,9 @@ const SrcDeliveryShippingList: React.FC<{ navigation: any; route: any }> = ({ ro
   //api service
   const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.DELIVERY_SHIPPING_FUNCTION);
   const apiFunction = useApiFunction(functionCache);
+
+  //sound
+  const { handleSound } = useSound();
 
   // api call
   const APIGetAllShippers = apiFunction.GetAllShippers();
@@ -38,6 +42,7 @@ const SrcDeliveryShippingList: React.FC<{ navigation: any; route: any }> = ({ ro
   useEffect(() => {
     if(APIGetAllShippers.data){
       setListShiper(APIGetAllShippers.data)
+      // handleSound('success')
     }
   }, [APIGetAllShippers.data]);
 
