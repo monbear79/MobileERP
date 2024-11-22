@@ -23,8 +23,8 @@ import { useConfigStore } from '@/shared/services/store/config-server.store';
 
 
 const SrcSysLogin: React.FC = (props: any) => {
-    const [email, setEmail] = useState('quoc.ct');
-    const [password, setPassword] = useState('100189');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [emailFocused, setEmailFocused] = useState(false);
     const [passwordFocused, setPasswordFocused] = useState(false);

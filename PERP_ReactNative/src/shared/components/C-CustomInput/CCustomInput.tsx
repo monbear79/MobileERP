@@ -1,4 +1,4 @@
-import { Dimensions, Keyboard, KeyboardTypeOptions, Modal, NativeSyntheticEvent, Platform, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TouchableOpacity, View } from "react-native";
+import { Dimensions, Keyboard, KeyboardTypeOptions, Modal, NativeSyntheticEvent, Platform, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TextInputProps, TouchableOpacity, View } from "react-native";
 import React, { useEffect, useState, useRef } from 'react';
 import { palette } from "@/theme/themes";
 
@@ -44,7 +44,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     value = '', // Nhận giá trị từ props
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
-    typeInput = '',
+    typeInput = "",
     secureTextEntry = false,
     isNumber = false,
     isFocus = false,
@@ -179,9 +179,10 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         secureTextEntry={typeInput === 'password' && !showPassword || secureTextEntry}
                         selectTextOnFocus={selectTextOnFocus}
                         focusable={focusable}
-                        // keyboardType={typeInput}
+                        
                         
                         // editable={editable}
+                       
                         style={[
                             colorText && {color: colorText },
                             showScanButton ? styles.inputBarcode : styles.inputOrder,

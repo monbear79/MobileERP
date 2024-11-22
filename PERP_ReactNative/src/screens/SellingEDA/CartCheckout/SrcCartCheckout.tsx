@@ -52,55 +52,69 @@ const SrcCartCheckout: React.FC = (props: any) => {
     const [amountInput, setAmountInput] = useState(null);
     const [selectedAmount, setSelectedAmount] = useState(0);
 
-    const [selectedAction, setSelectedAction] = useState(null);
+    const [selectedActions, setSelectedActions] = useState([]);
+
+
 
     const [actions, setActions] = useState([
         { id: 1, text: null, icon: faGift, value: null },
         { id: 2, text: null, icon: faCopy, value: null },
         { id: 3, text: null, icon: faCreditCard, value: null },
-        { id: 4, text: null, icon: faDollarSign, value: null }
+        { id: 4, text: null, icon: faDollarSign, value: null}
       ]);
 
       const handleActionPress = (id) => {
-        // Nếu click vào action đang được chọn thì set về null
-        setSelectedAction(id === selectedAction ? null : id);
-        
         // Tạo bản sao của mảng actions để update
         const updatedActions = [...actions];
-        
+    
+        // Kiểm tra xem action đã được chọn hay chưa
+        const isSelected = selectedActions.includes(id);
+    
+        // Cập nhật mảng selectedActions
+        if (isSelected) {
+            setSelectedActions(selectedActions.filter(actionId => actionId !== id)); // Xóa ID khỏi mảng
+        } else {
+            setSelectedActions([...selectedActions, id]); // Thêm ID vào mảng
+        }
+    
         // Reset tất cả các action về giá trị ban đầu
         updatedActions.forEach(action => {
-          action.value = null;
+            if (!selectedActions.includes(action.id)) {
+                action.value = null; // Chỉ reset giá trị nếu action không được chọn
+            }
         });
-        
+    
         // Xử lý riêng từng action
-        switch(id) {
-          case 1: 
-          
-            break;
-          case 2:
-            
-            break;
-          case 3:
-           
-            break;
-          case 4:
-            updatedActions[3].value = cartData.CartPayment.toLocaleString('en-US');
-            break;
+        switch (id) {
+            case 1:
+               
+                break;
+            case 2:
+               
+                break;
+            case 3:
+              
+                break;
+            case 4:
+                
+                break;
         }
-        
+    
         // Cập nhật lại state của actions
         setActions(updatedActions);
-      };
+    };
+    
 
     
     const handleAmountPress = (amount) => {
         setSelectedAmount(amount);
+        
     };
 
     const handleAmountInput = (amount) => {
         const rawValue = amount.replace(/,/g, '');
         setSelectedAmount(Number(rawValue));
+        
     };
 
     
@@ -127,7 +141,9 @@ const SrcCartCheckout: React.FC = (props: any) => {
     }, []);
 
     
-
+    const bindingValue = (action) => {
+        return action
+    }
 
    
 
@@ -162,8 +178,8 @@ const handleBack = () => {
             </View>
 
             <View style={styles.product}>
-                <CCustomInput placeholder="Nhập số tiền" label="Tiền mặt khách trả" colorLabel="black" isNumber={true}
-                   onBlurValue={handleAmountInput}/>
+                <CCustomInput placeholder="Nhập số tiền" label="Tiền mặt khách trả" colorLabel="black" isNumber={true} typeInput="number"
+                   onBlurValue={handleAmountInput} value={selectedAmount.toLocaleString('en-US')}/>
                     <View style={{flexDirection:'row',gap:120}}>
 
                <View style={styles.buttonContainer}>
@@ -200,14 +216,16 @@ const handleBack = () => {
             
             {actions.map((action) => (
         <View key={action.id} style={styles.amountAction}>
-          <Text style={{color:palette.DarkGreen, fontSize: 16, fontWeight:'bold', marginTop:5}}>{action.value}</Text>
+          <Text style={{color:palette.DarkGreen, fontSize: 16, fontWeight:'bold', marginTop:5}}>
+                {/* {bindingValue(action)} */}
+            </Text>
           <TouchableOpacity onPress={() => handleActionPress(action.id)}>
             <FontAwesomeIcon 
               style={styles.icon} 
               size={20} 
               icon={action.icon} 
               color={
-                selectedAction === action.id 
+                selectedActions.includes(action.id)
                   ? palette.DarkGreen // Màu được chọn 
                   : palette.Gray_600 // Màu mặc định
               } 

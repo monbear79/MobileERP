@@ -19,7 +19,7 @@ import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import MListCardModel from "../shared/models/M-ListCard.model";
-import { number } from "zod";
+import { custom, number } from "zod";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -139,13 +139,14 @@ const SrcShoppingCart: React.FC = (props: any) => {
             const cus = getCustomerCache(loyalCustomerCache);
             cartData.CardID = cus ? cus.Code : 0
             const newCart = zustandMMKVStorage.getItem("newCart");
-            const cart = newCart ? JSON.parse(newCart.toString()) : cartData
+            const cart = newCart && cus ? JSON.parse(newCart.toString()) : cartData
             const result: MReponseModel = await APIGetCart.fetchData(cart)
             if(result){
                 if(result.ObjectReturn){
+                    console.log(result.ObjectReturn)
                     setCartData(result.ObjectReturn)
                     setProduct(result.ObjectReturn.LastItem)
-                    if(APIGetCart.loading == false){
+                    if(APIGetCart.loading == false && result.ObjectReturn.CardID != 0 || result.ObjectReturn.Code != 0){
                         showToast("Lấy thành công giỏ hàng",ENumToastType.SUCCESS)
                     }
                 }
@@ -213,23 +214,23 @@ const SrcShoppingCart: React.FC = (props: any) => {
             <View style={styles.customer}>
                 <View style={styles.customerItem1}>
                 <Text style={[styles.label,{fontWeight:'bold'}]}>Khách hàng</Text>
-                {customer && <Text  style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen}]}>{ ' | '+ customer.CardNo}</Text>}
+                {customer && <Text  style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen}]}>{ customer.CardNo ? `  |  ${customer.CardNo}` : ''}</Text>}
                 <TouchableOpacity style={styles.buttonKH}
-                 onPress={onNavigateKHTT} disabled={ cartData && cartData.Code != 0}>
-                    <FontAwesomeIcon size={18} color={palette.Light_Blue} icon={faList} />
-                    <Text style={[styles.label,{color:palette.Light_Blue, fontWeight:'500'}]}>Chọn KHTT</Text>
+                 onPress={onNavigateKHTT} disabled={customer.Code != 0 || cartData.Code != 0}>
+                    <FontAwesomeIcon size={18} color={(customer.Code != 0 || cartData.Code != 0) ? palette.Gray_500 : palette.Light_Blue} icon={faList} />
+                    <Text style={[styles.label,{color:(customer.Code != 0 || cartData.Code != 0)  ? palette.Gray_500 : palette.Light_Blue, fontWeight:'500'}]}>Chọn KHTT</Text>
                 </TouchableOpacity>
                 </View>
 
                 <View style={styles.customerItem1}>
                     <Text style={styles.label}>{customer.FullName}</Text>
 
-                    <View style={styles.buttonKH}>
+                   {customer.Code != 0 &&  <View style={styles.buttonKH}>
                         <Text style={styles.label}>{' | '+ cartData?.CardPoint.toLocaleString('en-US')} điểm</Text>
                         <TouchableOpacity onPress={onClearLoyalCustomer} disabled={ cartData && cartData.Code != 0}>
-                            <FontAwesomeIcon size={15} color={palette.Red_600} icon={faTrash} />
+                            <FontAwesomeIcon size={15} color={ cartData && cartData.Code != 0 ? palette.Gray_500 :palette.Red_600} icon={faTrash} />
                         </TouchableOpacity>
-                    </View>
+                    </View>}
                     
                 </View>
             </View>
@@ -270,8 +271,8 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 <View style={styles.productItem1}>
                     <Text style={[styles.productLabel]}>Sản phẩm quét gần nhất</Text>
                     <TouchableOpacity style={styles.buttonKH} onPress={() => shoppingCart(cartData,product)} disabled={(cartData.Code == 0 || product.Code == 0)}>
-                        <FontAwesomeIcon size={18} color={palette.Light_Blue} icon={faList} />
-                        <Text style={[styles.productLabel,{color:palette.Light_Blue, fontWeight:'500'}]}>Xem giỏ hàng</Text>
+                        <FontAwesomeIcon size={18} color={(cartData.Code == 0 || product.Code == 0) ? palette.Gray_500: palette.Light_Blue} icon={faList} />
+                        <Text style={[styles.productLabel,{color: (cartData.Code == 0 || product.Code == 0) ? palette.Gray_500:palette.Light_Blue, fontWeight:'500'}]}>Xem giỏ hàng</Text>
                 </TouchableOpacity>
                 </View>
                 <View style={styles.productItem2}>
@@ -280,7 +281,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
                     source={product.ImageThumb ? { uri: product.ImageThumb } : require('../../../assets/images/no-product.png')}
                     style={styles.imageProduct}
                 />
-                    <Text>{product.Barcode + '  |  ' + product.ProductName }</Text>
+                    <Text>{product.Barcode}  {product.ProductName ?  `| ${product.ProductName}` : '' }</Text>
                 </View>
 
                 <View>

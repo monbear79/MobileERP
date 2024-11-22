@@ -135,6 +135,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         try {
             console.log('fetchData called with params:', customParams ?? defaultParams);
             console.log("api:", url);
+            console.log("IMEI",ime)
             console.log("printer:", printerCode);
 
             const token = zustandMMKVStorage.getItem('token');
@@ -143,7 +144,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
             try {
                 const response = await makeRequest(config, customParams);
                 setData(response.data);
-                
+                // console.log(response.data)
                 return response.data;
             } catch (error) {
                 if (axios.isAxiosError(error) && error.response?.status === 401) {

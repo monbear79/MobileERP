@@ -8,7 +8,7 @@ import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { palette } from "@/theme/themes";
 import CheckBox from "@react-native-community/checkbox";
 import React, { useEffect, useState } from "react";
-import { BackHandler, Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { BackHandler, Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import MListCardModel from "../shared/models/M-ListCard.model";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
@@ -29,6 +29,7 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
     const loyalCustomerCache = zustandMMKVStorage.getItem('LoyalCustomer')
+    const [isKeyboardVisible, setKeyboardVisible] = useState(false);
     // api call
     const APIGetListCard = apiFunction.GetListCard();
     
@@ -51,6 +52,22 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
             }
         }
     },[loyalCustomerCache])
+
+    useEffect(() => {
+        const keyboardShowListener = Keyboard.addListener(
+            'keyboardDidShow',
+            () => setKeyboardVisible(true)
+        );
+        const keyboardHideListener = Keyboard.addListener(
+            'keyboardDidHide',
+            () => setKeyboardVisible(false)
+        );
+    
+        return () => {
+            keyboardShowListener.remove();
+            keyboardHideListener.remove();
+        };
+    }, []);
     //#endregion
 
     //#region  function
@@ -82,7 +99,7 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
                 setMessageDialog(error);
             }
         }else{
-            showToast("Bạn nhưa nhập số điện thoại hoặc tên khách hàng",ENumToastType.WARNING)
+            showToast("Vui lòng nhập số điện thoại hoặc tên khách hàng",ENumToastType.WARNING)
             
         }
     }
@@ -187,19 +204,19 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
 
         <View style={styles.footer}>
             <CCustomInput label="Nhập số điện thoại/Tên khách hàng" placeholder="Nhập số điện thoại/Tên khách hàng"  onBlurValue={GetListCard} colorText="red"></CCustomInput>
-            <View style={styles.btnArea}>
-            <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
-                <Text style={styles.textBtn}>ĐÓNG</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnF7]} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_LIST_SCREEN)}>
-                <Text style={styles.textBtn}>F7</Text>
-                <Text style={styles.textBtn}>GDỊCH HOÃN</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} onPress={handleContinue}>
-                <Text style={styles.textBtn}>CHỌN &</Text>
-                <Text style={styles.textBtn}>TIẾP TỤC</Text>
-            </TouchableOpacity>
-            </View>
+            {!isKeyboardVisible && <View style={styles.btnArea}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
+                    <Text style={styles.textBtn}>ĐÓNG</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnF7]} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_LIST_SCREEN)}>
+                    <Text style={styles.textBtn}>F7</Text>
+                    <Text style={styles.textBtn}>GDỊCH HOÃN</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue]} onPress={handleContinue}>
+                    <Text style={styles.textBtn}>CHỌN &</Text>
+                    <Text style={styles.textBtn}>TIẾP TỤC</Text>
+                </TouchableOpacity>
+            </View>}
         </View>
         </View>
       );
