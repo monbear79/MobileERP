@@ -21,6 +21,7 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { palette } from "@/theme/themes";
+import useSound from "@/shared/services/hooks/useSound";
 
 
 const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ route, navigation }) => {
@@ -47,10 +48,15 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     const [titleDialog, setTitleDialog] = useState('')
     const [isShowPopDelete, setIsShowPopDelete] = useState(false)
     const [itemDelete, setItemDelete] = useState<any>()
-    const [typeDialog, setTypeDialog] = useState(-1)
+    const [typeDialog, setTypeDialog] = useState(-1);
+
+    const [selectCode, setSelectCode] = React.useState(false)
+    const [requestFocusCode, setRequestFocusCode] = React.useState(false)
 
     //toast
     const { showToast } = useToast();
+
+    const {handleSound} = useSound();
 
     //api service
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.DELIVERY_SHIPPING_FUNCTION);
@@ -84,7 +90,6 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     useEffect(() => {
         if (APIGetMobileProduct.data) {
-            console.log(APIGetMobileProduct.data)
             setShipper(shiperCache)
             setShipperOrder(APIGetMobileProduct.data)
         }
@@ -108,8 +113,11 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     // Sent Shipper
     useEffect(() => {
         if (APISentShipper.data) {
-            setCartNo(new MOrderShipSession)
+            setCartNo(new MOrderShipSession())
             APIGetCartByShipper.fetchData()
+            setSelectCode(true)
+            showToast("Lấy thành công đơn hàng cần giao", ENumToastType.SUCCESS);
+            handleSound('success')
         }
 
     }, [APISentShipper.data])
@@ -143,13 +151,15 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         if (APIGetCartByShipper.error) {
             setTitleDialog('Lỗi Server')
             setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng CartByShipper: ${APIGetCartByShipper.error}`)
+            setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng: ${APIGetCartByShipper.error}`)
         }
         if (APISentShipper.error) {
             setTitleDialog('Lỗi')
             setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng: ${APISentShipper.error}`)
+            setMessageDialog(`Đã xảy ra lỗi khi lấy đơn hàng: ${APISentShipper.error}`)
             setCartNo(new MOrderShipSession)
+            setRequestFocusCode(true)
+            handleSound('error')
         }
         if (APIDeleteCartShipper.error) {
             setShowDialog(true)
@@ -176,6 +186,8 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     }, []);
 
     const handleGetCartNo = (value: string) => {
+        setSelectCode(false)
+        setRequestFocusCode(false)
         if (Validator.hasValue(value)) {
             setCartNo({ ...new MOrderShipSession, Order: value, ShipSession: shipperOrder.Code })
         } else {
@@ -317,7 +329,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                         />
                     </TouchableOpacity>
                 </View> */}
-                <CCustomInput isFocus={true} label="Đơn hàng cần giao" showScanButton={true}
+                <CCustomInput focusable={selectCode}  requestFocus={requestFocusCode} selectTextOnFocus={true} isFocus={true} label="Đơn hàng cần giao" showScanButton={true}
                     onBlurValue={handleGetCartNo}
                     value={cartNo.Order}
                 />

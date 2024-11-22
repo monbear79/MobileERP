@@ -55,8 +55,9 @@ const CFunctionDrawerItem : React.FC<CFunctionDashboardItemProps> = ({ dataFunct
                     try {
                         shift.MaxID = JSON.parse(deviceCode.toString())
                         const result = await APICheckShiftOpen.fetchData(shift);
-                        if (Validator.hasValue(result.ObjectReturn)) {
+                        if (result.StatusCode == 0) {
                             navigation.navigate(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
+                            navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
                         } else {
                             setShowDialog(true);
                             setMessageDialog(result.ErrorString)

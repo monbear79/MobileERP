@@ -132,7 +132,7 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
     }, []);
 
     const handleBack = () => {
-        props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
         zustandMMKVStorage.removeItem('LoyalCustomer');
     }
     const handleContinue = () => {
