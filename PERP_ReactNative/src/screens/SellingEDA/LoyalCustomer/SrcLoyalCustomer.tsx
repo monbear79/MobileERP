@@ -159,7 +159,8 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
             if(saveCustomer.IsChecked == true){
                 zustandMMKVStorage.setItem('LoyalCustomer',JSON.stringify(saveCustomer))
             }else{
-                zustandMMKVStorage.removeItem('LoyalCustomer')
+                zustandMMKVStorage.removeItem('LoyalCustomer');
+                zustandMMKVStorage.removeItem("newCart");
             }
         }
        
@@ -174,7 +175,9 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
           {customerData.length > 0 && <Text style={styles.title}>Thông tin Khách hàng</Text>}
           <ScrollView style={styles.grid}>
           {customerData.map((customer, index) => (
-            <View key={index} style={styles.gridCustomer}>
+            
+              <View key={index} style={styles.gridCustomer} >
+                <TouchableOpacity onPress={() => handleCheck(index,customer)}>
 
              <View style={styles.itemGrid}>
                 <Text style={styles.label}>Họ tên khách hàng: </Text>
@@ -198,6 +201,7 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
                   onValueChange={() => handleCheck(index,customer)}
                 />
               </View>
+            </TouchableOpacity>
             </View>
           ))}
           </ScrollView>

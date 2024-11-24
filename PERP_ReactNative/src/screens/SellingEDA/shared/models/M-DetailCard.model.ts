@@ -5,9 +5,9 @@ export default class MDetailCardModel{
     DocumentNo: string = ''
     CashPaid: number = 0
     CardPaid: number = 0
-    CardTransationNo: null
-    VoucherPaid: null
-    ReturnPaid: null
+    CardTransationNo: string = ''
+    VoucherPaid = null
+    ReturnPaid = null
     Code: number = 0
     CardID: number = 0
     CardNo: string = ''
@@ -25,6 +25,6 @@ export default class MDetailCardModel{
     TotalSKU:  number = 0
     IsProcess: boolean = false
     TotalQuantity:  number = 0
-    PowerCard?
+    PowerCard: string = ''
     LastItem = new MProductModel();
 }

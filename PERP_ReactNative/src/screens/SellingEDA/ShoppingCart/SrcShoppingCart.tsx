@@ -139,7 +139,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
             const cus = getCustomerCache(loyalCustomerCache);
             cartData.CardID = cus ? cus.Code : 0
             const newCart = zustandMMKVStorage.getItem("newCart");
-            const cart = newCart && cus ? JSON.parse(newCart.toString()) : cartData
+            const cart = newCart ? JSON.parse(newCart.toString()) : cartData
             const result: MReponseModel = await APIGetCart.fetchData(cart)
             if(result){
                 if(result.ObjectReturn){
@@ -201,16 +201,17 @@ const SrcShoppingCart: React.FC = (props: any) => {
         }
     }
 
-    const navigateBill = () => {
-        props.navigation.navigate(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN,cartData)
+    const navigateScreen = (screen:string) => {
+        props.navigation.navigate(screen,cartData)
     }
+
+
 
 
     return(
         <View style={styles.container}>
              <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
              <CDialog visible={showDialog} onClose={() => setShowDialog(false)} title={'Lỗi'} message={messageDialog} />
-            <ScrollView>
             <View style={styles.customer}>
                 <View style={styles.customerItem1}>
                 <Text style={[styles.label,{fontWeight:'bold'}]}>Khách hàng</Text>
@@ -234,6 +235,8 @@ const SrcShoppingCart: React.FC = (props: any) => {
                     
                 </View>
             </View>
+            <ScrollView>
+                <View style={{height:getHeight()-340, paddingBottom:15}}>
             <View style={styles.cart}>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold'}]}>Giỏ hàng</Text>
@@ -297,7 +300,8 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 
                 </View>
             </View>
-</ScrollView>
+            </View>
+    </ScrollView>
 {!isKeyboardVisible && <View style={styles.footer}>
             <View style={styles.btnArea}>
                 <View style={{flexDirection:'column',gap:5}}>
@@ -305,7 +309,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>F4</Text>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>IN LẠI HĐ</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={()=> navigateScreen(ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_SCREEN)}>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>F2</Text>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>HOÃN HĐ</Text>
                 </TouchableOpacity>
@@ -315,7 +319,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 <Text style={styles.textBtn}>F3</Text>
                 <Text style={styles.textBtn}>TẠO MỚI</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue , cartData.Code == 0 ? {pointerEvents: 'none', opacity: 0.7} : {}]} onPress={navigateBill} >
+            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue , cartData.Code == 0 ? {pointerEvents: 'none', opacity: 0.7} : {}]} onPress={()=> navigateScreen(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN)} >
                 <Text style={styles.textBtn}>F9</Text>
                 <Text style={styles.textBtn}>THANH TOÁN</Text>
             </TouchableOpacity>
@@ -356,7 +360,7 @@ const styles = StyleSheet.create({
     cart:{
         borderBottomWidth: 1,
         borderColor:palette.Gray_400,
-        paddingBottom:5
+        paddingBottom:5,
     },
     cartItem1:{
         flexDirection: 'row',
@@ -369,7 +373,7 @@ const styles = StyleSheet.create({
     cartLabel:{
         color:'black',
         fontSize:15,
-        width:200
+        width: getWidth() - 200
     },
     product:{
         

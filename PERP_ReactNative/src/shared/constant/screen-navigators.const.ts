@@ -11,7 +11,7 @@ import { InventoryCheckDetailScreen, InventoryCheckListScreen } from "@/screens/
 import { ProductTagPrinterDetailScreen, ProductTagPrinterListScreen } from "@/screens/ProductTagPrinter";
 import { ProductListCreatorDetail, ProductListCreatorList } from "@/screens/ProductListCreator";
 import { MarketPlaceReturnDetailScreen } from "@/screens/MarketPlaceReturn";
-import { CartCheckoutScreen, DeferredTransactionListScreen, LoyalCustomerScreen, RefundProductScreen, ShoppingCartDetailScreen, ShoppingCartScreen } from "@/screens/SellingEDA";
+import { CartCheckoutScreen, DeferredTransactionListScreen, DeferredTransactionScreen, LoyalCustomerScreen, RefundProductScreen, ShoppingCartDetailScreen, ShoppingCartScreen } from "@/screens/SellingEDA";
 
 export const ScreenList: MScreenModel[] = [
     //#region ĐĂNG NHẬP
@@ -185,6 +185,14 @@ export const ScreenList: MScreenModel[] = [
         children: [],
         nameDescription:'Bán hàng trên EDA',
         subTitle:'Chi tiết Giỏ hàng'
+    },
+    // Hoãn đơn hàng
+    {
+        name: ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_SCREEN,
+        component: DeferredTransactionScreen,
+        children: [],
+        nameDescription:'Bán hàng trên EDA',
+        subTitle:'Giỏ hàng'
     },
     //trả hàng
     {

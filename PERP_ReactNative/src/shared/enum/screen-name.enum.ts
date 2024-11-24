@@ -42,6 +42,7 @@ export enum ENUM_SCREEN_NAME {
     SHOPPING_CART_DETAIL_SCREEN = 'ShoppingCartDetailScreen',
     REFUND_PRODUCT_SCREEN = 'RefundProductScreen',
     CART_CHECKOUT_SCREEN = 'CartCheckoutScreen',
+    DEFERRED_TRANSACTION_SCREEN = 'DeferredTransactionScreen',
 
     //trả hàng trên EDA
     MARKETPLACE_RETURNS_SCREEN = 'TraHangPOS.TraHangPOSActivity'

@@ -118,8 +118,6 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             inputRef.current?.blur();
             inputRef.current?.focus();
           }, 100);
-
-        
     }
     
 

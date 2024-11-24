@@ -102,7 +102,7 @@ function ApplicationNavigator() {
 	return (
 	  <NavigationContainer>
 		<Drawer.Navigator backBehavior="history"
-		initialRouteName={ENUM_SCREEN_NAME.LOGIN_SCREEN}
+		initialRouteName={ENUM_SCREEN_NAME.MARKETPLACE_RETURNS_SCREEN}
 		  screenOptions={({ route }) => {
 			return {
 			  headerStyle: styles.headerStyle,

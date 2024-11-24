@@ -33,13 +33,14 @@ const SrcRefundProduct: React.FC = (props: any)=> {
     const [product, setProduct] = useState(new MProductModel())
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
-  
-    const cart = props.route.params;
+    
+    const cart:MDetailCardModel = props.route.params;
     // api call
     // const APIGetCart = apiFunction.GetCart();
     // const APIGetCartDetails = apiFunction.GetCartDetails();
-    const APIGetCart = null;
-    const APIGetCartDetails = null;
+    
+    
+    const APIReturnProductInCart = apiFunction.ReturnProductInCart();
     //variable
     const {showToast} = useToast();
 
@@ -72,10 +73,6 @@ const SrcRefundProduct: React.FC = (props: any)=> {
     }, []);
 
 
-    const shoppingCart = () => {
-        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_DETAIL_SCREEN,cartData)
-    }
-
     React.useEffect(() => {
         const backAction = () => {
             handleBack()
@@ -89,6 +86,35 @@ const SrcRefundProduct: React.FC = (props: any)=> {
 
         return () => backHandler.remove();
     }, []);
+
+    const ReturnProductInCart = async (cart:MDetailCardModel) => {
+        try {
+            const result: MReponseModel = await APIReturnProductInCart.fetchData(cart)
+            if(result){
+                if(result.ObjectReturn){
+                    if(APIReturnProductInCart.loading == false){
+                        showToast("Trả hàng thành công",ENumToastType.SUCCESS)
+                    }
+                }
+                else{
+                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+                        setShowDialog(true)
+                        setMessageDialog(result.ErrorString);
+                    }else{
+                        showToast("Đã xảy ra lỗi khi Trả hàng")
+                    }
+                }
+            }
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error);
+        }
+    }
+
+    const shoppingCart = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_DETAIL_SCREEN,cartData)
+    }
+
 
     const handleBack = () => {
         props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
@@ -156,7 +182,7 @@ const SrcRefundProduct: React.FC = (props: any)=> {
 <View style={styles.footer}>
             <View>
                 <Text style={{textAlign:'center',color:palette.Red_500,paddingBottom:7}}>Vui lòng nhập SECURITY CODE để trả hàng</Text>
-                <CCustomInput placeholder="Nhập Security Code" label="" showScanButton={true}/>
+                <CCustomInput placeholder="Nhập Security Code" label="" showScanButton={true} onBlurValue={(value) =>ReturnProductInCart({...cartData,PowerCard:value})}/>
             </View>
             {!isKeyboardVisible  && <View style={styles.btnArea}>
                 <TouchableOpacity style={[styles.btnAction, styles.btnBack]} onPress={handleBack}>
