@@ -33,7 +33,7 @@ const SrcProductTagPrinterList: React.FC<{ navigation: any; route: any }> = ({ n
 
   const apiFunction = useApiFunction(functionCache);
   //api
-  const APIGetPrintGetList = apiFunction.GetPrintGetList({IME: JSON.parse(IME.toString()) });
+  const APIGetPrintGetList = apiFunction.GetPrintGetList({IME: IME ? JSON.parse(IME.toString()) : ""});
   const APIGetPrintDelete = apiFunction.GetPrintDelete(product);
   
   const isFirstRender = React.useRef(true);

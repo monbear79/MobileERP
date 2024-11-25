@@ -16,11 +16,18 @@ class MDefaultSwipeModel {
 }
 
 class CCustomSwipeListProps {
-    data: MDefaultSwipeModel[]
+    data: any[]
     isShowTem?: boolean
+    hasSearch?:boolean
+    showEditBtn?:boolean
+    showDeleteBtn?:boolean
+    hasTitleHeader?:boolean
+    customTitleLeft?: string
+    customTitleRight?: string
     callBackReloadData?: () => void
     callBackDelete?: (any) => void
     callBackUpdate?: (any) => void
+    customRenderItem?: (item: any) => React.ReactElement
 }
 
 
@@ -28,13 +35,42 @@ const getHeight = () => {
     return Dimensions.get('window').height;
 }
 
-const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBackReloadData, callBackDelete, callBackUpdate, isShowTem = false })  => {
+const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
+    data = [],
+    callBackReloadData,
+    callBackDelete,
+    callBackUpdate,
+    isShowTem = false,
+    hasSearch = true,
+    customRenderItem,
+    customTitleLeft,
+    customTitleRight,
+    hasTitleHeader = true,
+    showEditBtn = true,
+    showDeleteBtn = true
+    })  => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
     const [isShowPopDelete, setIsShowPopDelete] = useState(false)
     const [itemDelete, setItemDelete] = useState<MDefaultSwipeModel>()
     const [listInventoryFiler, setListInventoryFiler] = useState([])
 
     const swipeListRef = React.useRef(null);
+    // Default render item function
+    const defaultRenderItem = ({ item }) => (
+        <View style={styles.itemContainer}>
+            <View style={styles.itemRow1}>
+                <View style={styles.itemBlockCode}>
+                    <Text style={styles.textItem}>{item.Barcode} {isShowTem && <Text>| {item.LabelName}</Text>}</Text>
+                </View>
+                <View>
+                    <Text style={styles.textQuanlity}>{item.Quantity}</Text>
+                </View>
+            </View>
+            <View style={styles.itemRow2}>
+                <Text numberOfLines={1} style={styles.textItem}>{item.ProductName}</Text>
+            </View>
+        </View>
+    );
 
     const filterData = async (query: string) => {
         if (!query) {
@@ -132,14 +168,14 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
                     </View>
                 </View>
             </Modal>
-            <View>
+            {hasSearch &&<View>
                 <CCustomSearch   onBlurValue={handleGetKeySearch} height={45} placeholder="Tìm sản phẩm theo tên, barcode" />
-            </View>
+            </View>}
 
-            <View style={styles.headList}>
-                <Text style={styles.textHeadList}>Tên sản phẩm</Text>
-                <Text style={styles.textHeadList}>Số lượng quét</Text>
-            </View>
+            {hasTitleHeader && <View style={styles.headList}>
+                <Text style={styles.textHeadList}>{customTitleLeft ? customTitleLeft : 'Tên sản phẩm'}</Text>
+                <Text style={styles.textHeadList}>{customTitleRight ? customTitleRight : 'Số lượng quét'}</Text>
+            </View>}
 
             <View style={styles.listArea}>
                 {listInventoryFiler.length <= 0 && <Text style={styles.textListNone}>Không tìm thấy dữ liệu</Text>}
@@ -150,39 +186,26 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({ data = [], callBack
                     removeClippedSubviews={true}
                     data={listInventoryFiler}
                     keyExtractor={(item, index) => index.toString()}
-                    renderItem={({ item }) =>
-                        <View style={styles.itemContainer}>
-                            <View style={styles.itemRow1}>
-                                <View style={styles.itemBlockCode}>
-                                    <Text style={styles.textItem}>{item.Barcode} {isShowTem && <Text>| {item.LabelName}</Text>}</Text>
-                                </View>
-                                <View>
-                                    <Text style={styles.textQuanlity}>{item.Quantity}</Text>
-                                </View>
-                            </View>
-                            <View style={styles.itemRow2}>
-                                <Text numberOfLines={1} style={styles.textItem}>{item.ProductName}</Text>
-                            </View>
-                        </View>
-                    }
+                    renderItem={customRenderItem ? customRenderItem : defaultRenderItem}
 
                     renderHiddenItem={(data, rowMap) => (
                         <View style={styles.hiddenItem}>
-                            <TouchableOpacity
+                            { showEditBtn && <TouchableOpacity
                                 style={styles.editButton}
                                 onPress={() => handleEditProduct(data.item)}
                             >
-                                <FontAwesomeIcon icon={faPencil} size={25} color={palette.White} />
-                            </TouchableOpacity>
-                            <TouchableOpacity
+                                <FontAwesomeIcon icon={faPencil} size={28} color={palette.White} />
+                            </TouchableOpacity> }
+
+                           {showDeleteBtn && <TouchableOpacity
                                 style={styles.deleteButton}
                                 onPress={() => hanldeChoseItemDelete(data.item)}
                             >
-                                <FontAwesomeIcon icon={faTrash} size={25} color={palette.White} />
-                            </TouchableOpacity>
+                                <FontAwesomeIcon icon={faTrash} size={28} color={palette.White} />
+                            </TouchableOpacity> }
                         </View>
                     )}
-                    rightOpenValue={-100}
+                    rightOpenValue={(showEditBtn && showDeleteBtn) ? -100 : - 50}
                     disableRightSwipe
                     previewOpenValue={0}
                     previewOpenDelay={0}
@@ -297,7 +320,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         width: 50,
-        justifyContent: 'center'
+        justifyContent: 'center',
         // padding: 10,
     },
     deleteButton: {

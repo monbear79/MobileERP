@@ -1,0 +1,444 @@
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+import { useToast } from "@/shared/contexts/toast.context";
+import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
+import MReponseModel from "@/shared/models/M-Reponse.model";
+import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import Validator from "@/shared/utils/dataValidate";
+import { zustandMMKVStorage } from "@/shared/utils/storage";
+import { palette } from "@/theme/themes";
+import CheckBox from "@react-native-community/checkbox";
+import React, { useEffect, useState } from "react";
+import { BackHandler, Dimensions, Image, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import { ENumToastType } from "@/shared/enum/toast-type.enum";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { faList } from "@fortawesome/free-solid-svg-icons";
+import SimpleCircleCheckbox from "../shared/components/CircleCheckbox";
+import MCartDetail from "../shared/models/M-CardDetail.model";
+import MProduct from "../shared/models/M-Product.model";
+
+
+const getWidth = () => {
+    return Dimensions.get('window').width;
+}
+
+const getHeight = () => {
+    return Dimensions.get('window').height;
+}
+
+
+const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
+
+    const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.MARKETPLACE_RETURNS_FUNCTION);
+    const apiFunction = useApiFunction(functionCache);
+    const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+
+    const [cartData, setCartData] = useState(new MCartDetail());
+    const [cartNo, setCartNo] = useState('')
+    const [barcode, setBarcode] = useState('')
+    // api call
+    const APIGetReturnBill= apiFunction.GetReturnBill();
+    const APIReturnProductInBill = apiFunction.ReturnProductInBill();
+     //loading
+     const [loadingStates, setLoadingStates] = React.useState({
+        GetReturnBill: false,
+        UpdateCart: false,
+        ReturnProductInBill: false,
+    });
+    //variable
+    const {showToast} = useToast();
+
+    //Dialog
+    const [showDialog, setShowDialog] = useState(false)
+    const [messageDialog, setMessageDialog] = useState('')
+
+
+    //#region Effect
+        //loading
+        React.useEffect(() => {
+            setLoadingStates(prev => ({
+                ...prev,
+                GetReturnBill: APIGetReturnBill.loading,
+                ReturnProductInBill: APIReturnProductInBill.loading,
+                
+            }));
+        }, [APIGetReturnBill.loading, APIReturnProductInBill.loading]);
+
+    useEffect(() => {
+        if(cartNo){
+            GetReturnBill({...cartData,CartNo:cartNo})
+        }
+        if(barcode){
+            const product = new MProduct();
+            product.Barcode = barcode
+            ReturnProductInBill({...cartData,LastItem:product})
+        }
+    },[cartNo,barcode])
+
+    useEffect(() => {
+        const backAction = () => {
+            handleBack()
+            return true; // Ngăn chặn hành vi mặc định
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
+
+    useEffect(() => {
+        const keyboardShowListener = Keyboard.addListener(
+            'keyboardDidShow',
+            () => setKeyboardVisible(true)
+        );
+        const keyboardHideListener = Keyboard.addListener(
+            'keyboardDidHide',
+            () => setKeyboardVisible(false)
+        );
+    
+        return () => {
+            keyboardShowListener.remove();
+            keyboardHideListener.remove();
+        };
+    }, []);
+    //#endregion
+
+
+    //#region Function
+
+    //Xử lý click checkbox
+    const [isCheckedProduct, setIsCheckedProduct] = useState(true);
+    const [isCheckedBill, setIsCheckedBill] = useState(false);
+    
+    const handleCheckItem = (propName: 'product' | 'bill') => {
+        if (propName === 'product') {
+            setIsCheckedProduct(true);
+            setIsCheckedBill(false);
+        } else {
+            setIsCheckedProduct(false); 
+            setIsCheckedBill(true);
+        }
+    }
+
+    const handleBack = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
+    }
+
+    const handleGetItemInput = (itemInput:string,prop) => {
+        if(prop == 'cartNo' ){
+            if(itemInput){
+                setCartNo(itemInput)
+            }else{
+                showToast("Vui lòng nhập vào hóa đơn", ENumToastType.WARNING)
+            }
+        }else{
+            if(itemInput){
+                setBarcode(itemInput)
+            }else{
+                showToast("Vui lòng nhập vào barcode", ENumToastType.WARNING)
+            }
+        }
+    }
+
+
+    
+    //#endregion
+    //#region  FUNCTION API
+
+    const ReturnProductInBill = async (cart:MCartDetail) => {
+        try {
+            const result: MReponseModel = await APIReturnProductInBill.fetchData(cart)
+            if(result){
+                if(result.ObjectReturn){
+                    setCartData(result.ObjectReturn)
+                    setBarcode('')
+                    if(APIReturnProductInBill.loading == false){
+                        showToast("Lấy thông tin sản phẩm",ENumToastType.SUCCESS)
+                    }
+                    
+                }
+                else{
+                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+                        setShowDialog(true)
+                        setMessageDialog(result.ErrorString);
+                    }else{
+                        showToast("Đã xảy ra lỗi khi Lấy thông tin sản phẩm")
+                    }
+                }
+            }
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error);
+        }
+    }
+
+    const GetReturnBill = async (cart:MCartDetail) => {
+        try {
+            const result: MReponseModel = await APIGetReturnBill.fetchData(cart)
+            if(result){
+                if(result.ObjectReturn){
+                    setCartData(result.ObjectReturn)
+                    setCartNo('')
+                    if(APIGetReturnBill.loading == false){
+                        showToast("Lấy thông tin hóa đơn thành công",ENumToastType.SUCCESS)
+                    }
+                    
+                }
+                else{
+                    setCartData(new MCartDetail())
+                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+                        setShowDialog(true)
+                        setMessageDialog(result.ErrorString);
+                    }else{
+                        showToast("Đã xảy ra lỗi khi Lấy thông tin hóa đơn")
+                    }
+                }
+            }
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error);
+        }
+    }
+
+    //#endregion
+
+
+
+    return (
+        <View style={styles.container}>
+            <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
+            <CDialog visible={showDialog} onClose={() => setShowDialog(false)} title={'Lỗi'} message={messageDialog} />
+        
+          {Validator.hasValue(cartData.CartNo) &&
+            <View style={styles.table}>
+                <ScrollView>
+            {/* header */}
+               <View style={{flexDirection:'row',borderBottomWidth:1,borderColor:palette.Gray_500}}>
+                    <View style={{width:'50%'}}>
+                        <Text style={[styles.label,{borderRightWidth:1,fontWeight:'bold',marginBottom:5}]}>Phiếu trả hàng</Text>
+                        <Text style={[styles.label,{borderRightWidth:1,fontWeight:'bold',marginBottom:5}]}>Hóa đơn mua hàng</Text>
+                    </View>
+                    <View>
+                        <Text style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen,marginLeft:10}]}>{cartData.ReturnNo}</Text>
+                        <Text style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen,marginLeft:10}]}>{cartData.CartNo}</Text>
+                    </View>
+               </View>
+            {/* body */}
+            <View style={{flexDirection:'row',paddingTop:10}}>
+                    <View style={{width:'50%',borderRightWidth:1,borderColor:palette.Gray_500}}>
+                        <Text style={[styles.label,{color:palette.Red_500,fontWeight:'bold'}]}>TỔNG TIỀN</Text>
+                        <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold'}]}>{cartData.CartPayment.toLocaleString('en-US')}</Text>
+                        <Text style={styles.label}>Tổng cộng giá gốc</Text>
+                        <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold'}]}>{cartData.CartBaseAmount.toLocaleString('en-US')}</Text>
+                        <Text style={styles.label}>Giảm giá bán lẻ</Text>
+                        <Text style={[styles.label,styles.labelAmout]}>{cartData.CartDiscountAllocation.toLocaleString('en-US')}</Text>
+                        <Text style={styles.label}>Tổng giá trị bán</Text>
+                        <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold'}]}>{cartData.CartAmount.toLocaleString('en-US')}</Text>
+                        <Text style={styles.label}>Chiết khấu KHTT</Text>
+                        <Text style={[styles.label,styles.labelAmout]}>{cartData.CartCardDiscount.toLocaleString('en-US')}</Text>
+                        <Text style={styles.label}>Giảm giá hóa đơn</Text>
+                        <Text style={[styles.label,styles.labelAmout]}>{cartData.CartDiscountAmount.toLocaleString('en-US')}</Text>
+                        <Text style={styles.label}>Số lượng SP</Text>
+                        <Text style={[styles.label,styles.labelAmout]}>{cartData.TotalQuantity.toLocaleString('en-US')}</Text>
+                    </View>
+
+                  
+                        <View style={{width:'50%'}}>
+                            <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
+                            <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold',color:palette.Red_500}]}>{cartData.ReturnPayment.toLocaleString('en-US')}</Text>
+                            <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
+                            <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold'}]}>{cartData.ReturnBaseAmount.toLocaleString('en-US')}</Text>
+                            <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
+                            <Text style={[styles.label,styles.labelAmout]}>{cartData.ReturnDiscountAllocation.toLocaleString('en-US')}</Text>
+                            <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
+                            <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold'}]}>{cartData.ReturnAmount.toLocaleString('en-US')}</Text>
+                            <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
+                            <Text style={[styles.label,styles.labelAmout]}>{cartData.ReturnCardDiscount.toLocaleString('en-US')}</Text>
+                            <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
+                            <Text style={[styles.label,styles.labelAmout]}>{cartData.ReturnDiscountAmount.toLocaleString('en-US')}</Text>
+                            <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
+                            <Text style={[styles.label,styles.labelAmout]}>{cartData.ReturnTotalQuantity.toLocaleString('en-US')}</Text>
+                        </View>
+                    
+            </View>
+
+
+          </ScrollView>
+            </View>}
+        <View style={styles.footer}>
+            {isCheckedProduct && Validator.hasValue(cartData.CartNo) && 
+            (
+            <View style={{paddingBottom:5}}>
+                <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+                    <Text style={[styles.label,{color:'black',fontWeight:'bold'}]}>Sản phẩm trả gần nhất</Text>
+                    <TouchableOpacity style={styles.buttonKH} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.RETURN_INVOICE_LIST_SCREEN,cartData)} >
+                            <FontAwesomeIcon size={18} color={ Validator.hasValue(cartData.CartNo) ?palette.Light_Blue : palette.Gray_600} icon={faList} />
+                            <Text style={[styles.label,{color: palette.Light_Blue, fontWeight:'500'}]}>Xem hóa đơn</Text>
+                    </TouchableOpacity>
+                </View>
+            { cartData.LastItem && <View style={styles.productItem2}>
+            <Image
+                resizeMode="cover"
+                source={cartData.LastItem.ImageThumb ? { uri: cartData.LastItem.ImageThumb } : require('../../../assets/images/no-product.png')}
+                style={styles.imageProduct}
+            />
+                <Text>{cartData.LastItem.Barcode}  {cartData.LastItem.ProductName ?  `| ${cartData.LastItem.ProductName}` : '' }</Text>
+            </View>}
+            </View>
+           
+        )}
+            <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+                <Text style={[styles.label,{color:'black',fontWeight:'bold'}]}>Hình thức trả hàng</Text>
+                <TouchableOpacity style={styles.buttonKH} disabled={!Validator.hasValue(cartData.CartNo)} >
+                        <FontAwesomeIcon size={18} color={ Validator.hasValue(cartData.CartNo) ?palette.Light_Blue : palette.Gray_600} icon={faList} />
+                        <Text style={[styles.label,{color: Validator.hasValue(cartData.CartNo) ?palette.Light_Blue : palette.Gray_600, fontWeight:'500'}]}>Phiếu trả hàng</Text>
+                </TouchableOpacity>
+            </View>
+            <View style={{flexDirection:'row',justifyContent:'flex-start', gap:50,paddingBottom:5}}>
+                <TouchableOpacity onPress={() => handleCheckItem('product')} disabled={isCheckedBill && Validator.hasValue(cartData.CartNo)}>
+                    <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+                        <SimpleCircleCheckbox
+                            checked={isCheckedProduct}
+                            onValueChange={() => handleCheckItem('product')}
+                            color={palette.DarkGreen}
+                            size={20}
+                            disabled={isCheckedBill && Validator.hasValue(cartData.CartNo)}
+                        />
+                        <Text style={[styles.label,{color:palette.Gray_600,marginTop:5}]}>Trả sản phẩm</Text>
+                    </View>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => handleCheckItem('bill')} disabled={isCheckedProduct && Validator.hasValue(cartData.CartNo)}>
+                    <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+                        <SimpleCircleCheckbox
+                            disabled={isCheckedProduct && Validator.hasValue(cartData.CartNo)}
+                            checked={isCheckedBill}
+                            onValueChange={() => handleCheckItem('bill')} 
+                            color={palette.DarkGreen}
+                            size={20}
+                        />
+                        <Text style={[styles.label,{color:palette.Gray_600,marginTop:5}]}>Trả hóa đơn</Text>
+                    </View>
+                </TouchableOpacity>
+            </View>
+            {  Validator.hasValue(cartData.CartNo) ?
+
+                isCheckedProduct ? 
+                <CCustomInput label="Quét sản phẩm tra" placeholder="Nhập mã sản phẩm"
+                onBlurValue={(value) => handleGetItemInput(value,'barcode')}    showScanButton={true} value={barcode}/>  : ""
+                : 
+                <CCustomInput label="Hóa đơn mua hàng" placeholder="Nhập mã hóa đơn"
+                onBlurValue={(value) => handleGetItemInput(value,'cartNo')} value={cartNo}
+                showScanButton={true}/>
+                
+            }
+
+            {!isKeyboardVisible && <View style={styles.btnArea}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
+                    <Text style={styles.textBtn}>ĐÓNG</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
+                    <Text style={styles.textBtn}>IN</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
+                    <Text style={styles.textBtn}>TẠO MỚI</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
+                    <Text style={styles.textBtn}>LƯU</Text>
+                </TouchableOpacity>
+               
+            </View>}
+        </View>
+        </View>
+      );
+
+})
+
+const styles = StyleSheet.create({
+    container:{
+        flex: 1,
+        backgroundColor:'white',
+        padding:10,
+    },
+    title:{
+        fontSize:14,
+        fontWeight:'bold',
+        paddingBottom:10,
+    },
+    grid:{
+      
+    },
+    table:{
+        height: getHeight() - 310
+    },
+    label:{
+        color:'black',
+        fontSize:14,
+        // marginBottom:5,
+        borderColor:palette.DarkGreen,
+       
+    },
+    labelAmout:{
+        textAlign:'right',
+        marginRight:15,
+        color:palette.Gray_900
+    },
+    productItem2:{
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        alignItems: 'center',
+        gap:10,
+        paddingBottom:5,
+        paddingRight: getWidth() - 350
+    },
+    imageProduct:{
+        // flex: 1,
+      width:50,
+      height:50
+        // width: 400,
+        // objectFit: 'contain'
+    },
+    buttonKH:{
+        flexDirection: 'row',
+        gap:10,
+        textAlign:'center',
+    },
+    footer:{
+        position:'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor:'white',
+        padding: 10,
+        borderTopWidth: 1,
+        borderColor:palette.Gray_400,
+    },
+    btnArea: {
+        flexDirection: 'row',
+        paddingTop:10,
+        gap:10
+    },
+    btnAction: {
+        backgroundColor: palette.DarkGreen,
+        padding: 7,
+        borderRadius: 5,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    btnCancel: {
+        width: getWidth() * 0.22,
+    },
+    textBtn: {
+        color: 'white',
+        fontWeight: 'bold',
+        textAlign: 'center',
+    },
+    
+});
+
+
+export default SrcMarketPlaceReturnDetail

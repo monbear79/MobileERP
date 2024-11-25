@@ -143,7 +143,6 @@ const SrcShoppingCart: React.FC = (props: any) => {
             const result: MReponseModel = await APIGetCart.fetchData(cart)
             if(result){
                 if(result.ObjectReturn){
-                    console.log(result.ObjectReturn)
                     setCartData(result.ObjectReturn)
                     setProduct(result.ObjectReturn.LastItem)
                     if(APIGetCart.loading == false && result.ObjectReturn.CardID != 0 || result.ObjectReturn.Code != 0){
@@ -305,17 +304,19 @@ const SrcShoppingCart: React.FC = (props: any) => {
 {!isKeyboardVisible && <View style={styles.footer}>
             <View style={styles.btnArea}>
                 <View style={{flexDirection:'column',gap:5}}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel,{pointerEvents: 'none', opacity: 0.7}]} >
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>F4</Text>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>IN LẠI HĐ</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={()=> navigateScreen(ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_SCREEN)}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel,cartData.Code == 0 ? {pointerEvents: 'none', opacity: 0.7} : {}]} 
+                onPress={()=> navigateScreen(ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_SCREEN)}>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>F2</Text>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>HOÃN HĐ</Text>
                 </TouchableOpacity>
                 </View>
           
-            <TouchableOpacity style={[styles.btnAction, styles.btnF7]} onPress={addNewCart}>
+            <TouchableOpacity style={[styles.btnAction, styles.btnF7,{pointerEvents: 'none', opacity: 0.7}]}
+             onPress={addNewCart}>
                 <Text style={styles.textBtn}>F3</Text>
                 <Text style={styles.textBtn}>TẠO MỚI</Text>
             </TouchableOpacity>

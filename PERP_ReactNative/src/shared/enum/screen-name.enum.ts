@@ -45,6 +45,8 @@ export enum ENUM_SCREEN_NAME {
     DEFERRED_TRANSACTION_SCREEN = 'DeferredTransactionScreen',
 
     //trả hàng trên EDA
-    MARKETPLACE_RETURNS_SCREEN = 'TraHangPOS.TraHangPOSActivity'
+    MARKETPLACE_RETURNS_SCREEN = 'TraHangPOS.TraHangPOSActivity',
+    INVOICE_DETAIL_SCREEN = 'InvoiceDetailScreen',
+    RETURN_INVOICE_LIST_SCREEN='ReturnInvoiceListScreen'
 }
 

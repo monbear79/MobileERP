@@ -117,7 +117,7 @@ const SrcDeferredTransaction: React.FC = (props: any) => {
 
 
     const handleBack = () => {
-        props.navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
     }
 
     const navigateBill = () => {

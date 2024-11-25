@@ -10,7 +10,7 @@ import { PackageCompletionScreen } from "@/screens/PackageCompletion";
 import { InventoryCheckDetailScreen, InventoryCheckListScreen } from "@/screens/InventoryCheck";
 import { ProductTagPrinterDetailScreen, ProductTagPrinterListScreen } from "@/screens/ProductTagPrinter";
 import { ProductListCreatorDetail, ProductListCreatorList } from "@/screens/ProductListCreator";
-import { MarketPlaceReturnDetailScreen } from "@/screens/MarketPlaceReturn";
+import { InvoiceDetailScreen, MarketPlaceReturnDetailScreen, ReturnInvoiceListScreen } from "@/screens/MarketPlaceReturn";
 import { CartCheckoutScreen, DeferredTransactionListScreen, DeferredTransactionScreen, LoyalCustomerScreen, RefundProductScreen, ShoppingCartDetailScreen, ShoppingCartScreen } from "@/screens/SellingEDA";
 
 export const ScreenList: MScreenModel[] = [
@@ -220,6 +220,20 @@ export const ScreenList: MScreenModel[] = [
         children: [],
         nameDescription:'Trả hàng POS',
         subTitle:'Hóa đơn mua hàng'
+    },
+    {
+        name: ENUM_SCREEN_NAME.INVOICE_DETAIL_SCREEN,
+        component: InvoiceDetailScreen,
+        children: [],
+        nameDescription:'Trả hàng POS',
+        subTitle:'Chi tiết Hóa đơn'
+    },
+    {
+        name: ENUM_SCREEN_NAME.RETURN_INVOICE_LIST_SCREEN,
+        component: ReturnInvoiceListScreen,
+        children: [],
+        nameDescription:'Trả hàng POS',
+        subTitle:'Danh sách phiếu trả hàng'
     },
     //#endregion
     
