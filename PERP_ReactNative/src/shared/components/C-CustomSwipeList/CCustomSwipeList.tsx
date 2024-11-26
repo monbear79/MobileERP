@@ -22,12 +22,15 @@ class CCustomSwipeListProps {
     showEditBtn?:boolean
     showDeleteBtn?:boolean
     hasTitleHeader?:boolean
-    customTitleLeft?: string
-    customTitleRight?: string
+    showDialog?:boolean
+    customTitleLeft?: string | React.ReactNode;
+    customTitleRight?: string | React.ReactNode;
     callBackReloadData?: () => void
     callBackDelete?: (any) => void
     callBackUpdate?: (any) => void
     customRenderItem?: (item: any) => React.ReactElement
+    canEditItem?: (item: any) => boolean;
+    canDeleteItem?: (item: any) => boolean;
 }
 
 
@@ -47,7 +50,10 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
     customTitleRight,
     hasTitleHeader = true,
     showEditBtn = true,
-    showDeleteBtn = true
+    showDeleteBtn = true,
+    showDialog = true,
+    canEditItem,
+    canDeleteItem,
     })  => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
     const [isShowPopDelete, setIsShowPopDelete] = useState(false)
@@ -110,6 +116,10 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
 
     const hanldeChoseItemDelete = async (item: any) => {
         if (item) {
+            if(!showDialog){
+                callBackDelete(item)
+                swipeListRef.current.closeAllOpenRows()
+            }
             await setItemDelete(item)
             setIsShowPopDelete(true)
         }
@@ -136,7 +146,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
     return (
         <View style={styles.container}>
 
-            <Modal
+            {showDialog && <Modal
                 animationType="fade"
                 transparent={true}
                 visible={isShowPopDelete}
@@ -167,7 +177,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
 
                     </View>
                 </View>
-            </Modal>
+            </Modal>}
             {hasSearch &&<View>
                 <CCustomSearch   onBlurValue={handleGetKeySearch} height={45} placeholder="Tìm sản phẩm theo tên, barcode" />
             </View>}
@@ -190,20 +200,50 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
 
                     renderHiddenItem={(data, rowMap) => (
                         <View style={styles.hiddenItem}>
-                            { showEditBtn && <TouchableOpacity
-                                style={styles.editButton}
-                                onPress={() => handleEditProduct(data.item)}
-                            >
-                                <FontAwesomeIcon icon={faPencil} size={28} color={palette.White} />
-                            </TouchableOpacity> }
-
-                           {showDeleteBtn && <TouchableOpacity
-                                style={styles.deleteButton}
-                                onPress={() => hanldeChoseItemDelete(data.item)}
-                            >
-                                <FontAwesomeIcon icon={faTrash} size={28} color={palette.White} />
-                            </TouchableOpacity> }
+                            { showEditBtn && (
+                                <View>
+                                    {canEditItem ? (
+                                        canEditItem(data.item) && (
+                                            <TouchableOpacity
+                                                style={styles.editButton}
+                                                onPress={() => handleEditProduct(data.item)}
+                                            >
+                                                <FontAwesomeIcon icon={faPencil} size={28} color={palette.White} />
+                                            </TouchableOpacity>
+                                        )
+                                    ) : (
+                                        <TouchableOpacity
+                                            style={styles.editButton}
+                                            onPress={() => handleEditProduct(data.item)}
+                                        >
+                                            <FontAwesomeIcon icon={faPencil} size={28} color={palette.White} />
+                                        </TouchableOpacity>
+                                    )}
+                                </View>
+                            )}
+                    
+                    {showDeleteBtn && (
+                        <View>
+                            {canDeleteItem ? (
+                                canDeleteItem(data.item) && (
+                                    <TouchableOpacity
+                                        style={styles.deleteButton}
+                                        onPress={() => hanldeChoseItemDelete(data.item)}
+                                    >
+                                        <FontAwesomeIcon icon={faTrash} size={28} color={palette.White} />
+                                    </TouchableOpacity>
+                                )
+                            ) : (
+                                <TouchableOpacity
+                                    style={styles.deleteButton}
+                                    onPress={() => hanldeChoseItemDelete(data.item)}
+                                >
+                                    <FontAwesomeIcon icon={faTrash} size={28} color={palette.White} />
+                                </TouchableOpacity>
+                            )}
                         </View>
+                        )}
+                    </View>
                     )}
                     rightOpenValue={(showEditBtn && showDeleteBtn) ? -100 : - 50}
                     disableRightSwipe

@@ -13,7 +13,7 @@ export default class MCartDetail{
     ReturnPayment: number = 0;
     ReturnTotalQuantity: number = 0;
     Finished: boolean = false;
-    ListItems: any;
+    ListItems: MProduct[] = [];
     Code: number = 0;
     CardID: number = 0;
     CardNo: string = '';
@@ -33,4 +33,5 @@ export default class MCartDetail{
     TotalQuantity:  number = 0;
     PowerCard: string = '';
     LastItem = new MProduct();
+    IsSaveBill: boolean = false // tự thêm
 }

@@ -5,6 +5,8 @@ import { API_METHOD_ENUM } from '../enum/api-method.enum';
 import { ApiHookResult } from '../models/M-ResultAPI.model';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import { ENUM_SCREEN_NAME } from '../enum/screen-name.enum';
+import { useToast } from '../contexts/toast.context';
+import { ENumToastType } from '../enum/toast-type.enum';
 
 
 type RequestPayload = {
@@ -26,6 +28,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
     const printerCode = zustandMMKVStorage.getItem("PrinterCode");
     const company = zustandMMKVStorage.getItem("Company")
     const navigation = useNavigation();
+    const {showToast} = useToast();
 
    //todo - service old
 
@@ -101,12 +104,12 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
                 return newToken;
             }
             
-            throw new Error('Failed to retrieve new access token');
+            showToast('Failed to retrieve new access token',ENumToastType.ERROR);
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                throw new Error(error.response?.data?.message || error.response?.data?.Message || 'Token refresh failed');
+                showToast(error.response?.data?.message || error.response?.data?.Message || 'Token refresh failed',ENumToastType.ERROR);
             }
-            throw new Error('An unexpected error occurred while refreshing token');
+            showToast('An unexpected error occurred while refreshing token',ENumToastType.ERROR);
         }
     };
 
@@ -152,7 +155,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
                         const newToken = await refreshToken();
                         if (!newToken) {
                             onLogOut();
-                            throw new Error('Token refresh failed');
+                            showToast('Token refresh failed',ENumToastType.ERROR);
                         }
 
                         const newConfig = createAxiosConfig(newToken);
@@ -162,7 +165,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
                         return retryResponse.data;
                     } catch (refreshError) {
                         onLogOut();
-                        throw refreshError;
+                        showToast(refreshError,ENumToastType.ERROR);
                     }
                 }
                 setError(error)

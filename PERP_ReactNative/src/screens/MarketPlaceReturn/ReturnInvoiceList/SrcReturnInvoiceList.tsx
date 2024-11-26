@@ -1,5 +1,5 @@
 import CLoading from "@/shared/components/C-Loading/C-Loading"
-import { Text, TouchableOpacity, View } from "react-native"
+import { Dimensions, Text, TouchableOpacity, View } from "react-native"
 import * as React from 'react'
 import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList"
 import MCartDetail from "../shared/models/M-CardDetail.model"
@@ -13,6 +13,15 @@ import { useToast } from "@/shared/contexts/toast.context"
 import CDialog from "@/shared/components/C-Dialog/C-Dialog"
 import { StyleSheet } from "react-native"
 import { palette } from "@/theme/themes"
+
+
+const getWidth = () => {
+    return Dimensions.get('window').width;
+}
+
+const getHeight = () => {
+    return Dimensions.get('window').height;
+}
 
 
 const SrcReturnInvoiceList: React.FC = ((props:any) => {
@@ -48,7 +57,7 @@ const SrcReturnInvoiceList: React.FC = ((props:any) => {
                 if(result.ObjectReturn){
                     setListInvoice(result.ObjectReturn)
                     if(APIGetListReturnBill.loading == false){
-                        showToast("Lấy thông tin sản phẩm",ENumToastType.SUCCESS)
+                        showToast("Lấy danh sách phiếu trả hàng thành công",ENumToastType.SUCCESS)
                     }
                     
                 }
@@ -57,7 +66,7 @@ const SrcReturnInvoiceList: React.FC = ((props:any) => {
                         setShowDialog(true)
                         setMessageDialog(result.ErrorString);
                     }else{
-                        showToast("Đã xảy ra lỗi khi Lấy thông tin sản phẩm")
+                        showToast("Đã xảy ra lỗi khi Lấy thông tin phiếu trả hàng")
                     }
                 }
             }
@@ -67,7 +76,11 @@ const SrcReturnInvoiceList: React.FC = ((props:any) => {
         }
     }
     //#endregion
-    const handleEdit = (value) => {}
+    const handleEdit = (value) => {
+        props.navigation.goBack()
+        const newValue = {...value,isReturnCache:true,IsSaveBill:true}
+        zustandMMKVStorage.setItem('CartReturn',JSON.stringify(newValue))
+    }
 
     const handleBack = () => {
         props.navigation.goBack()
@@ -78,29 +91,31 @@ const SrcReturnInvoiceList: React.FC = ((props:any) => {
         <View style={styles.container}>
           <CLoading loading={APIGetListReturnBill.loading} />
           <CDialog visible={showDialog} onClose={() => setShowDialog(false)} title={'Lỗi'} message={messageDialog} />
-          <CCustomSwipeList
-           callBackUpdate={(value) =>handleEdit(value)}
-            showDeleteBtn={false}
-            // callBackDelete={(value) => hanldeChoseItemDelete(value)}
-            data={listInvoice} callBackReloadData={() => APIGetListReturnBill.fetchData()}
-            hasSearch={false}
-            customTitleLeft={`Phiếu trả hàng`}
-            customTitleRight={` `}
-            customRenderItem={({item}) => (
-                <View style={{borderTopWidth:1,borderColor:palette.Gray_500,paddingTop:5,
-                paddingBottom:5,alignContent:'center',flexDirection:'column',gap:5,backgroundColor:'white'}}>
-                    <View style={{flexDirection:'row', gap:10}}>
-                        <Text style={{fontWeight:'bold',color:palette.DarkGreen}}>{item.ReturnNo}  |</Text>
-                        <Text style={{color:palette.DarkGreen}}>{Validator.formatDate(item.EffDate,'date')}</Text>
+            <View  style={{height:getHeight() - 170}}>
+            <CCustomSwipeList
+            callBackUpdate={(value) =>handleEdit(value)}
+                showDeleteBtn={false}
+                // callBackDelete={(value) => hanldeChoseItemDelete(value)}
+                data={listInvoice}
+                hasSearch={false}
+                customTitleLeft={`Phiếu trả hàng`}
+                customTitleRight={` `}
+                customRenderItem={({item}) => (
+                    <View style={{borderTopWidth:1,borderColor:palette.Gray_500,paddingTop:5,
+                    paddingBottom:5,alignContent:'center',flexDirection:'column',gap:5,backgroundColor:'white'}}>
+                        <View style={{flexDirection:'row', gap:10}}>
+                            <Text style={{fontWeight:'bold',color:palette.DarkGreen}}>{item.ReturnNo}  |</Text>
+                            <Text style={{color:palette.DarkGreen}}>{Validator.formatDate(item.EffDate,'date')}</Text>
+                        </View>
+                        <View style={{flexDirection:'row', justifyContent:'space-between'}}>
+                            <Text style={{fontSize:12,color:palette.Gray_900}}>Người trả hàng: {item.StaffName}</Text>
+                            <Text style={{color:palette.Gray_700,fontWeight:'bold',marginRight:10}}>{item.ReturnPayment.toLocaleString('en-US')}</Text>
+                        </View>
+                
                     </View>
-                    <View style={{flexDirection:'row', justifyContent:'space-between'}}>
-                        <Text style={{fontSize:12,color:palette.Gray_900}}>Người trả hàng: {item.StaffName}</Text>
-                        <Text style={{color:palette.Gray_700,fontWeight:'bold',marginRight:10}}>{item.ReturnPayment.toLocaleString('en-US')}</Text>
-                    </View>
-              
+                )}
+                />
                 </View>
-              )}
-              />
 
     <View style={styles.btnArea}>
         <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction]}>
@@ -113,25 +128,21 @@ const SrcReturnInvoiceList: React.FC = ((props:any) => {
 
 const styles = StyleSheet.create({
     container:{
-        height:'100%',
+        flex:1,
         paddingLeft:10,
-        paddingRight:10
+        paddingRight:10,
+       
     },
     btnArea:{
-        width: '100%',
-        backgroundColor: 'white',
-        flexDirection:'row',
-        justifyContent: 'space-between',
-        alignItems:'center',
+        marginTop:5
 
     },
     btnAction:{
         backgroundColor:palette.DarkGreen,
-        height: 40,
-        flexDirection:'row',
         alignItems:'center',
         borderRadius: 4,
-        width: '49%',
+        width:'50%',
+        height:60,
         justifyContent:'center'
         
     },
