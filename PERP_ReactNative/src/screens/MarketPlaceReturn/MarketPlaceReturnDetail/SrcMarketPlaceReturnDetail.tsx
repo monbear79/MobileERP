@@ -38,17 +38,19 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
     const [cartData, setCartData] = useState(new MCartDetail());
     const [cartDataReturn, setCartDataReturn] = useState(new MCartDetail());
     const [cartNo, setCartNo] = useState('')
+    const [cartNew, setCartNew] = useState('')
     const [barcode, setBarcode] = useState('')
-    const [isProductReturn, setIsProductReturn] = useState(false)
     // api call
     const APIGetReturnBill= apiFunction.GetReturnBill();
     const APIReturnProductInBill = apiFunction.ReturnProductInBill();
     const APIReturnSaveBill = apiFunction.ReturnSaveBill();
+    const APIPrintReturnBill = apiFunction.PrintReturnBill();
      //loading
      const [loadingStates, setLoadingStates] = React.useState({
         GetReturnBill: false,
         ReturnSaveBill: false,
         ReturnProductInBill: false,
+        PrintReturnBill: false,
     });
     //variable
     const {showToast} = useToast();
@@ -67,10 +69,13 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
                 ...prev,
                 GetReturnBill: APIGetReturnBill.loading,
                 ReturnProductInBill: APIReturnProductInBill.loading,
-                ReturnSaveBill: APIReturnSaveBill.loading
+                ReturnSaveBill: APIReturnSaveBill.loading,
+                PrintReturnBill: APIPrintReturnBill.loading
                 
             }));
-        }, [APIGetReturnBill.loading, APIReturnProductInBill.loading,APIReturnSaveBill.loading]);
+        }, [APIGetReturnBill.loading, APIReturnProductInBill.loading,
+            APIReturnSaveBill.loading, APIPrintReturnBill.loading
+        ]);
 
     useEffect(() => {
         if(cartNo){
@@ -94,12 +99,12 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
         const cartReturnCache = zustandMMKVStorage.getItem('CartReturn')
         if(cartCache){
             const cart: MCartDetail = JSON.parse(cartCache.toString())
-            GetReturnBill(cart);
+            console.log(cart)
             if(cart.ReturnAllCart == true){
                 setIsCheckedBill(true)
                 setIsCheckedProduct(false)
             }
-            // setCartData(JSON.parse(cartCache.toString()))
+            setCartData(cart)
         }
         if(cartReturnCache){
             setCartDataReturn(JSON.parse(cartReturnCache.toString()))
@@ -154,7 +159,7 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
     }
 
     const handleGetItemInput = (itemInput:string,prop) => {
-        if(prop == 'cartNo' ){
+        if(prop == 'cartNo'){
             if(itemInput){
                 setCartNo(itemInput)
             }else{
@@ -168,7 +173,9 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
             }
         }
     }
+   
     const handleAddnew = () => {
+       setCartNew(cartData.CartNo)
        zustandMMKVStorage.removeItem('CartOnPOS');
        zustandMMKVStorage.removeItem('CartReturn');
        setCartData(new MCartDetail())
@@ -182,14 +189,24 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
     }
     const handleBack = () => {
         props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
-        zustandMMKVStorage.removeItem('CartOnPOS')
-        zustandMMKVStorage.removeItem('CartReturn')
+        zustandMMKVStorage.removeItem('CartOnPOS');
+        zustandMMKVStorage.removeItem('CartReturn');
+        setCartData(new MCartDetail())
+        setCartDataReturn(new MCartDetail())
     }
 
     const handleNavigateView = (screenName:string) => {
         props.navigation.navigate(screenName,cartData)
-        cartData.IsSaveBill = cartDataReturn.ReturnNo ? true : false
+        cartData.IsSaveBill = cartDataReturn.ReturnNo || cartData.ReturnNo  ? true : false
         zustandMMKVStorage.setItem('CartOnPOS',JSON.stringify(cartData))
+    }
+    const handlePrintBill = (cart: MCartDetail) => {
+        if(cart.Code != 0){
+            PrintReturnBill(cart)
+        }else{
+            setShowDialog(true)
+            setMessageDialog("Đã xảy ra lỗi khi in hóa đơn, Mã hóa đơn không hợp lệ !!! KHÔNG THỂ IN HÓA ĐƠN");
+        }
     }
     
 
@@ -281,6 +298,32 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
         }
     }
 
+    const PrintReturnBill = async (cart:MCartDetail) => {
+        try {
+            const result: MReponseModel = await APIPrintReturnBill.fetchData(cart)
+            if(result){
+                if(result.ObjectReturn){
+                    if(APIPrintReturnBill.loading == false){
+                        showToast("In hóa đơn thành công",ENumToastType.SUCCESS)
+                    }
+                    
+                }
+                else{
+                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+                        setShowDialog(true)
+                        setMessageDialog(result.ErrorString);
+                    }else{
+                        showToast("Đã xảy ra lỗi khi Lưu hóa đơn")
+                    }
+                }
+            }
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error);
+        }
+    }
+
+
     //#endregion
 
 
@@ -329,31 +372,37 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
                             <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold',color:palette.Red_500}]}>
                                 {cartDataReturn['isReturnCache'] ? cartDataReturn.ReturnPayment.toLocaleString('en-US') : cartData.ReturnPayment.toLocaleString('en-US')}
                             </Text>
+
                             <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
                             <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold'}]}>
                                 { cartDataReturn['isReturnCache'] ? cartDataReturn.ReturnBaseAmount.toLocaleString('en-US') : cartData.ReturnBaseAmount.toLocaleString('en-US')}
                             </Text>
+
                             <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
                             <Text style={[styles.label,styles.labelAmout]}>
                                 { cartDataReturn['isReturnCache'] ?
                                  (cartDataReturn.ReturnDiscountAmount != 0 ?  '- '+cartDataReturn.ReturnDiscountAmount.toLocaleString('en-US'): 0) : 
                                  cartData.ReturnDiscountAmount != 0 ? '- '+cartData.ReturnDiscountAmount.toLocaleString('en-US') : 0 }
                             </Text>
+
                             <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
                             <Text style={[styles.label,styles.labelAmout,{fontWeight:'bold'}]}>
                                 {cartDataReturn['isReturnCache'] ? cartDataReturn.ReturnAmount.toLocaleString('en-US') : cartData.ReturnAmount.toLocaleString('en-US')}
                             </Text>
+
                             <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
                             <Text style={[styles.label,styles.labelAmout]}>
                                 { cartDataReturn['isReturnCache'] ? 
                                 (cartDataReturn.ReturnCardDiscount != 0 ? '- '+cartDataReturn.ReturnCardDiscount.toLocaleString('en-US'):0) : 
                                 (cartData.ReturnCardDiscount != 0 ? '- ' + cartData.ReturnCardDiscount.toLocaleString('en-US'): 0)}
                             </Text>
+
                             <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
                             <Text style={[styles.label,styles.labelAmout]}>
                                 {cartDataReturn['isReturnCache'] ? 
                                 cartDataReturn.ReturnDiscountAllocation.toLocaleString('en-US') : cartData.ReturnDiscountAllocation.toLocaleString('en-US')}
                             </Text>
+
                             <Text style={[styles.label,{fontWeight:'bold'}]}></Text>
                             <Text style={[styles.label,styles.labelAmout]}>
                                 { cartDataReturn['isReturnCache'] ? 
@@ -423,11 +472,11 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
             {  Validator.hasValue(cartData.CartNo) ?
 
                 isCheckedProduct ? 
-                <CCustomInput label="Quét sản phẩm tra" placeholder="Nhập mã sản phẩm"
-                onBlurValue={(value) => handleGetItemInput(value,'barcode')}    showScanButton={true} value={barcode}/>  : ""
+                <CCustomInput label="Quét sản phẩm trả" placeholder="Nhập mã sản phẩm"
+                onBlurValue={(value) => handleGetItemInput(value,'barcode')} editable={(cartDataReturn.ReturnNo || cartData.ReturnNo) ? false : true}    showScanButton={true} value={barcode}/>  : ""
                 : 
                 <CCustomInput label="Hóa đơn mua hàng" placeholder="Nhập mã hóa đơn"
-                onBlurValue={(value) => handleGetItemInput(value,'cartNo')} value={cartNo}
+                onBlurValue={(value) => handleGetItemInput(value,'cartNo')} value={cartNew}
                 showScanButton={true}/>
                 
             }
@@ -436,13 +485,13 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
                 <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
                     <Text style={styles.textBtn}>ĐÓNG</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel, (cartData.IsSaveBill ||  cartDataReturn.IsSaveBill || cartDataReturn.ReturnNo) ? {} :  { pointerEvents: 'none', opacity: 0.7 }]} onPress={handleBack} >
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel, (cartData.IsSaveBill ||  cartDataReturn.IsSaveBill || cartDataReturn.ReturnNo) ? {} :  { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handlePrintBill(cartData)} >
                     <Text style={styles.textBtn}>IN</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.btnAction, styles.btnCancel,]} onPress={handleAddnew}>
                     <Text style={styles.textBtn}>TẠO MỚI</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel, Validator.hasListValue(cartData.ListItems) && !(cartData.IsSaveBill || cartDataReturn.IsSaveBill) ? {} : { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handleSaveCartReturn(cartData)}>
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel, Validator.hasListValue(cartData.ListItems) && cartData.CartNo && !(cartData.IsSaveBill || cartDataReturn.IsSaveBill) ? {} : { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handleSaveCartReturn(cartData)}>
                     <Text style={styles.textBtn}>LƯU</Text>
                 </TouchableOpacity>
                

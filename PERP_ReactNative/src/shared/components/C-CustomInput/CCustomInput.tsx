@@ -200,7 +200,6 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         selectTextOnFocus={selectTextOnFocus}
                         focusable={focusable}
                         
-                        
                         // editable={editable}
                        
                         style={[

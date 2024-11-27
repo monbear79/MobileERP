@@ -7,6 +7,7 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import { ENUM_SCREEN_NAME } from '../enum/screen-name.enum';
 import { useToast } from '../contexts/toast.context';
 import { ENumToastType } from '../enum/toast-type.enum';
+import { Alert } from 'react-native';
 
 
 type RequestPayload = {
@@ -165,7 +166,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
                         return retryResponse.data;
                     } catch (refreshError) {
                         onLogOut();
-                        showToast(refreshError,ENumToastType.ERROR);
+                        showToast(handleAxiosStatus(refreshError),ENumToastType.ERROR)
                     }
                 }
                 setError(error)

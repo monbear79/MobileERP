@@ -153,14 +153,16 @@ const SrcLoyalCustomer: React.FC = (props: any) => {
         zustandMMKVStorage.removeItem('LoyalCustomer');
     }
     const handleContinue = () => {
-        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN,saveCustomer)
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
+        zustandMMKVStorage.removeItem("newCart");
+        zustandMMKVStorage.removeItem('CartDeferred')
         // console.log(saveCustomer)
         if(saveCustomer){
             if(saveCustomer.IsChecked == true){
                 zustandMMKVStorage.setItem('LoyalCustomer',JSON.stringify(saveCustomer))
             }else{
                 zustandMMKVStorage.removeItem('LoyalCustomer');
-                zustandMMKVStorage.removeItem("newCart");
+
             }
         }
        

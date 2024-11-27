@@ -21,6 +21,8 @@ interface CFunctionDashboardItemProps {
 const PFunctionDashboardItem: React.FC<CFunctionDashboardItemProps> = ({ dataFunction, navigation }) => {
     const slideAnim = useState(new Animated.Value(0))[0];
     const [imageLoaded, setImageLoaded] = useState(false);
+    const [defaultImage] = useState(require('@/assets/images/hachi-logo.png'));
+
     //api service
 
     const handleFormat = (dataFunction) => {
@@ -43,8 +45,7 @@ const PFunctionDashboardItem: React.FC<CFunctionDashboardItemProps> = ({ dataFun
 
     //set cache api cho từng function
     const setCurrentFunction = useFunctionCacheStore(state => state.setCurrentFunction);
-
-
+   
      //Dialog
      const [showDialog, setShowDialog] = React.useState(false)
      const [messageDialog, setMessageDialog] = React.useState('')
@@ -110,12 +111,11 @@ const PFunctionDashboardItem: React.FC<CFunctionDashboardItemProps> = ({ dataFun
             <View style={styleFunctionItem.card}>
             <CDialog visible={showDialog} onClose={handleCloseDialog} title="Thông báo" message={messageDialog} />
                 <View style={styleFunctionItem.imageContainer}>
-                    {/* Placeholder */}
-                    <View style={[
+                <View style={[
                         styleFunctionItem.imagePlaceholder,
                         !imageLoaded && { opacity: 1 }
-                    ]} />
-                    
+                    ]}/>
+
                     {imageLoaded && (
                         <View style={styleFunctionItem.imageWrapper}>
                           <Image
@@ -143,7 +143,7 @@ const PFunctionDashboardItem: React.FC<CFunctionDashboardItemProps> = ({ dataFun
                     {dataFunction.Vietnamese}
                 </Text>
             </View>
-        </TouchableWithoutFeedback> ) : null
+        </TouchableWithoutFeedback> ) : "Không có dữ liệu"
     )
 }
 
@@ -173,6 +173,7 @@ const styleFunctionItem = StyleSheet.create({
         backgroundColor: 'white',
         position: 'absolute',
         opacity: 0,
+        
     },
     maskLayer: {
         position: 'absolute',

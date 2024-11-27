@@ -10,12 +10,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 import { BackHandler, Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
-import MDetailCardModel from "../shared/models/M-DetailCard.model";
+import MDetailCardModel from "../shared/models/M-DetailCart.model";
 import Validator from "@/shared/utils/dataValidate";
 import MProductModel from "../shared/models/M-Product.model";
 import { Image } from "react-native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 
 
 
@@ -35,12 +37,19 @@ const SrcDeferredTransaction: React.FC = (props: any) => {
     const apiFunction = useApiFunction(functionCache);
     
     const cart:MDetailCardModel = props.route.params;
+    const [selectCode, setSelectCode] = React.useState(false)
+    const [requestFocusCode, setRequestFocusCode] = React.useState(false)
     // api call
-    // const APIGetCart = apiFunction.GetCart();
-    // const APIGetCartDetails = apiFunction.GetCartDetails();
     
-    
-    const APIReturnProductInCart = apiFunction.ReturnProductInCart();
+    const APICheckSecurityCode = apiFunction.CheckSecurityCode();
+    const APIHoldCart = apiFunction.HoldCart();
+
+    //loading
+    const [loadingStates, setLoadingStates] = React.useState({
+        ReturnProductInCart: false,
+        CheckSecurityCode: false,
+    });
+
     //variable
     const {showToast} = useToast();
 
@@ -49,6 +58,19 @@ const SrcDeferredTransaction: React.FC = (props: any) => {
     const [messageDialog, setMessageDialog] = React.useState('');
     const [isKeyboardVisible, setKeyboardVisible] = useState(false);
     
+
+    //#region  Effect
+
+     //loading
+     React.useEffect(() => {
+        setLoadingStates(prev => ({
+            ...prev,
+            CheckSecurityCode: APICheckSecurityCode.loading,
+            HoldCart: APIHoldCart.loading,
+        }));
+    }, [APICheckSecurityCode.loading, APIHoldCart.loading]);
+
+
     useEffect(() => {
         if(cart){
             setCartData(cart);
@@ -87,21 +109,62 @@ const SrcDeferredTransaction: React.FC = (props: any) => {
         return () => backHandler.remove();
     }, []);
 
+    //#endregion
+
+
+
+    //#region API
+
+    const CheckSecurityCode = async (cart:MDetailCardModel,value) => {
+        setSelectCode(false)
+        setRequestFocusCode(false)
+        if(Validator.hasValue(value)){
+            try {
+                const result: MReponseModel = await APICheckSecurityCode.fetchData(cart)
+                if(result){
+                    if(result.StatusCode == 0){
+                        setCartData({...cartData,PowerCard: value})
+                        if(APICheckSecurityCode.loading == false){
+                            showToast("Security Code hợp lệ",ENumToastType.SUCCESS)
+                            HoldCart(cart);
+                        }
+                    }
+                    else{
+                        if(Validator.hasValue(result.ErrorString)){
+                            setShowDialog(true)
+                            setMessageDialog(result.ErrorString);
+                        }else{
+                            showToast("Đã xảy ra lỗi khi Kiểm tra Sercurity Code")
+                        }
+                        setRequestFocusCode(true)
+                    }
+                }
+            } catch (error) {
+                setShowDialog(true)
+                setMessageDialog(error);
+            }
+    }else{
+        setRequestFocusCode(true)
+        setSelectCode(true)
+        showToast("Bạn chưa nhập vào SERCURITY CODE",ENumToastType.WARNING)
+    }
+}
+
+
     const HoldCart = async (cart:MDetailCardModel) => {
         try {
-            const result: MReponseModel = await APIReturnProductInCart.fetchData(cart)
+            const result: MReponseModel = await APIHoldCart.fetchData(cart)
             if(result){
-                if(result.ObjectReturn){
-                    if(APIReturnProductInCart.loading == false){
-                        showToast("Trả hàng thành công",ENumToastType.SUCCESS)
+                if(result.StatusCode == 0){
+                    if(APIHoldCart.loading == false){
+                        showToast("Hoãn hóa đơn thành công",ENumToastType.SUCCESS)
+                        props.navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
                     }
                 }
                 else{
-                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+                    if(Validator.hasValue(result.ErrorString)){
                         setShowDialog(true)
                         setMessageDialog(result.ErrorString);
-                    }else{
-                        showToast("Đã xảy ra lỗi khi Trả hàng")
                     }
                 }
             }
@@ -111,22 +174,22 @@ const SrcDeferredTransaction: React.FC = (props: any) => {
         }
     }
 
-    const shoppingCart = () => {
-        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_DETAIL_SCREEN,cartData)
-    }
+    //#endregion
 
+    //#region  Function
+
+   
 
     const handleBack = () => {
         props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
     }
 
-    const navigateBill = () => {
-        props.navigation.navigate(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN,cartData)
-    }
-    
+    //#endregion
+
     return(
         <View style={styles.container}>
-            <ScrollView>
+              <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
+              <CDialog visible={showDialog} onClose={() => setShowDialog(false)} title={'Lỗi'} message={messageDialog} />
             <View style={styles.cart}>
             <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold'}]}>Thông tin Giỏ hàng</Text>
@@ -156,22 +219,26 @@ const SrcDeferredTransaction: React.FC = (props: any) => {
                     <Text style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>PHẢI TRẢ</Text>
                     <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>: {cartData.CartPayment.toLocaleString('en-US') + '       '} <Text style={{color:palette.Light_Blue}}>{' | '+ cartData.CashBack}</Text></Text>
                 </View>
-
             </View>
-    </ScrollView>
-<View style={styles.footer}>
+
+        <View style={styles.footer}>
             <View>
                 <Text style={{textAlign:'center',color:palette.Red_500,paddingBottom:2}}>Vui lòng nhập SECURITY CODE để hoãn giao dịch</Text>
                 <Text style={{textAlign:'center',color:palette.Red_600,paddingBottom:7,fontWeight:'bold'}}>{cartData.CartNo}</Text>
-                <CCustomInput placeholder="Nhập Security Code" label="" showScanButton={true} onBlurValue={(value) =>HoldCart({...cartData,PowerCard:value})}/>
+                <CCustomInput
+                 placeholder="Nhập Security Code"
+                  label="" showScanButton={true}
+                  focusable={selectCode}  requestFocus={requestFocusCode} selectTextOnFocus={true} isFocus={true}
+                onBlurValue={(value) =>CheckSecurityCode(cartData,value)}/>
             </View>
+
             {!isKeyboardVisible  && <View style={styles.btnArea}>
                 <TouchableOpacity style={[styles.btnAction, styles.btnBack]} onPress={handleBack}>
                     <Text style={styles.textBtn}>ĐÓNG</Text>
                 </TouchableOpacity>
             </View>}
         </View>
-        </View>
+</View>
     )
 
 }
@@ -180,6 +247,7 @@ const styles = StyleSheet.create({
     container:{
         backgroundColor:'white',
         padding:10,
+        flex:1
     },
    
     buttonKH:{

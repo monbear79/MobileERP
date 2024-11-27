@@ -105,8 +105,7 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
           <CDialog visible={showDialog} onClose={handleCloseDialog} title="Lỗi Server" message={messageDialog} />
             { isDrawer && transformedData && transformedData.map((item, index) => (
               <CFunctionDrawerItem key={index} dataFunction={item} navigation={navigation} />
-            )) 
-            }
+            ))}
             { !isDrawer && transformedData &&  (
                 <FlatList
                     style={styles.rowContainer}

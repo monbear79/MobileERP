@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 import { Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
-import MDetailCardModel from "../shared/models/M-DetailCard.model";
+import MDetailCartModel from "../shared/models/M-DetailCart.model";
 import Validator from "@/shared/utils/dataValidate";
 import MProductModel from "../shared/models/M-Product.model";
 import { Image } from "react-native";
@@ -31,21 +31,23 @@ const getHeight = () => {
 
 
 const SrcShoppingCart: React.FC = (props: any) => {
-    const [cartData, setCartData] = useState(new MDetailCardModel())
+    const [cartData, setCartData] = useState(new MDetailCartModel())
     const [product, setProduct] = useState(new MProductModel())
-    const [customer,setCustomer] = useState(new MListCardModel());
     const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION);
     const apiFunction = useApiFunction(functionCache);
     
     const loyalCustomerCache = zustandMMKVStorage.getItem("LoyalCustomer");
-    const itemCard = props.route.params
+    const cartDeferred = zustandMMKVStorage.getItem("CartDeferred");
+   
     // api call
     const APIGetCart = apiFunction.GetCart();
     const APIUpdateCart = apiFunction.UpdateCart();
+    const APIUpdateCartMembership = apiFunction.UpdateCartMembership();
     //loading
     const [loadingStates, setLoadingStates] = React.useState({
         GetCart: false,
         UpdateCart: false,
+        UpdateCartMembership:false
     });
     //variable
     const {showToast} = useToast();
@@ -57,11 +59,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
     
    
 
-    useEffect(() => {
-        if(loyalCustomerCache){
-            setCustomer(JSON.parse(loyalCustomerCache.toString()));
-        }
-    },[loyalCustomerCache])
+    //#region  Effect
 
     useEffect(() => {
         GetCart();
@@ -75,8 +73,9 @@ const SrcShoppingCart: React.FC = (props: any) => {
             ...prev,
             GetCart: APIGetCart.loading,
             UpdateCart: APIUpdateCart.loading,
+            UpdateCartMembership: APIUpdateCartMembership.loading
         }));
-    }, [APIGetCart.loading, APIUpdateCart.loading]);
+    }, [APIGetCart.loading, APIUpdateCart.loading,APIUpdateCartMembership.loading]);
 
 
     useEffect(() => {
@@ -95,16 +94,17 @@ const SrcShoppingCart: React.FC = (props: any) => {
         };
     }, []);
 
+    //#endregion
+
+    //#region API
 
     const UpdateCart = async (barcode:string) => {
         if(Validator.hasValue(barcode)){
             try {
                 const lastItem = new MProductModel();
-                const card = cartData
                 lastItem.Barcode = barcode
                 lastItem.Quantity = 1
-                card.LastItem = lastItem
-                const result: MReponseModel = await APIUpdateCart.fetchData({...card})
+                const result: MReponseModel = await APIUpdateCart.fetchData({...cartData,LastItem:lastItem})
                 if(result){
                     if(result.ObjectReturn){
                         setCartData(result.ObjectReturn)
@@ -133,16 +133,68 @@ const SrcShoppingCart: React.FC = (props: any) => {
         }
     }
 
+    const UpdateCartMembership = async (cart:MDetailCartModel) => {
+            try {
+                const result: MReponseModel = await APIUpdateCartMembership.fetchData(cart)
+                if(result){
+                    if(result.ObjectReturn){
+                        setCartData(result.ObjectReturn)
+                        setProduct(result.ObjectReturn.LastItem)
+                        zustandMMKVStorage.setItem('newCart',JSON.stringify(result.ObjectReturn))
+                        zustandMMKVStorage.removeItem('LoyalCustomer')
+                        if(APIUpdateCartMembership.loading == false){
+                            showToast("Làm mới Thông tin Khách hàng Thành công",ENumToastType.SUCCESS)
+                        }
+                    }
+                    else{
+                        if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+                            setShowDialog(true)
+                            setMessageDialog(result.ErrorString);
+                        }else{
+                            showToast("Đã xảy ra lỗi khi làm mới thông tin")
+                        }
+                    }
+                }
+            } catch (error) {
+                setShowDialog(true)
+                setMessageDialog(error);
+            }
+        }
+
+        const configParamGetCart = () => {
+            const cus = gerItemCache(loyalCustomerCache);
+            const cartDef = gerItemCache(cartDeferred)
+            const newCart = gerItemCache(zustandMMKVStorage.getItem("newCart"));
+            
+            cartData.CardID = cus && cus.Code != 0 ? cus.Code : 0
+            
+            if (cartDef && Object.keys(cartDef).length > 0) {
+                return cartDef;
+            }
+            if (newCart && Object.keys(newCart).length > 0) {
+                return newCart;
+            }
+            if (cartData && Object.keys(cartData).length > 0) {
+                return cartData;
+            }
+            
+            
+        
+            const cart = Validator.hasValue(cartData) && cartData.CardID != 0 ? cartData :  
+                         Validator.hasValue(cartDef) ? cartDef :  
+                         Validator.hasValue(newCart) ? newCart : 
+                         new MDetailCartModel();
+
+            return cart;
+        }
 
     const GetCart = async () => {
         try {
-            const cus = getCustomerCache(loyalCustomerCache);
-            cartData.CardID = cus ? cus.Code : 0
-            const newCart = zustandMMKVStorage.getItem("newCart");
-            const cart = newCart ? JSON.parse(newCart.toString()) : cartData
+            const cart =  await configParamGetCart();
             const result: MReponseModel = await APIGetCart.fetchData(cart)
             if(result){
                 if(result.ObjectReturn){
+                    console.log(result.ObjectReturn)
                     setCartData(result.ObjectReturn)
                     setProduct(result.ObjectReturn.LastItem)
                     if(APIGetCart.loading == false && result.ObjectReturn.CardID != 0 || result.ObjectReturn.Code != 0){
@@ -160,38 +212,31 @@ const SrcShoppingCart: React.FC = (props: any) => {
             }
         } catch (error) {
             setShowDialog(true)
-            setMessageDialog(error);
+            setMessageDialog(error instanceof Error ? error.message : String(error));
         }
     }
+
+    //#endregion
     
-    const getCustomerCache = (cache) => {
+    //#region  Function
+   
+    const gerItemCache = (cache) => {
         if(!cache) return null
         const value = JSON.parse(cache.toString())
         return value
     }
 
     const addNewCart = () => {
-        setCartData(new MDetailCardModel());
+        setCartData(new MDetailCartModel());
         setProduct(new MProductModel())
     }
 
     const onClearLoyalCustomer = () => {
-        if(Validator.hasValue(customer)){
-            setCustomer(new MListCardModel());
-            cartData.CardPoint = 0
-            cartData.CardID = 0
-            showToast("Xóa thành công KHTT",ENumToastType.SUCCESS)
-        }else{
-            showToast("Chưa có KHTT",ENumToastType.WARNING)
-        }
+        const newCart = new MDetailCartModel();
+        UpdateCartMembership(newCart)
     }
     const onNavigateKHTT = () => {
-        if(Validator.hasValue(customer)){
-            showToast('Vui lòng xóa KHTT trước đó để chọn lại KHTT',ENumToastType.WARNING)
-        }else{
-            zustandMMKVStorage.removeItem("newCart");
-            props.navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
-        }
+        props.navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
     }
 
     const shoppingCart = (cart,product) => {
@@ -204,6 +249,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
         props.navigation.navigate(screen,cartData)
     }
 
+    //#endregion
 
 
 
@@ -214,19 +260,21 @@ const SrcShoppingCart: React.FC = (props: any) => {
             <View style={styles.customer}>
                 <View style={styles.customerItem1}>
                 <Text style={[styles.label,{fontWeight:'bold'}]}>Khách hàng</Text>
-                {customer && <Text  style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen}]}>{ customer.CardNo ? `  |  ${customer.CardNo}` : ''}</Text>}
+                {cartData.CardID != 0 && <Text  style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen}]}>
+                {cartData.CardNo ? `  |  ${cartData.CardNo}` : ''}
+                 </Text>}
                 <TouchableOpacity style={styles.buttonKH}
-                 onPress={onNavigateKHTT} disabled={customer.Code != 0 || cartData.Code != 0}>
-                    <FontAwesomeIcon size={18} color={(customer.Code != 0 || cartData.Code != 0) ? palette.Gray_500 : palette.Light_Blue} icon={faList} />
-                    <Text style={[styles.label,{color:(customer.Code != 0 || cartData.Code != 0)  ? palette.Gray_500 : palette.Light_Blue, fontWeight:'500'}]}>Chọn KHTT</Text>
+                 onPress={onNavigateKHTT} disabled={cartData.Code != 0}>
+                    <FontAwesomeIcon size={18} color={(cartData.Code != 0) ? palette.Gray_500 : palette.Light_Blue} icon={faList} />
+                    <Text style={[styles.label,{color:(cartData.Code != 0)  ? palette.Gray_500 : palette.Light_Blue, fontWeight:'500'}]}>Chọn KHTT</Text>
                 </TouchableOpacity>
                 </View>
 
                 <View style={styles.customerItem1}>
-                    <Text style={styles.label}>{customer.FullName}</Text>
+                    <Text style={styles.label}>{cartData.CardName}</Text>
 
-                   {customer.Code != 0 &&  <View style={styles.buttonKH}>
-                        <Text style={styles.label}>{' | '+ cartData?.CardPoint.toLocaleString('en-US')} điểm</Text>
+                   {cartData.CardID != 0 &&  <View style={styles.buttonKH}>
+                        <Text style={styles.label}>{  cartData.CardPoint > 0 ? ' | ' +cartData.CardPoint.toLocaleString('en-US') : 0} điểm</Text>
                         <TouchableOpacity onPress={onClearLoyalCustomer} disabled={ cartData && cartData.Code != 0}>
                             <FontAwesomeIcon size={15} color={ cartData && cartData.Code != 0 ? palette.Gray_500 :palette.Red_600} icon={faTrash} />
                         </TouchableOpacity>

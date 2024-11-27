@@ -1,6 +1,6 @@
 import MProductModel from "./M-Product.model"
 
-export default class MDetailCardModel{
+export default class MDetailCartModel{
     StaffName: string = ''
     DocumentNo: string = ''
     CashPaid: number = 0
@@ -9,7 +9,7 @@ export default class MDetailCardModel{
     VoucherPaid = null
     ReturnPaid = null
     Code: number = 0
-    CardID: number = 0
+    CardID: number = 0;
     CardNo: string = ''
     CardName: string = ''
     CardPhone: string = ''

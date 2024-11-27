@@ -81,10 +81,10 @@ const SrcInvoiceDetail: React.FC = ((props:any) => {
                 if(result.ObjectReturn){
                     if(APIReturnSaveBill.loading == false){
                         showToast("Lưu hóa đơn thành công",ENumToastType.SUCCESS)
-                        result.ObjectReturn.IsSaveBill = true
-                        setCartData(result.ObjectReturn);
-                        GetReturnBillDetails(result.ObjectReturn)
-                        zustandMMKVStorage.setItem("CartOnPOS",JSON.stringify(result.ObjectReturn));
+                        const cart = {...result.ObjectReturn,IsSaveBill: true}
+                        setCartData(cart);
+                        GetReturnBillDetails(cart)
+                        zustandMMKVStorage.setItem("CartOnPOS",JSON.stringify(cart));
                     }
                     
                 }
@@ -161,7 +161,7 @@ const SrcInvoiceDetail: React.FC = ((props:any) => {
                 showEditBtn={false}
                 showDialog={false}
                 canDeleteItem={(item) => {
-                    return item.Quantity > 0 && !cartData.IsSaveBill;
+                    return item.Quantity > 0 && !cartData.IsSaveBill && !cartData.ReturnAllCart;
                 }}
                 data={listInvoice}
                 hasSearch={false}
@@ -202,7 +202,9 @@ const SrcInvoiceDetail: React.FC = ((props:any) => {
         <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction]}>
           <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => handleSaveCartReturn(cartData)} style={[styles.btnAction, !(Validator.hasListValue(listInvoice) && Validator.hasListValue(cartData.ListItems)) || cartData.IsSaveBill || cartData.ReturnAllCart ? { pointerEvents: 'none', opacity: 0.7 }: {}]} >
+        <TouchableOpacity onPress={() => handleSaveCartReturn(cartData)} style={[styles.btnAction, 
+        !(Validator.hasListValue(listInvoice) && Validator.hasListValue(cartData.ListItems)) 
+            || cartData.IsSaveBill ? { pointerEvents: 'none', opacity: 0.7 }: {}]} >
           <Text numberOfLines={1} style={styles.textBtn}>LƯU</Text>
         </TouchableOpacity>
         </View>

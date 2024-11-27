@@ -88,15 +88,6 @@ const ScrDashboard: React.FC = ((props) => {
             </Modal>
       <CFunctionDashboardList isDrawer={false} isReload={valueChangeCompany}/>
 
-      {/* <View style={{width:200,marginTop:50}}>
-            <Button title="Show Dialog" color="green" onPress={showDialog} />
-            </View>
-      <CDialog
-        visible={dialogVisible}
-        onClose={closeDialog}
-        title="Thông Báo"
-        message="Đây là một thông báo cảnh báo!"
-      /> */}
     </SafeAreaView>
   )
 })

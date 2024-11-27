@@ -19,22 +19,29 @@ const Validator = {
       return phoneRegex.test(phoneNumber);
   },
     
-  hasValue: (input: ValidatableInput): boolean => {
-    if (typeof input === 'string') {
-      // Kiểm tra string
-      return input.trim().length > 0;
-    } else if (typeof input === 'number') {
-      // Kiểm tra number
-      return !isNaN(input) && input !== null && input !== undefined;
-    } else if (typeof input === 'object' && input !== null) {
-      // Kiểm tra object
-      return Object.keys(input).length > 0 && Object.values(input).every(value => 
-        value !== null && value !== undefined && value !== ''
-      );
+  hasValue: (input: any): boolean => {
+    // Null or undefined check
+    if (input === null || input === undefined) return false;
+    
+    // Check object type
+    if (typeof input === 'object') {
+        // Check if object has keys
+        if (Object.keys(input).length === 0) return false;
+        
+        // Check if any value is meaningful
+        return Object.values(input).some(
+            value => value !== null && 
+                     value !== '' && 
+                     value !== 0
+        );
     }
-  
-    return false;
-  },
+    
+    // Handle other types (string, number, etc.)
+    if (typeof input === 'string') return input.trim().length > 0;
+    if (typeof input === 'number') return !isNaN(input);
+    
+    return true;
+},
   
   hasListValue: (arr: any[], options?: {
       minLength?: number,

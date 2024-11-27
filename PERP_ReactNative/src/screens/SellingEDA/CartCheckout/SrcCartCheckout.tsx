@@ -9,7 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 import { Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
-import MDetailCardModel from "../shared/models/M-DetailCard.model";
+import MDetailCardModel from "../shared/models/M-DetailCart.model";
 import Validator from "@/shared/utils/dataValidate";
 import MProductModel from "../shared/models/M-Product.model";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";

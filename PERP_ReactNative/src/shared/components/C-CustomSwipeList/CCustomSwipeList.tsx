@@ -356,7 +356,8 @@ const styles = StyleSheet.create({
 
     editButton: {
         backgroundColor: palette.DarkGreen,
-        height: 65,
+        // height: 65,
+        height:'100%',
         flexDirection: 'row',
         alignItems: 'center',
         width: 50,
@@ -365,7 +366,7 @@ const styles = StyleSheet.create({
     },
     deleteButton: {
         backgroundColor: palette.Red_500,
-        height: 65,
+        height:'100%',
         flexDirection: 'row',
         alignItems: 'center',
         width: 50,

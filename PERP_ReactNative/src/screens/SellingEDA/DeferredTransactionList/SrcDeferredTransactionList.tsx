@@ -14,8 +14,9 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
-import MDetailCardModel from "../shared/models/M-DetailCard.model";
+import MDetailCardModel from "../shared/models/M-DetailCart.model";
 import { useNavigation } from "@react-navigation/native";
+import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -89,6 +90,11 @@ const SrcDeferredTransactionList: React.FC = (props: any) => {
         return () => backHandler.remove();
     }, []);
 
+    const handleEditCart = (item) => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN);
+        zustandMMKVStorage.setItem("CartDeferred",JSON.stringify(item))
+    }
+
     const handleBack = () => {
         navigate.goBack();
     }
@@ -99,7 +105,31 @@ const SrcDeferredTransactionList: React.FC = (props: any) => {
         <View style={styles.container}>
             <CLoading loading={APIGetListHoldCart.loading}></CLoading>
             <CDialog visible={showDialog} onClose={() => setShowDialog(false)} title={'Lỗi'} message={messageDialog} />
-          {cartData.length > 0 && <Text style={styles.title}>Giao dịch</Text>}
+                <CCustomSwipeList
+
+                    data={cartData}
+                    callBackUpdate={handleEditCart}
+                    hasSearch={false}
+                    showDeleteBtn={false}
+                    customTitleLeft={
+                        <Text style={styles.title}>Giao dịch</Text>
+                    }
+                    customTitleRight={` `}
+                    customRenderItem={({item}) => (
+                        <View style={styles.gridCustomer}>
+
+                        <View style={styles.itemGrid}>
+                           <Text style={[styles.label,{fontWeight:'bold',color:palette.DarkGreen}]}>{item.CartNo} <Text style={{fontWeight:'400'}}>{item.CardName ? ` | ${item.CardName}` : '' }</Text></Text>
+                         </View>
+                         <View style={styles.itemGrid}>
+                           <Text style={styles.label}>Thu ngân: {item.StaffName} </Text>
+                           <Text style={styles.label}>{item.CartPayment.toLocaleString('en-US')}</Text>
+                         </View>
+           
+                       </View>
+                    )}
+                />
+          {/* {cartData.length > 0 && <Text style={styles.title}>Giao dịch</Text>}
           <ScrollView style={styles.grid}>
           {cartData.map((cart, index) => (
             <View key={index} style={styles.gridCustomer}>
@@ -114,7 +144,7 @@ const SrcDeferredTransactionList: React.FC = (props: any) => {
 
             </View>
           ))}
-          </ScrollView>
+          </ScrollView> */}
 
         <View style={styles.footer}>
             <View style={styles.btnArea}>
@@ -145,6 +175,7 @@ const styles = StyleSheet.create({
        marginBottom:70,
     },
     gridCustomer:{
+        backgroundColor:'white',
         borderTopWidth:1,
         borderColor:'gray',
     },

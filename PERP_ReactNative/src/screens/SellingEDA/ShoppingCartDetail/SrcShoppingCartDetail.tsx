@@ -9,7 +9,7 @@ import { palette } from "@/theme/themes";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 import { BackHandler, Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
-import MDetailCardModel from "../shared/models/M-DetailCard.model";
+import MDetailCardModel from "../shared/models/M-DetailCart.model";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import MProductModel from "../shared/models/M-Product.model";
@@ -56,6 +56,7 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
             if(result){
                 if(result.ObjectReturn){
                     setProductData(result.ObjectReturn)
+                    console.log(result.ObjectReturn)
                     if(APIGetCartDetails.loading == false){
                         showToast("Lấy thành công danh sách sản phẩm trong giỏ hàng",ENumToastType.SUCCESS)
                     }
@@ -91,7 +92,7 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
     }, []);
 
     const handleBack = () => {
-        navigate.goBack();
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
     }
     const navigateBill = () => {
         props.navigation.navigate(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN,cart)
@@ -120,13 +121,18 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
             <View key={index} style={styles.gridCustomer}>
 
              <View style={styles.itemGrid}>
-                <Text style={[styles.label,{fontWeight:'bold'}]}>{product.Barcode}</Text>
-                <Text style={{color:palette.DarkGreen}}>{product.Quantity + ' x ' + product.Price.toLocaleString('en-US')}</Text>
+                <Text style={[styles.label,{fontWeight:'bold', color: product.QuantityBase != product.Quantity && product.Quantity == 0  ? palette.Red_500 : palette.Black}]}>{product.Barcode}</Text>
+                <Text style={{color: product.QuantityBase != product.Quantity && product.Quantity == 0 ? palette.Red_500 : palette.DarkGreen}}>{product.Quantity + ' x ' + product.Price.toLocaleString('en-US')}</Text>
               </View>
               <View style={styles.itemGrid}>
-                <Text  style={[styles.label,{width:getWidth()* 0.7,paddingBottom:5}]}>{product.ProductName} </Text>
-              {product.PriceBase != product.Price  && <Text style={{color:'black',textDecorationLine: 'line-through',textAlign:"center",}}>{product.PriceBase.toLocaleString('en-US')}</Text>}
+                <Text  style={[styles.label,{width:getWidth()* 0.7,paddingBottom:5,
+                    color: product.QuantityBase != product.Quantity && product.Quantity == 0 ? palette.Red_500 : palette.Black
+                }]}>{product.ProductName} </Text>
+                <View style={{flexDirection:'row', gap:15}}>
+                {product.QuantityBase != product.Quantity && product.Quantity == 0  &&<Text style={{color:palette.Red_500,textDecorationLine: 'line-through',fontWeight:'bold', textDecorationStyle: 'solid'}}>{product.QuantityBase}</Text>}
+                    {product.PriceBase != product.Price  && <Text style={{color: product.QuantityBase != product.Quantity && product.Quantity == 0 ? palette.Red_500 : palette.Black,textDecorationLine: 'line-through',textAlign:"center",}}>{product.PriceBase.toLocaleString('en-US')}</Text>}
               </View>
+                </View>
 
             </View>
           ))}
