@@ -31,6 +31,7 @@ class CCustomSwipeListProps {
     customRenderItem?: (item: any) => React.ReactElement
     canEditItem?: (item: any) => boolean;
     canDeleteItem?: (item: any) => boolean;
+    height?:number
 }
 
 
@@ -54,6 +55,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
     showDialog = true,
     canEditItem,
     canDeleteItem,
+    height = 0,
     })  => {
     const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
     const [isShowPopDelete, setIsShowPopDelete] = useState(false)
@@ -187,7 +189,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
                 <Text style={styles.textHeadList}>{customTitleRight ? customTitleRight : 'Số lượng quét'}</Text>
             </View>}
 
-            <View style={styles.listArea}>
+            <View style={[styles.listArea, height > 0 ? {height:height} : {}]}>
                 {listInventoryFiler.length <= 0 && <Text style={styles.textListNone}>Không tìm thấy dữ liệu</Text>}
                 <SwipeListView
                     initialNumToRender={10}
@@ -279,32 +281,6 @@ const styles = StyleSheet.create({
         height: getHeight() - 217,
         paddingBottom: 10,
         paddingTop: 5
-    },
-
-    btnArea: {
-        width: '100%',
-        backgroundColor: 'white',
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-
-    },
-    btnAction: {
-        backgroundColor: palette.DarkGreen,
-        height: 40,
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderRadius: 4,
-        width: '49%',
-        justifyContent: 'center'
-
-    },
-
-    textBtn: {
-        color: 'white',
-        fontWeight: 'bold',
-        fontSize: 14,
-
     },
 
     itemContainer: {

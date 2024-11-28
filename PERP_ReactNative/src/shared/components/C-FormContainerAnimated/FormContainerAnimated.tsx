@@ -2,7 +2,7 @@
 import React,{useEffect, useRef } from 'react';
 import { Animated } from 'react-native';
 
-const FormContainer = ({ show, children }) => {
+const FormContainerAnimated = ({ show, children }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -31,4 +31,4 @@ const FormContainer = ({ show, children }) => {
     </Animated.View>
   );
 };
-export default FormContainer;
+export default FormContainerAnimated;

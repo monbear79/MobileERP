@@ -31,6 +31,7 @@ class CCustomInputProps {
     requestFocus?:boolean;
     colorText?:string;
     colorLabel?:string;
+    keyboardType?:KeyboardTypeOptions
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -44,7 +45,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     value = '', // Nhận giá trị từ props
     onChangeValue, // Hàm truyền từ cha
     onBlurValue,
-    typeInput = "",
+    typeInput = '',
+    keyboardType = 'default',
     secureTextEntry = false,
     isNumber = false,
     isFocus = false,
@@ -199,7 +201,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         secureTextEntry={typeInput === 'password' && !showPassword || secureTextEntry}
                         selectTextOnFocus={selectTextOnFocus}
                         focusable={focusable}
-                        
+                        keyboardType={keyboardType}
                         // editable={editable}
                        
                         style={[

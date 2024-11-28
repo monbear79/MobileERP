@@ -133,9 +133,9 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
                 try {
                     setShiftMaxID()
                     const result = await APIGetShiftOpen.fetchData(shift);
-                    console.log(result)
                     if (Validator.hasValue(result.ObjectReturn)) {
                         setTerminal(result.ObjectReturn)
+                        zustandMMKVStorage.setItem('ShiftOpen',JSON.stringify(result.ObjectReturn))
                     } else {
                             setDialogDynamic("Lỗi",result.ErrorString)
                     }
@@ -237,7 +237,8 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
                     showToast("Đóng ca thành công",ENumToastType.SUCCESS);
                     navigation.navigate(ENUM_SCREEN_NAME.LOGIN_SCREEN)
                     zustandMMKVStorage.removeItem("token");
-                    zustandMMKVStorage.removeItem("refreshToken")
+                    zustandMMKVStorage.removeItem("refreshToken");
+                    zustandMMKVStorage.removeItem("ShiftOpen")
                 } else {
                     setDialogDynamic("Đã xảy ra lỗi khi đóng ca", result.ErrorString)
                 }

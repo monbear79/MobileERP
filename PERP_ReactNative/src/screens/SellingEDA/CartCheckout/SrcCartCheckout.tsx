@@ -6,16 +6,21 @@ import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { palette } from "@/theme/themes";
 import { faGift, faCreditCard, faFolder, faDollarSign , faCopy} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
-import { Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { Alert, Dimensions, Keyboard, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import MDetailCardModel from "../shared/models/M-DetailCart.model";
 import Validator from "@/shared/utils/dataValidate";
 import MProductModel from "../shared/models/M-Product.model";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
-import FormContainer from "../shared/components/FormContainerAnimated";
+import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/FormContainerAnimated";
 import MReponseModel from "@/shared/models/M-Reponse.model";
+import MReturnCart from "../shared/models/M-ReturnCart.model";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import MShift from "../shared/models/M-Shift.model";
+import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList";
+import MVoucher from "../shared/models/M-Voucher.model";
 
 
 const getWidth = () => {
@@ -42,6 +47,14 @@ const SrcCartCheckout: React.FC = (props: any) => {
      const APIGetReturnPaymentCart = apiFunction?.GetReturnPaymentCart();
      const APIGetVoucherPaymentCart = apiFunction?.GetVoucherPaymentCart();
      const APIPaymentCart = apiFunction?.PaymentCart();
+
+     //loading
+    const [loadingStates, setLoadingStates] = React.useState({
+        GetReturnPaymentCart: false,
+        GetVoucherPaymentCart: false,
+        PaymentCart: false
+    });
+
     //variable
     const {showToast} = useToast();
 
@@ -53,7 +66,8 @@ const SrcCartCheckout: React.FC = (props: any) => {
 
     const [selectedAmount, setSelectedAmount] = useState(0);
     const [selectedBankAmount, setSelectedBankAmount] = useState(0);
-
+    const [selectedReturnAmount, setSelectedReturnAmount] = useState(0);
+    const [selectedVoucherAmount, setSelectedVoucherAmount] = useState(0);
     const [selectedActions, setSelectedActions] = useState([]);
 
     const amounts = [
@@ -72,10 +86,16 @@ const SrcCartCheckout: React.FC = (props: any) => {
       ]);
 
       const [originalValues] = useState(actions.map(action => action.value));
-
-
       const [selectedValues, setSelectedValues] = useState({});
       
+      const [selectCode, setSelectCode] = React.useState(false)
+      const [requestFocusCode, setRequestFocusCode] = React.useState(false)
+
+      const [listReturnCart, setListReturnCart] = useState<MReturnCart[]>([]);
+      const [listVoucher, setListVoucher] = useState<MVoucher[]>([]);
+      const [shift,setShift] = useState(new MShift());
+
+      //#region  Function
       const handleActionPress = (id) => {
         const updatedActions = [...actions];
         const index = id - 1;
@@ -103,11 +123,11 @@ const SrcCartCheckout: React.FC = (props: any) => {
     const handleValueByID = (id,index?) => {
         switch(id) {
             case 1:
-                return originalValues[index]
+                return selectedVoucherAmount
             case 2:
-                return originalValues[index]
+                return selectedReturnAmount
             case 3:
-                const amout = cartData.CartPayment - selectedAmount
+                const amout = cartData.CartPayment > (selectedAmount + selectedReturnAmount + selectedVoucherAmount) ? cartData.CartPayment - (selectedAmount + selectedReturnAmount + selectedVoucherAmount) : 0
                 setSelectedBankAmount(amout)
                 return amout;
             case 4:
@@ -117,6 +137,7 @@ const SrcCartCheckout: React.FC = (props: any) => {
     }
 
     const handleAmountButtonPress = async (value) => {
+       
         const finalValue = typeof value === 'string' 
         ? Number(value.replace(/,/g, '')) 
         : value;
@@ -136,15 +157,13 @@ const SrcCartCheckout: React.FC = (props: any) => {
         // Set action mới
         setSelectedActions([actionId]);
         updatedActions[index].show = true;
-
         // Tính toán số tiền quẹt thẻ mới
-        
         const bankAmount = selectedActions[2] ? cartData.CartPayment - finalValue : 0;
+
         setSelectedBankAmount(bankAmount);
     
         // Lưu giá trị với amount mới
         setSelectedValues(prev => ({
-            //Sử dụng trực tiếp value thay vì selectedAmount
             ...prev,
             [actionId]: finalValue,  // Tiền mặt,
             3: bankAmount           // Tiền quẹt thẻ
@@ -158,7 +177,6 @@ const SrcCartCheckout: React.FC = (props: any) => {
         ? Number(value.replace(/,/g, '')) 
         : value;
         await setSelectedBankAmount(finalValue);
-
         setSelectedValues(prev => ({
             //Sử dụng trực tiếp value thay vì selectedAmount
             ...prev,
@@ -166,21 +184,76 @@ const SrcCartCheckout: React.FC = (props: any) => {
         }));
     }
 
+    const handleDeleteReturn = (item) => {
+        const newListReturn = listReturnCart.filter(s => s.code !== item.code);
+        const totalReturnAmount = listReturnCart.reduce((total, item) => total + item.Amount, 0) - item.Amount;
+        setSelectedReturnAmount(totalReturnAmount)
+        setSelectedValues(prev => ({
+            //Sử dụng trực tiếp value thay vì selectedAmount
+            ...prev,
+            2: totalReturnAmount           // Tiền phiếu trả
+        }));
+        setListReturnCart(newListReturn);
+        showToast("Hủy phiếu trả hàng thành công",ENumToastType.SUCCESS)
+    }
+
+    const handleDeleteVoucher = (item) => {
+        const newListVoucher = listVoucher.filter(s => s.code !== item.code);
+        const totalVocherAmount = listVoucher.reduce((total, item) => total + item.Amount, 0) - item.Amount;
+        setSelectedVoucherAmount(totalVocherAmount)
+        setSelectedValues(prev => ({
+            //Sử dụng trực tiếp value thay vì selectedAmount
+            ...prev,
+            1: totalVocherAmount           // Tiền phiếu trả
+        }));
+        setListVoucher(newListVoucher);
+        showToast("Hủy phiếu trả hàng thành công",ENumToastType.SUCCESS)
+    }
+
+    const handleBack = () => {
+        props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
+    }
+    //#endregion
+
     //#region  API
-    const GetReturnPaymentCart = async (cartData:MDetailCardModel) => {
+    const GetReturnPaymentCart = async (cartData: MDetailCardModel,value) => {
+        if(!Validator.hasValue(value)){
+            showToast("Vui lòng nhập vào phiếu trả hàng",ENumToastType.WARNING)
+            return
+        }
         try {
             const result: MReponseModel = await APIGetReturnPaymentCart.fetchData(cartData)
-            if(result){
-                if(result.ObjectReturn){
-                    if(APIGetReturnPaymentCart.loading == false){
-                        showToast("Lấy thành công Phiếu trả hàng",ENumToastType.SUCCESS)
-                    }
-                }
-                else{
-                    if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
+            if (result) {
+                if (result.ObjectReturn) {
+                    setListReturnCart(prevList => {
+                        const isAlreadyExists = prevList.some(item => item.code === result.ObjectReturn.code);
+                        if (isAlreadyExists) {
+                            setShowDialog(true)
+                            setMessageDialog("Phiếu trả hàng đã tồn tại trong danh sách");
+                            return prevList; // Return the original list without adding
+                        } else {
+                            // Calculate the total return amount
+                            const totalReturnAmount = prevList.reduce((total, item) => total + item.Amount, 0) + result.ObjectReturn.Amount;
+                    
+                            if (APIGetReturnPaymentCart.loading == false) {
+                                showToast("Lấy thành công Phiếu trả hàng", ENumToastType.SUCCESS)
+                            }
+                            
+                            setSelectedReturnAmount(totalReturnAmount)
+                            setSelectedValues(prev => ({
+                                ...prev,
+                                2: totalReturnAmount // tiền phiếu trả hàng
+                            }));
+                            
+                            return [...prevList, result.ObjectReturn];
+                        }
+                    });
+                    
+                } else {
+                    if (result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)) {
                         setShowDialog(true)
                         setMessageDialog(result.ErrorString);
-                    }else{
+                    } else {
                         showToast("Không tìm thấy thông tin")
                     }
                 }
@@ -191,14 +264,38 @@ const SrcCartCheckout: React.FC = (props: any) => {
         }
     }
 
-    const GetVoucherPaymentCart = async (cartData:MDetailCardModel) => {
+    const GetVoucherPaymentCart = async (cartData:MDetailCardModel,value) => {
+        if(!Validator.hasValue(value)){
+            showToast("Vui lòng nhập vào phiếu mua hàng",ENumToastType.WARNING)
+            return
+        }
         try {
             const result: MReponseModel = await APIGetVoucherPaymentCart.fetchData(cartData)
             if(result){
                 if(result.ObjectReturn){
-                    if(APIGetVoucherPaymentCart.loading == false){
-                        showToast("Lấy thành công Phiếu mua hàng",ENumToastType.SUCCESS)
-                    }
+                    setListVoucher(prevList => {
+                        const isAlreadyExists = prevList.some(item => item.code === result.ObjectReturn.code);
+                        if (isAlreadyExists) {
+                            setShowDialog(true)
+                            setMessageDialog("Phiếu mua hàng đã tồn tại trong danh sách");
+                            return prevList; // Return the original list without adding
+                        } else {
+                            // Calculate the total return amount
+                            const totalVoucherAmount = prevList.reduce((total, item) => total + item.Amount, 0) + result.ObjectReturn.Amount;
+                    
+                            if (APIGetVoucherPaymentCart.loading == false) {
+                                showToast("Lấy thành công Phiếu mua hàng", ENumToastType.SUCCESS)
+                            }
+                            
+                            setSelectedVoucherAmount(totalVoucherAmount)
+                            setSelectedValues(prev => ({
+                                ...prev,
+                                1: totalVoucherAmount // tiền phiếu mua hàng
+                            }));
+                            
+                            return [...prevList, result.ObjectReturn];
+                        }
+                    });
                 }
                 else{
                     if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
@@ -216,6 +313,28 @@ const SrcCartCheckout: React.FC = (props: any) => {
     }
 
     const PaymentCart = async (cartData:MDetailCardModel) => {
+        cartData.ReturnPaid = listReturnCart.reduce((acc, item) => {
+            acc[item.ReturnNo] = item.Amount;
+            return acc;
+        }, {});
+
+        cartData.VoucherPaid = listVoucher.reduce((acc, item) => {
+            acc[item.DocumentNo] = item.Amount;
+            return acc;
+        }, {});
+
+        cartData.CashPaid = selectedAmount
+        cartData.CardPaid = selectedBankAmount
+        if(selectedBankAmount > 0 && (!cartData.CardTransationNo || cartData.CardTransationNo != '')){
+            showToast("Vui lòng nhập vào giao dịch thẻ", ENumToastType.WARNING)
+            return 
+        }
+        const totalPaid = selectedAmount + selectedBankAmount + selectedReturnAmount + selectedVoucherAmount
+        if(cartData.CartPayment > totalPaid){
+            showToast("Số tiền ĐÃ trả nhỏ hơn số tiền PHẢI trả", ENumToastType.WARNING)
+            return
+        }
+
         try {
             const result: MReponseModel = await APIPaymentCart.fetchData(cartData)
             if(result){
@@ -243,28 +362,38 @@ const SrcCartCheckout: React.FC = (props: any) => {
 
     
 
-    
+    //#region Effect
+
+      //loading
+    useEffect(() => {
+        setLoadingStates(prev => ({
+            ...prev,
+            GetReturnPaymentCart: APIGetReturnPaymentCart.loading,
+            GetVoucherPaymentCart: APIGetVoucherPaymentCart.loading,
+            PaymentCart: APIPaymentCart.loading,
+        }));
+    }, [APIGetReturnPaymentCart.loading, APIGetVoucherPaymentCart.loading,APIPaymentCart.loading,]);
+
     
     useEffect(() => {
        if(cart){
         setCartData(cart)
-       }else{
-        setCartData({...cart,CartPayment:3000000})
-        setSelectedAmount(3000000);
-        handleActionPress(4)
-        setSelectedValues(prev => ({
-            //Sử dụng trực tiếp value thay vì selectedAmount
-            ...prev,
-            4: 3000000           // Tiền quẹt thẻ
-        }));
-       }
+        // const shift = zustandMMKVStorage.getItem("ShiftOpen")
+        // if (shift) {
+        //     setShift(JSON.parse(shift.toString()));
+        // }
+       };
+
     },[cart])
+    
 
 
     useEffect(() => {
         const keyboardShowListener = Keyboard.addListener(
             'keyboardDidShow',
-            () => setKeyboardVisible(true)
+            () => {
+                setKeyboardVisible(true)
+            }
         );
         const keyboardHideListener = Keyboard.addListener(
             'keyboardDidHide',
@@ -277,16 +406,14 @@ const SrcCartCheckout: React.FC = (props: any) => {
         };
     }, []);
 
+    //#endregion
     
    
-
-const handleBack = () => {
-    props.navigation.navigate(ENUM_SCREEN_NAME.SHOPPING_CART_SCREEN)
-}
-
     return(
         <View style={styles.container}>
-            <ScrollView>
+            <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
+            <CDialog visible={showDialog} onClose={() => setShowDialog(false)} title={'Lỗi'} message={messageDialog} />
+          
             <View style={styles.cart}>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold'}]}>Thông tin Giỏ hàng</Text>
@@ -301,106 +428,171 @@ const handleBack = () => {
                 {/* tự tính */}
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel]}>Tổng tiền ĐÃ trả</Text>
-                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Light_Blue}]}>: {(selectedAmount + selectedBankAmount).toLocaleString('en-US')}</Text>
+                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Light_Blue}]}>: {(selectedAmount + selectedBankAmount + selectedReturnAmount + selectedVoucherAmount).toLocaleString('en-US')}</Text>
                 </View>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>CÒN LẠI</Text>
-                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>: { (cartData.CartPayment - (selectedAmount + selectedBankAmount)).toLocaleString('en-US')} </Text>
+                    <Text  style={[styles.cartLabel,{fontWeight:'bold',color:palette.Red_500}]}>: { (cartData.CartPayment - (selectedAmount + selectedBankAmount + selectedReturnAmount + selectedVoucherAmount)).toLocaleString('en-US')} </Text>
                 </View>
 
             </View>
 
            <View style={styles.product}>
             
+           
            {/* view thanh toán tiền mặt */}
-           <FormContainer show={actions[3].show}>
-                <CCustomInput placeholder="Nhập số tiền" label="Tiền mặt khách trả"  isNumber={true} typeInput="number"
+           <FormContainerAnimated show={actions[3].show}>
+                <CCustomInput placeholder="Nhập số tiền" label="Tiền mặt khách trả"  isNumber={true} keyboardType="numeric"
+                 selectTextOnFocus={true} isFocus={true} onChangeValue={(text) => {setSelectedAmount(Number(text))}}
                    onBlurValue={handleAmountButtonPress} value={selectedAmount.toLocaleString('en-US')}/>
                     <View style={{flexDirection:'row',gap:120}}>
-
-               <View style={styles.buttonContainer}>
-               {amounts.map((item) => (
-            <TouchableOpacity
-                key={item.key}
-                style={styles.amountButton}
-                onPress={() => handleAmountButtonPress(item.value)}
-            >
-                <Text style={styles.buttonText}>{item.key}.</Text>
-                <Text style={styles.buttonText}>{item.display}</Text>
-            </TouchableOpacity>
-        ))}
-                </View>
-
-                <View>
-
-                <TouchableOpacity style={styles.confirmButton} onPress={() => handleAmountButtonPress(cartData.CartPayment)}>
-                    <Text style={styles.buttonTextDutien}>F10.</Text>
-                    <Text style={styles.buttonTextDutien}>ĐỦ TIỀN</Text>
-                </TouchableOpacity>
-                </View>
+                        <View style={styles.buttonContainer}>
+                            {amounts.map((item) => (
+                            <TouchableOpacity
+                                key={item.key}
+                                style={styles.amountButton}
+                                onPress={() => handleAmountButtonPress(item.value)}
+                            >
+                                <Text style={styles.buttonText}>{item.key}.</Text>
+                                <Text style={styles.buttonText}>{item.display}</Text>
+                            </TouchableOpacity>
+                            ))}
+                        </View>
+                        <View>
+                            <TouchableOpacity style={styles.confirmButton} onPress={() => handleAmountButtonPress(cartData.CartPayment)}>
+                                <Text style={styles.buttonTextDutien}>F10.</Text>
+                                <Text style={styles.buttonTextDutien}>ĐỦ TIỀN</Text>
+                            </TouchableOpacity>
+                        </View>
                     </View>
+            </FormContainerAnimated>
 
-                    </FormContainer>
+        {/* View Quẹt thẻ */}
+            <FormContainerAnimated show={actions[2].show}>
+                        <CCustomInput  label="Số tiền quét thẻ" placeholder="Nhập số tiền"
+                          isNumber={true} keyboardType="numeric" selectTextOnFocus={true} isFocus={true} 
+                          onChangeValue={(text) => {setSelectedBankAmount(Number(text))}}
+                          onBlurValue={handleBankAmount} value={selectedBankAmount.toLocaleString('en-US')}/>
 
-
-                <FormContainer show={actions[2].show}>
-                        <CCustomInput  label="Số tiền quét thẻ"  isNumber={true} typeInput="number"
-                            onBlurValue={handleBankAmount} value={selectedBankAmount.toLocaleString('en-US')}/>
-
-                        <CCustomInput  label="Mã giao dịch thẻ"  
+                        <CCustomInput  label="Mã giao dịch thẻ"  placeholder="Nhập mã giao dịch" requestFocus={requestFocusCode}
                             onBlurValue={(value) => setCartData({...cartData,CardTransationNo:value})} />
-                </FormContainer>
+            </FormContainerAnimated>
 
-                <FormContainer show={actions[1].show}>
-                         <CCustomInput  label="Phiếu trả hàng"  
-                            onBlurValue={(value) => GetReturnPaymentCart({...cartData,DocumentNo: value})} />
-                </FormContainer>
-
-                <FormContainer show={actions[0].show}>
-                        <CCustomInput  label="Phiếu mua hàng"  
-                            onBlurValue={(value) => GetVoucherPaymentCart({...cartData,DocumentNo: value})} />
-                </FormContainer>
-
-
-
-            </View> 
-
-            <View style={{ alignItems: 'flex-end', paddingBottom: 10}}>
-            
-            {actions.map((action, index) => (
-            <View key={action.id} style={styles.amountAction}>
-                <Text style={{
-                    color: selectedActions.includes(action.id)
-                        ? palette.DarkGreen 
-                        : palette.Gray_600, 
-                    fontSize: 16, 
-                    fontWeight: 'bold', 
-                    marginTop: 5
-                }}>
-                    {selectedValues[action.id]
-                        ? selectedValues[action.id].toLocaleString('en-US')
-                        : originalValues[index]
-                    }
-                </Text>
-                <TouchableOpacity onPress={() => handleActionPress(action.id)}>
-                    <FontAwesomeIcon 
-                        style={styles.icon} 
-                        size={20} 
-                        icon={action.icon} 
-                        color={
-                            selectedActions.includes(action.id)
-                                ? palette.DarkGreen
-                                : palette.Gray_600
-                        } 
-                    />
-                </TouchableOpacity>
-            </View>
-        ))}
+                
+                        {/* View phiếu trả hàng */}
            
-            </View>
-    </ScrollView>
+           
+                <FormContainerAnimated show={actions[1].show}>
+             <CCustomInput  label="Phiếu trả hàng"  placeholder="Nhập phiếu trả hàng"
+                            selectTextOnFocus={true} isFocus={true}
+                            onBlurValue={(value) => GetReturnPaymentCart({...cartData,DocumentNo: value},value)} />
+            </FormContainerAnimated>
 
-    {!isKeyboardVisible && <View style={styles.footer}>
+            {actions[1].show && listReturnCart.length > 0 &&  (
+                <View> 
+                            <CCustomSwipeList
+                                height={300}
+                                callBackDelete={handleDeleteReturn}
+                                data={listReturnCart}
+                                customTitleLeft={`Danh sách`}
+                                showDialog={false}
+                                customTitleRight={` `}
+                                hasSearch={false}
+                                showEditBtn={false}
+                                customRenderItem={({item}) => (
+                                    <View style={{  backgroundColor:'white',
+                                    borderTopWidth:1,
+                                    borderColor:'gray',
+                                    
+                                    }}>
+                                        <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>{item?.ReturnNo}</Text>
+                                        <Text style={{fontWeight:'bold',color:palette.Black}}>{item?.Amount.toLocaleString('en-US')}</Text>
+                                    </View>
+                                
+                                )}
+                            />
+                               </View>
+                        )}
+         
+              
+
+                        {/* View phiếu mua hàng */}
+        <FormContainerAnimated show={actions[0].show}>
+            <CCustomInput  label="Phiếu mua hàng"  placeholder="Nhập phiếu mua hàng"
+             selectTextOnFocus={true} isFocus={true}
+             onBlurValue={(value) => GetVoucherPaymentCart({...cartData,DocumentNo: value},value)} />
+        </FormContainerAnimated>
+
+        {actions[0].show && listVoucher.length > 0 &&  (
+                <View> 
+                        <CCustomSwipeList
+                                height={300}
+                                callBackDelete={handleDeleteVoucher}
+                                data={listVoucher}
+                                customTitleLeft={`Danh sách`}
+                                showDialog={false}
+                                customTitleRight={` `}
+                                hasSearch={false}
+                                showEditBtn={false}
+                                customRenderItem={({item}) => (
+                                    <View style={{  backgroundColor:'white',
+                                    borderTopWidth:1,
+                                    borderColor:'gray',
+                                    
+                                    }}>
+                                        <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>{item?.DocumentNo}</Text>
+                                        <Text style={{fontWeight:'bold',color:palette.Black}}>{item?.Amount.toLocaleString('en-US')}</Text>
+                                    </View>
+                                
+                                )}
+                            />
+                </View>
+        )}
+
+
+        
+
+        </View> 
+
+        <View style={{ alignItems: 'flex-end', paddingBottom: 10}}>
+            
+                {actions.map((action, index) => (
+                <View key={action.id} style={styles.amountAction}>
+                    <Text style={{
+                        color: selectedActions.includes(action.id)
+                            ? palette.DarkGreen 
+                            : palette.Gray_600, 
+                        fontSize: 16, 
+                        fontWeight: 'bold', 
+                        marginTop: 5
+                    }}>
+                        {selectedValues[action.id]
+                            ? selectedValues[action.id].toLocaleString('en-US')
+                            : originalValues[index]
+                        }
+                    </Text>
+                    <TouchableOpacity onPress={() => handleActionPress(action.id)}>
+                        <FontAwesomeIcon 
+                            style={styles.icon} 
+                            size={20} 
+                            icon={action.icon} 
+                            color={
+                                selectedActions.includes(action.id)
+                                    ? palette.DarkGreen
+                                    : palette.Gray_600
+                            } 
+                        />
+                    </TouchableOpacity>
+                </View>
+            ))}
+           
+        </View>
+
+            
+   
+
+     <View style={styles.footer}>
+        <FormContainerAnimated show={!isKeyboardVisible}>
            <View style={styles.btnArea}>
                 <TouchableOpacity style={[styles.btnAction, styles.btnBack]} onPress={handleBack}>
                     <Text style={styles.textBtn}>QUAY VỀ</Text>
@@ -409,7 +601,8 @@ const handleBack = () => {
                     <Text style={styles.textBtn}>THANH TOÁN</Text>
                 </TouchableOpacity>
             </View>
-        </View>}
+            </FormContainerAnimated>
+        </View>
         </View>
     )
 
@@ -422,15 +615,8 @@ const styles = StyleSheet.create({
         padding:10,
     },
    
-    buttonKH:{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap:10
-    },
-    label:{
-        color:'black',
-        fontSize:15
-    },
+
+  
     cart:{
         borderBottomWidth: 1,
         borderColor:palette.Gray_400,
@@ -450,9 +636,11 @@ const styles = StyleSheet.create({
         width:200
     },
     product:{
+        backgroundColor:'white',
+        
         marginTop:5,
-        width: getHeight() - 430,
-        height: getHeight() - 450,
+        width: getWidth() - 170,
+        height: getHeight() - 435,
     },
     buttonContainer: {
         flexDirection: 'column',
@@ -478,7 +666,6 @@ const styles = StyleSheet.create({
     },
 
     icon:{
-       
         marginTop: 10,
         marginBottom:5
     },

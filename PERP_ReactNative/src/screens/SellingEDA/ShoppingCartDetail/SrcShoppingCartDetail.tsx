@@ -128,10 +128,35 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
                 <Text  style={[styles.label,{width:getWidth()* 0.7,paddingBottom:5,
                     color: product.QuantityBase != product.Quantity && product.Quantity == 0 ? palette.Red_500 : palette.Black
                 }]}>{product.ProductName} </Text>
-                <View style={{flexDirection:'row', gap:15}}>
-                {product.QuantityBase != product.Quantity && product.Quantity == 0  &&<Text style={{color:palette.Red_500,textDecorationLine: 'line-through',fontWeight:'bold', textDecorationStyle: 'solid'}}>{product.QuantityBase}</Text>}
-                    {product.PriceBase != product.Price  && <Text style={{color: product.QuantityBase != product.Quantity && product.Quantity == 0 ? palette.Red_500 : palette.Black,textDecorationLine: 'line-through',textAlign:"center",}}>{product.PriceBase.toLocaleString('en-US')}</Text>}
-              </View>
+              <View style={{flexDirection:'row', gap:15}}>
+                <Text 
+                    style={{
+                        color: palette.Red_500,
+                        textDecorationLine: 'line-through',
+                        fontWeight: 'bold', 
+                        textDecorationStyle: 'solid',
+                        opacity: product.QuantityBase != product.Quantity && product.Quantity == 0 
+                            ? 1 
+                            : 0
+                    }}
+                >
+                    {product.QuantityBase || ' '}
+                </Text>
+                <Text 
+                    style={{
+                        color: product.QuantityBase != product.Quantity && product.Quantity == 0 
+                            ? palette.Red_500 
+                            : palette.Black,
+                        textDecorationLine: 'line-through',
+                        textAlign: "center",
+                        opacity: product.PriceBase != product.Price 
+                            ? 1 
+                            : 0
+                    }}
+                >
+                    {product.PriceBase?.toLocaleString('en-US') || ' '}
+                </Text>
+            </View>
                 </View>
 
             </View>
@@ -143,10 +168,10 @@ const SrcShoppingCartDetail: React.FC = (props: any) => {
             <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={() => handleBack()}>
                 <Text style={styles.textBtn}>QUAY VỀ</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction,styles.btnReturn]} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.REFUND_PRODUCT_SCREEN,cart)}>
+            <TouchableOpacity style={[styles.btnAction,styles.btnReturn, cart.Quantity,cart.TotalSKU > 0 && cart.TotalQuantity > 0  && cart.IsProcess ? {} : {pointerEvents: 'none', opacity: 0.7}]} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.REFUND_PRODUCT_SCREEN,cart)}>
                 <Text style={styles.textBtn}>TRẢ HÀNG</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnF9]} onPress={navigateBill}>
+            <TouchableOpacity style={[styles.btnAction, styles.btnF9,cart.TotalSKU > 0 && cart.TotalQuantity > 0 && cart.IsProcess ? {} : {pointerEvents: 'none', opacity: 0.7}]} onPress={navigateBill}>
                 <Text style={styles.textBtn}>F9</Text>
                 <Text style={styles.textBtn}>THANH TOÁN</Text>
             </TouchableOpacity>

@@ -1,3 +1,4 @@
+import { Double } from "react-native/Libraries/Types/CodegenTypes"
 import MProductModel from "./M-Product.model"
 
 export default class MDetailCartModel{
@@ -6,8 +7,8 @@ export default class MDetailCartModel{
     CashPaid: number = 0
     CardPaid: number = 0
     CardTransationNo: string = ''
-    VoucherPaid = null
-    ReturnPaid = null
+    VoucherPaid: { [key: string]: number } = {};
+    ReturnPaid: { [key: string]: number } = {};
     Code: number = 0
     CardID: number = 0;
     CardNo: string = ''

@@ -18,6 +18,7 @@ import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/FormContainerAnimated";
 
 
 
@@ -232,11 +233,13 @@ const SrcDeferredTransaction: React.FC = (props: any) => {
                 onBlurValue={(value) =>CheckSecurityCode(cartData,value)}/>
             </View>
 
-            {!isKeyboardVisible  && <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnBack]} onPress={handleBack}>
-                    <Text style={styles.textBtn}>ĐÓNG</Text>
-                </TouchableOpacity>
-            </View>}
+           <View style={styles.btnArea}>
+                <FormContainerAnimated show={!isKeyboardVisible}>
+                    <TouchableOpacity style={[styles.btnAction, styles.btnBack]} onPress={handleBack}>
+                        <Text style={styles.textBtn}>ĐÓNG</Text>
+                    </TouchableOpacity>
+                </FormContainerAnimated>
+            </View>
         </View>
 </View>
     )

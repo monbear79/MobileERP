@@ -20,6 +20,7 @@ import CLoading from "@/shared/components/C-Loading/C-Loading";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import MListCardModel from "../shared/models/M-ListCard.model";
 import { custom, number } from "zod";
+import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/FormContainerAnimated";
 
 const getWidth = () => {
     return Dimensions.get('window').width;
@@ -43,11 +44,13 @@ const SrcShoppingCart: React.FC = (props: any) => {
     const APIGetCart = apiFunction.GetCart();
     const APIUpdateCart = apiFunction.UpdateCart();
     const APIUpdateCartMembership = apiFunction.UpdateCartMembership();
+    const APIPrintCart = apiFunction.PrintCart();
     //loading
     const [loadingStates, setLoadingStates] = React.useState({
         GetCart: false,
         UpdateCart: false,
-        UpdateCartMembership:false
+        UpdateCartMembership:false,
+        PrintCart: false,
     });
     //variable
     const {showToast} = useToast();
@@ -73,9 +76,10 @@ const SrcShoppingCart: React.FC = (props: any) => {
             ...prev,
             GetCart: APIGetCart.loading,
             UpdateCart: APIUpdateCart.loading,
-            UpdateCartMembership: APIUpdateCartMembership.loading
+            UpdateCartMembership: APIUpdateCartMembership.loading,
+            PrintCart: APIPrintCart.loading,
         }));
-    }, [APIGetCart.loading, APIUpdateCart.loading,APIUpdateCartMembership.loading]);
+    }, [APIGetCart.loading, APIUpdateCart.loading,APIUpdateCartMembership.loading,APIPrintCart.loading]);
 
 
     useEffect(() => {
@@ -188,13 +192,12 @@ const SrcShoppingCart: React.FC = (props: any) => {
             return cart;
         }
 
-    const GetCart = async () => {
+    const GetCart = async (addNew:boolean = false) => {
         try {
             const cart =  await configParamGetCart();
-            const result: MReponseModel = await APIGetCart.fetchData(cart)
+            const result: MReponseModel = await APIGetCart.fetchData(addNew ? new MDetailCartModel() : cart)
             if(result){
                 if(result.ObjectReturn){
-                    console.log(result.ObjectReturn)
                     setCartData(result.ObjectReturn)
                     setProduct(result.ObjectReturn.LastItem)
                     if(APIGetCart.loading == false && result.ObjectReturn.CardID != 0 || result.ObjectReturn.Code != 0){
@@ -207,6 +210,30 @@ const SrcShoppingCart: React.FC = (props: any) => {
                         setMessageDialog(result.ErrorString);
                     }else{
                         showToast("Không tìm thấy thông tin")
+                    }
+                }
+            }
+        } catch (error) {
+            setShowDialog(true)
+            setMessageDialog(error instanceof Error ? error.message : String(error));
+        }
+    }
+
+    const PrintCart = async (cart: MDetailCartModel) => {
+        try {
+            const result: MReponseModel = await APIPrintCart.fetchData(cart)
+            if(result){
+                if(result.ObjectReturn == 0 || result.StatusCode == 0){
+                    if(APIPrintCart.loading == false){
+                        showToast("In lại hóa đơn thành công",ENumToastType.SUCCESS)
+                    }
+                }
+                else{
+                    if(Validator.hasValue(result.ErrorString)){
+                        setShowDialog(true)
+                        setMessageDialog(result.ErrorString);
+                    }else{
+                        showToast("Đã xảy ra lỗi khi In ")
                     }
                 }
             }
@@ -229,6 +256,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
     const addNewCart = () => {
         setCartData(new MDetailCartModel());
         setProduct(new MProductModel())
+        GetCart(true);
     }
 
     const onClearLoyalCustomer = () => {
@@ -283,7 +311,7 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 </View>
             </View>
             <ScrollView>
-                <View style={{height:getHeight()-340, paddingBottom:15}}>
+                <View style={{height:getHeight()-335, paddingBottom:15}}>
             <View style={styles.cart}>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold'}]}>Giỏ hàng</Text>
@@ -349,31 +377,35 @@ const SrcShoppingCart: React.FC = (props: any) => {
             </View>
             </View>
     </ScrollView>
-{!isKeyboardVisible && <View style={styles.footer}>
+ <View style={styles.footer}>
+    <FormContainerAnimated show={!isKeyboardVisible}>
             <View style={styles.btnArea}>
                 <View style={{flexDirection:'column',gap:5}}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel,{pointerEvents: 'none', opacity: 0.7}]} >
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel, cartData.Code != 0 && cartData.IsProcess == false  ? {}: {pointerEvents: 'none', opacity: 0.7}]} 
+                    onPress={() => PrintCart(cartData)}
+                >
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>F4</Text>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>IN LẠI HĐ</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel,cartData.Code == 0 ? {pointerEvents: 'none', opacity: 0.7} : {}]} 
+                <TouchableOpacity style={[styles.btnAction, styles.btnCancel,cartData.Code == 0 || cartData.IsProcess == false ? {pointerEvents: 'none', opacity: 0.7} : {}]} 
                 onPress={()=> navigateScreen(ENUM_SCREEN_NAME.DEFERRED_TRANSACTION_SCREEN)}>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>F2</Text>
                     <Text style={[styles.textBtn, styles.textBtnGroup]}>HOÃN HĐ</Text>
                 </TouchableOpacity>
                 </View>
           
-            <TouchableOpacity style={[styles.btnAction, styles.btnF7,{pointerEvents: 'none', opacity: 0.7}]}
+            <TouchableOpacity style={[styles.btnAction, styles.btnF7,cartData.IsProcess == false && cartData.Code != 0 ? {} : {pointerEvents: 'none', opacity: 0.7}]}
              onPress={addNewCart}>
                 <Text style={styles.textBtn}>F3</Text>
                 <Text style={styles.textBtn}>TẠO MỚI</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue , cartData.Code == 0 ? {pointerEvents: 'none', opacity: 0.7} : {}]} onPress={()=> navigateScreen(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN)} >
+            <TouchableOpacity style={[styles.btnAction, styles.btnChooseContinue , cartData.Code == 0 || !(cartData.TotalQuantity > 0 && cartData.TotalSKU > 0) || cartData.IsProcess == false ? {pointerEvents: 'none', opacity: 0.7} : {}]} onPress={()=> navigateScreen(ENUM_SCREEN_NAME.CART_CHECKOUT_SCREEN)} >
                 <Text style={styles.textBtn}>F9</Text>
                 <Text style={styles.textBtn}>THANH TOÁN</Text>
             </TouchableOpacity>
             </View>
-        </View>}
+    </FormContainerAnimated>
+        </View>
         </View>
     )
 
