@@ -9,8 +9,10 @@ const getHeight = () => {
 }
 const styles = StyleSheet.create({
     container: {
-        padding: 7,
-        backgroundColor: 'white'
+        flex:1,
+        padding:10,
+        backgroundColor: 'white',
+        justifyContent: 'space-between'
     },
 
     title:{
@@ -21,11 +23,11 @@ const styles = StyleSheet.create({
     },
 
     body:{
-        height: getHeight() - 150
+        // height: getHeight() - 150
     },
 
     area:{
-        marginBottom: 20
+        // marginBottom: 20
     },
 
     infoArea:{
@@ -71,42 +73,40 @@ const styles = StyleSheet.create({
         paddingLeft: 10
     },
 
+    footer:{
+        position:'absolute',
+        left: 0,
+        right: 0,
+        bottom:0,
+    },
     btnArea:{
-        
-        backgroundColor: 'white',
         flexDirection:'row',
-        justifyContent: 'space-between',
         alignItems:'center',
-        gap:10
+        width:'100%',
+        justifyContent:'space-between'
 
     },
     btnAction:{
         backgroundColor:palette.DarkGreen,
-        height: 40,
-        flexDirection:'row',
         alignItems:'center',
         borderRadius: 4,
+        padding:10
         
     },
 
+    btnBack:{
+      width:'39%'
+    },
+
+    btnClose:{
+        width:'59%'
+    },
     textBtn:{
         color: 'white',
         fontWeight: 'bold',
         fontSize: 14,
         
     },
-
-    btnBack:{
-        width: '40%',
-        flexDirection:'row',
-        justifyContent:'center'
-    },
-
-    btnClose:{
-        width: '59%',
-        flexDirection:'row',
-        justifyContent:'center'
-    }
 })
 
 export default styles

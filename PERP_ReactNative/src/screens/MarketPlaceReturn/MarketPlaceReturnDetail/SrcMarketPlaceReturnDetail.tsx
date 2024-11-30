@@ -192,7 +192,7 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
        setCartData(new MCartDetail())
        setCartDataReturn(new MCartDetail())
        showToast("Tạo mới");
-       setSelectCode(true)
+       setSelectCode(true);
        setRequestFocusCode(false)
        setCartNo('')
     }

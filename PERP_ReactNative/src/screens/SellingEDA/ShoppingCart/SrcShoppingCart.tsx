@@ -310,8 +310,8 @@ const SrcShoppingCart: React.FC = (props: any) => {
                     
                 </View>
             </View>
+                <View style={{height:getHeight()-250, paddingBottom:15}}>
             <ScrollView>
-                <View style={{height:getHeight()-335, paddingBottom:15}}>
             <View style={styles.cart}>
                 <View style={styles.cartItem1}>
                     <Text style={[styles.cartLabel,{fontWeight:'bold'}]}>Giỏ hàng</Text>
@@ -375,8 +375,8 @@ const SrcShoppingCart: React.FC = (props: any) => {
                 
                 </View>
             </View>
-            </View>
     </ScrollView>
+            </View>
  <View style={styles.footer}>
     <FormContainerAnimated show={!isKeyboardVisible}>
             <View style={styles.btnArea}>
@@ -454,10 +454,10 @@ const styles = StyleSheet.create({
     cartLabel:{
         color:'black',
         fontSize:15,
-        width: getWidth() - 200
+        width: getWidth() - 190
     },
     product:{
-        
+        paddingBottom:5
     },
     productItem1:{
         flexDirection: 'row',
@@ -498,14 +498,12 @@ const styles = StyleSheet.create({
     },
     btnArea: {
         flexDirection: 'row',
-        paddingTop:10,
-        gap:5
+        justifyContent:'space-between',
     },
     btnAction: {
         backgroundColor: palette.DarkGreen,
-        padding: 5,
+        padding: 3,
         borderRadius: 5,
-        
         alignItems: 'center',
         justifyContent: 'center',
     },

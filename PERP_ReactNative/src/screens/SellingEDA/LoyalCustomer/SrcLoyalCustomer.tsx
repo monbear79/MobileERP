@@ -274,7 +274,8 @@ const styles = StyleSheet.create({
     btnArea: {
         flexDirection: 'row',
         paddingTop:10,
-        gap:10
+        justifyContent:'space-between',
+        width:'100%'
     },
     btnAction: {
         backgroundColor: palette.DarkGreen,
@@ -285,13 +286,13 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     btnCancel: {
-        width: getWidth() * 0.2,
+       width: '19%'
     },
     btnF7: {
-        width: getWidth() * 0.35,
+        width: '39%'
     },
     btnChooseContinue: {
-        width: getWidth() * 0.35,
+      width: '39%'
     },
     textBtn: {
         color: 'white',

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { Alert, BackHandler, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, BackHandler, Keyboard, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import styles from './ShiftStyles';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
@@ -17,6 +17,7 @@ import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
 import MReponseModel from '@/shared/models/M-Reponse.model';
 import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
+import FormContainerAnimated from '@/shared/components/C-FormContainerAnimated/FormContainerAnimated';
 
 // Định nghĩa props interface
 interface ShiftProps {
@@ -51,6 +52,9 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
      const [messageDialog, setMessageDialog] = useState('')
      const [titleDialog, setTitleDialog] = useState('');
      const [backDashboard, setBackDashboard] = useState(false)
+     const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+     const [selectCode, setSelectCode] = React.useState(false)
+     const [requestFocusCode, setRequestFocusCode] = React.useState(false)
 
      const {showToast} = useToast();
 
@@ -90,6 +94,22 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
         );
 
         return () => backHandler.remove();
+    }, []);
+
+    useEffect(() => {
+        const keyboardShowListener = Keyboard.addListener(
+            'keyboardDidShow',
+            () => setKeyboardVisible(true)
+        );
+        const keyboardHideListener = Keyboard.addListener(
+            'keyboardDidHide',
+            () => setKeyboardVisible(false)
+        );
+    
+        return () => {
+            keyboardShowListener.remove();
+            keyboardHideListener.remove();
+        };
     }, []);
 
 
@@ -181,6 +201,8 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
                     showToast("Mở ca thành công",ENumToastType.SUCCESS)
                     navigation.navigate(ENUM_SCREEN_NAME.LOYAL_CUSTOMER_SCREEN)
                 } else {
+                    setSelectCode(true)
+                    setRequestFocusCode(true)
                     setDialogDynamic("Đã xảy ra lỗi khi mở ca", result.ErrorString)
                 }
             } catch (error) {
@@ -209,6 +231,8 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
                 } else if (result === false) {
                     // Mật khẩu sai
                     setDialogDynamic('Thông báo',"Mật khẩu không chính xác")
+                    setSelectCode(true)
+                    setRequestFocusCode(true)
                     return false;
                 } else {
                     // Trường hợp kết quả không phải boolean
@@ -240,6 +264,8 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
                     zustandMMKVStorage.removeItem("refreshToken");
                     zustandMMKVStorage.removeItem("ShiftOpen")
                 } else {
+                    setSelectCode(true)
+                    setRequestFocusCode(true)
                     setDialogDynamic("Đã xảy ra lỗi khi đóng ca", result.ErrorString)
                 }
             } catch (error) {
@@ -249,6 +275,8 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
     }
 
     const handleBlur = (value: string) => {
+        setSelectCode(false)
+        setRequestFocusCode(false)
         if (type === 1) {
             // Khi blur, truyền giá trị số không có dấu phẩy
             const rawValue = value.replace(/,/g, '');
@@ -298,7 +326,7 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
     //#endregion
  
     return(
-        <ScrollView>
+        
             <View style={styles.container}>
             <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
             <CDialog visible={showDialog}
@@ -308,31 +336,34 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
             }}
             title={titleDialog} message={messageDialog} />
                 <View style={styles.body}>
-                <View style={styles.area}>
-                    <Text style={styles.title}>Thông tin ca làm việc</Text>
-                    <View style={styles.infoArea}>
-                        <View style={styles.infoBlock}>
-                            <Text style={styles.titleInfo}>Trạm tính tiền</Text>
-                            <Text style={styles.nameInfo}>: {terminal.TerminalName}</Text>
+                    <View style={styles.area}>
+                        <Text style={styles.title}>Thông tin ca làm việc</Text>
+                        <View style={styles.infoArea}>
+                            <View style={styles.infoBlock}>
+                                <Text style={styles.titleInfo}>Trạm tính tiền</Text>
+                                <Text style={styles.nameInfo}>: {terminal.TerminalName}</Text>
+                            </View>
+                            <View style={styles.infoBlock}>
+                                <Text style={styles.titleInfo}>Nhân sự mở ca</Text>
+                                <Text style={styles.nameInfo}>: {terminal.StaffName}</Text>
+                            </View>
+                            <View style={styles.infoBlock}>
+                                <Text style={styles.titleInfo}>Thời điểm mở ca</Text>
+                                <Text style={styles.nameInfo}>: {Validator.formatDate(terminal.ShiftOpen)}</Text>
+                            </View>
+                            <View style={styles.infoBlock}>
+                                <Text style={styles.titleInfo}>Ca làm việc</Text>
+                                <Text style={styles.nameInfo}>: {terminal.ShiftNo}</Text>
+                            </View>
                         </View>
-                        <View style={styles.infoBlock}>
-                            <Text style={styles.titleInfo}>Nhân sự mở ca</Text>
-                            <Text style={styles.nameInfo}>: {terminal.StaffName}</Text>
-                        </View>
-                        <View style={styles.infoBlock}>
-                            <Text style={styles.titleInfo}>Thời điểm mở ca</Text>
-                            <Text style={styles.nameInfo}>: {Validator.formatDate(terminal.ShiftOpen)}</Text>
-                        </View>
-                        <View style={styles.infoBlock}>
-                            <Text style={styles.titleInfo}>Ca làm việc</Text>
-                            <Text style={styles.nameInfo}>: {terminal.ShiftNo}</Text>
-                        </View>
-                    </View>
                 </View>
 
                 <View style={styles.area}>
                     {/* <Text style={styles.title}>{renderTitle()}</Text> */}
                     <CCustomInput
+                    isFocus={true}
+                    selectTextOnFocus={true}
+                    focusable={selectCode}  requestFocus={requestFocusCode}
                      colorText={type == 1 ? 'red': ''}
                      label={renderTitle( )}
                      isNumber={type == 1 ? true : false}
@@ -343,17 +374,20 @@ const CShiftTerminal: React.FC<ShiftProps> = ({ type }) => {
                 </View>
             
 
-                {/* Các nút Action */}
-                <View style={styles.btnArea}>
-                    <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
-                        <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.btnAction, styles.btnClose]} onPress={() => handleSubmit()}> 
-                        <Text style={styles.textBtn}>{renderButtonText()}</Text>
-                    </TouchableOpacity>
-                </View>
+                <FormContainerAnimated show={!isKeyboardVisible}>
+                    <View style={styles.footer}>
+                        <View style={styles.btnArea}>
+                            <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
+                                <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity style={[styles.btnAction, styles.btnClose]} onPress={() => handleSubmit()}> 
+                                <Text style={styles.textBtn}>{renderButtonText()}</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                    </FormContainerAnimated>
             </View>
-        </ScrollView>
+      
     )
 }
 

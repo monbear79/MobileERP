@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     cartLabel:{
         color:'black',
         fontSize:15,
-        width:200
+        width: getWidth() - 190
     },
     
 

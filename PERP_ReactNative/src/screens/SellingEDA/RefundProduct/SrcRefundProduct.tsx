@@ -251,12 +251,20 @@ const SrcRefundProduct: React.FC = (props: any)=> {
                 </TouchableOpacity>
                 </View>
                 <View style={styles.productItem2}>
-                <Image
-                    resizeMode="cover"
-                    source={product.ImageThumb ? { uri: product.ImageThumb } : require('../../../assets/images/no-product.png')}
-                    style={styles.imageProduct}
-                />
-                    <Text>{product.Barcode + '  |  ' + product.ProductName }</Text>
+                    <View style={{
+                        flexDirection:'row', 
+                        alignItems:'center', 
+                        gap:10, 
+                        justifyContent:'space-between', 
+                            
+                        }}>
+                    <Image
+                        resizeMode="cover"
+                        source={product.ImageThumb ? { uri: product.ImageThumb } : require('../../../assets/images/no-product.png')}
+                        style={styles.imageProduct}
+                        />
+                        <Text>{product.Barcode + '  |  ' + product.ProductName }</Text>
+                    </View>
                 </View>
 
                
@@ -325,7 +333,7 @@ const styles = StyleSheet.create({
     cartLabel:{
         color:'black',
         fontSize:15,
-        width:200
+        width: getWidth() - 190
     },
     product:{
         
@@ -344,12 +352,7 @@ const styles = StyleSheet.create({
         fontWeight:'bold'
     },
     productItem2:{
-        flexDirection: 'row',
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        gap:10,
-        paddingBottom:5,
-        paddingRight: getWidth() - 340
+        width: getWidth() - 100
     },
     imageProduct:{
         // flex: 1,
@@ -369,8 +372,9 @@ const styles = StyleSheet.create({
     },
     btnArea: {
         flexDirection: 'row',
+        justifyContent:'space-between',
         paddingTop:10,
-        gap:5
+        width:'100%'
     },
     btnAction: {
         backgroundColor: palette.DarkGreen,
@@ -382,10 +386,10 @@ const styles = StyleSheet.create({
     },
  
     btnBack: {
-        width: getWidth() * 0.35,
+        width:'39%'
     },
     btnChooseContinue: {
-        width: getWidth() * 0.59,
+        width:'59%'
     },
     textBtn: {
         color: 'white',
