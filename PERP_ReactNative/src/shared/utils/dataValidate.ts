@@ -73,58 +73,39 @@ const Validator = {
  * @param format Định dạng xuất (mặc định là 'dd/MM/yyyy HH:mm:ss')
  * @returns Chuỗi ngày tháng đã định dạng
  */
-  formatDate: (
-    dateString: string | Date | null | undefined, 
-    format: 'full' | 'date' | 'time' = 'full'
-  ): string => {
-    // Kiểm tra date hợp lệ
-    if (!dateString) return 'Chưa có thông tin';
-    
-    try {
-      // Chuyển đổi sang đối tượng Date
-      const date = dateString instanceof Date 
-        ? dateString 
-        : new Date(dateString);
+    formatDate: (
+      dateString: string | Date | null | undefined, 
+      format: 'full' | 'date' | 'time' = 'full'
+    ): string => {
+      if (!dateString) return 'Chưa có thông tin';
       
-      // Kiểm tra date có hợp lệ không
-      if (isNaN(date.getTime())) {
-        return 'Ngày không hợp lệ';
-      }
-
-      // Các options định dạng
-      const baseOptions: Intl.DateTimeFormatOptions = {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      };
-
-      // Tùy chọn định dạng
-      switch (format) {
-        case 'date':
-          return date.toLocaleDateString('vi-VN', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-          });
+      try {
+        const date = dateString instanceof Date 
+          ? dateString 
+          : new Date(dateString);
         
-        case 'time':
-          return date.toLocaleTimeString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-          });
-        
-        default:
-          return date.toLocaleString('vi-VN', baseOptions);
+        if (isNaN(date.getTime())) {
+          return 'Ngày không hợp lệ';
+        }
+    
+        // Sử dụng phương thức manual để tránh phụ thuộc vào locale
+        const pad = (num: number) => num.toString().padStart(2, '0');
+    
+        switch (format) {
+          case 'date':
+            return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+          
+          case 'time':
+            return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+          
+          default:
+            return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+        }
+      } catch (error) {
+        console.error('Lỗi định dạng ngày:', error);
+        return 'Lỗi định dạng ngày';
       }
-    } catch (error) {
-      console.error('Lỗi định dạng ngày:', error);
-      return 'Lỗi định dạng ngày';
-    }
-  },
+    },
 
 /**
  * So sánh hai ngày có cùng ngày không

@@ -18,6 +18,7 @@ import { faList } from "@fortawesome/free-solid-svg-icons";
 import SimpleCircleCheckbox from "../shared/components/CircleCheckbox";
 import MCartDetail from "../shared/models/M-CardDetail.model";
 import MProduct from "../shared/models/M-Product.model";
+import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/FormContainerAnimated";
 
 
 const getWidth = () => {
@@ -40,6 +41,7 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
     const [cartNo, setCartNo] = useState('')
     const [cartNew, setCartNew] = useState('')
     const [barcode, setBarcode] = useState('')
+    const [isAdd, setIsAdd] = useState(false)
     // api call
     const APIGetReturnBill= apiFunction.GetReturnBill();
     const APIReturnProductInBill = apiFunction.ReturnProductInBill();
@@ -61,6 +63,8 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
 
     const [isCheckedProduct, setIsCheckedProduct] = useState(true);
     const [isCheckedBill, setIsCheckedBill] = useState(false);
+    const [selectCode, setSelectCode] = React.useState(false)
+    const [requestFocusCode, setRequestFocusCode] = React.useState(false)
 
     //#region Effect
         //loading
@@ -78,28 +82,29 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
         ]);
 
     useEffect(() => {
-        if(cartNo){
+        if(Validator.hasValue(cartNo)){
+            console.log('cart',cartNo)
             if(isCheckedProduct){
                 GetReturnBill({...cartData,CartNo:cartNo})
             }
             if(isCheckedBill){
                 GetReturnBill({...cartData,CartNo:cartNo,ReturnAllCart: true})
             }
-
         }
         if(barcode){
             const product = new MProduct();
             product.Barcode = barcode
             ReturnProductInBill({...cartData,LastItem:product})
         }
-    },[cartNo,barcode,isCheckedProduct,isCheckedBill])
+    },[cartNo,barcode])
+
+
 
     useEffect(() => {
         const cartCache = zustandMMKVStorage.getItem('CartOnPOS')
         const cartReturnCache = zustandMMKVStorage.getItem('CartReturn')
         if(cartCache){
             const cart: MCartDetail = JSON.parse(cartCache.toString())
-            console.log(cart)
             if(cart.ReturnAllCart == true){
                 setIsCheckedBill(true)
                 setIsCheckedProduct(false)
@@ -107,6 +112,8 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
             setCartData(cart)
         }
         if(cartReturnCache){
+            setSelectCode(false)
+            setRequestFocusCode(false)
             setCartDataReturn(JSON.parse(cartReturnCache.toString()))
         }
     },[])
@@ -159,17 +166,21 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
     }
 
     const handleGetItemInput = (itemInput:string,prop) => {
+        setSelectCode(false)
+        setRequestFocusCode(false)
         if(prop == 'cartNo'){
             if(itemInput){
                 setCartNo(itemInput)
             }else{
-                showToast("Vui lòng nhập vào hóa đơn", ENumToastType.WARNING)
+                showToast("Vui lòng nhập vào hóa đơn", ENumToastType.WARNING);
             }
         }else{
             if(itemInput){
                 setBarcode(itemInput)
             }else{
                 showToast("Vui lòng nhập vào barcode", ENumToastType.WARNING)
+                
+            
             }
         }
     }
@@ -180,7 +191,10 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
        zustandMMKVStorage.removeItem('CartReturn');
        setCartData(new MCartDetail())
        setCartDataReturn(new MCartDetail())
-       showToast("Tạo mới")
+       showToast("Tạo mới");
+       setSelectCode(true)
+       setRequestFocusCode(false)
+       setCartNo('')
     }
     const handleSaveCartReturn = (cart:MCartDetail) => {
         if(Validator.hasValue(cart.CartNo) && Validator.hasListValue(cart.ListItems)){
@@ -225,14 +239,19 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
                     setCartData(result.ObjectReturn)
                     setBarcode('')
                     if(APIReturnProductInBill.loading == false){
-                        showToast("Lấy thông tin sản phẩm",ENumToastType.SUCCESS)
+                        showToast("Lấy thông tin sản phẩm thành công",ENumToastType.SUCCESS)
                     }
+                    setSelectCode(true)
+                    setRequestFocusCode(true)
                     
                 }
                 else{
+                    setSelectCode(true)
+                    setRequestFocusCode(true)
                     if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
                         setShowDialog(true)
                         setMessageDialog(result.ErrorString);
+                       
                     }else{
                         showToast("Đã xảy ra lỗi khi Lấy thông tin sản phẩm")
                     }
@@ -251,16 +270,21 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
                 if(result.ObjectReturn){
                     setCartData(result.ObjectReturn)
                     setCartNo('')
+                    setBarcode('')
                     if(APIGetReturnBill.loading == false){
                         showToast("Lấy thông tin hóa đơn thành công",ENumToastType.SUCCESS)
                     }
-                    
+                    setSelectCode(true)
+                    setRequestFocusCode(true)
+                    setIsAdd(false)
                 }
                 else{
                     setCartData(new MCartDetail())
                     if(result.StatusCode && result.StatusCode != 0 || Validator.hasValue(result.ErrorString)){
                         setShowDialog(true)
                         setMessageDialog(result.ErrorString);
+                        setSelectCode(true)
+                        setRequestFocusCode(true)
                     }else{
                         showToast("Đã xảy ra lỗi khi Lấy thông tin hóa đơn")
                     }
@@ -425,14 +449,24 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
                             <Text style={[styles.label,{color: palette.Light_Blue, fontWeight:'500'}]}>Xem hóa đơn</Text>
                     </TouchableOpacity>
                 </View>
-            { cartData.LastItem && <View style={styles.productItem2}>
-            <Image
-                resizeMode="cover"
-                source={cartData.LastItem.ImageThumb ? { uri: cartData.LastItem.ImageThumb } : require('../../../assets/images/no-product.png')}
-                style={styles.imageProduct}
-            />
-                <Text>{cartData.LastItem.Barcode}  {cartData.LastItem.ProductName ?  `| ${cartData.LastItem.ProductName}` : '' }</Text>
-            </View>}
+            { cartData.LastItem && 
+                <View style={styles.productItem2}>
+                    <View style={{flexDirection:'row', 
+                        alignItems:'center', 
+                        gap:10, 
+                        justifyContent:'space-between', 
+                        
+                        }}>
+                        <Image
+                            resizeMode="cover"
+                            source={cartData.LastItem.ImageThumb ? { uri: cartData.LastItem.ImageThumb } : require('../../../assets/images/no-product.png')}
+                            style={styles.imageProduct}
+                        />
+                        <Text>{cartData.LastItem.Barcode}  {cartData.LastItem.ProductName ?  `| ${cartData.LastItem.ProductName}` : '' }</Text>
+                </View>
+            </View>
+            }
+
             </View>
            
         )}
@@ -473,29 +507,34 @@ const SrcMarketPlaceReturnDetail: React.FC = ((props: any) => {
 
                 isCheckedProduct ? 
                 <CCustomInput label="Quét sản phẩm trả" placeholder="Nhập mã sản phẩm"
-                onBlurValue={(value) => handleGetItemInput(value,'barcode')} editable={(cartDataReturn.ReturnNo || cartData.ReturnNo) ? false : true}    showScanButton={true} value={barcode}/>  : ""
+                focusable={selectCode}  requestFocus={requestFocusCode} selectTextOnFocus={true} isFocus={true}
+                onBlurValue={(value) => (cartDataReturn.ReturnNo || cartData.ReturnNo) ? false : handleGetItemInput(value,'barcode')} editable={(cartDataReturn.ReturnNo || cartData.ReturnNo) ? false : true}    showScanButton={true} value={barcode}/>  : ""
                 : 
                 <CCustomInput label="Hóa đơn mua hàng" placeholder="Nhập mã hóa đơn"
+                focusable={selectCode}  requestFocus={requestFocusCode} selectTextOnFocus={true} isFocus={true}
                 onBlurValue={(value) => handleGetItemInput(value,'cartNo')} value={cartNew}
                 showScanButton={true}/>
                 
             }
 
-            {!isKeyboardVisible && <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
-                    <Text style={styles.textBtn}>ĐÓNG</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel, (cartData.IsSaveBill ||  cartDataReturn.IsSaveBill || cartDataReturn.ReturnNo) ? {} :  { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handlePrintBill(cartData)} >
-                    <Text style={styles.textBtn}>IN</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel,]} onPress={handleAddnew}>
-                    <Text style={styles.textBtn}>TẠO MỚI</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, styles.btnCancel, Validator.hasListValue(cartData.ListItems) && cartData.CartNo && !(cartData.IsSaveBill || cartDataReturn.IsSaveBill) ? {} : { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handleSaveCartReturn(cartData)}>
-                    <Text style={styles.textBtn}>LƯU</Text>
-                </TouchableOpacity>
-               
-            </View>}
+                <FormContainerAnimated show={!isKeyboardVisible}>
+                    <View style={{width: '100%',flexDirection:'column',marginTop:10}}>
+                        <View style={styles.btnArea}>
+                                <TouchableOpacity style={[styles.btnAction, styles.btnCancel]} onPress={handleBack}>
+                                    <Text style={styles.textBtn}>ĐÓNG</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={[styles.btnAction, styles.btnHandle, (cartData.IsSaveBill ||  cartDataReturn.IsSaveBill || cartDataReturn.ReturnNo) ? {} :  { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handlePrintBill(cartData)} >
+                                    <Text style={styles.textBtn}>IN</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={[styles.btnAction, styles.btnCancel,]} onPress={handleAddnew}>
+                                    <Text style={styles.textBtn}>TẠO MỚI</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={[styles.btnAction, styles.btnHandle, Validator.hasListValue(cartData.ListItems) && cartData.CartNo && !(cartData.IsSaveBill || cartDataReturn.IsSaveBill) ? {} : { pointerEvents: 'none', opacity: 0.7 }]} onPress={() => handleSaveCartReturn(cartData)}>
+                                    <Text style={styles.textBtn}>LƯU</Text>
+                                </TouchableOpacity>
+                            </View>
+                    </View>
+                </FormContainerAnimated>
         </View>
         </View>
       );
@@ -532,12 +571,7 @@ const styles = StyleSheet.create({
         color:palette.Gray_900
     },
     productItem2:{
-        flexDirection: 'row',
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        gap:10,
-        paddingBottom:5,
-        paddingRight: getWidth() - 350
+        width:getWidth() - 100
     },
     imageProduct:{
         // flex: 1,
@@ -562,19 +596,21 @@ const styles = StyleSheet.create({
         borderColor:palette.Gray_400,
     },
     btnArea: {
-        flexDirection: 'row',
-        paddingTop:10,
-        gap:10
+       flexDirection:'row',
+       justifyContent:'space-between',
+       
     },
     btnAction: {
         backgroundColor: palette.DarkGreen,
         padding: 7,
         borderRadius: 5,
-        alignItems: 'center',
-        justifyContent: 'center',
+        
     },
     btnCancel: {
-        width: getWidth() * 0.22,
+        width:'24%'
+    },
+    btnHandle:{
+         width:'24%'
     },
     textBtn: {
         color: 'white',

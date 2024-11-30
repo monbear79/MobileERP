@@ -175,19 +175,21 @@ const SrcInvoiceDetail: React.FC = ((props:any) => {
                 customTitleRight={<Text style={{color: palette.DarkGreen,fontWeight:'bold',fontSize:13}}>SL HĐ/trả</Text>}
                 customRenderItem={({item}) => (
                     <View style={{borderTopWidth:1,borderColor:palette.Gray_500,paddingTop:5,
-                    paddingBottom:5,alignContent:'center',flexDirection:'row',backgroundColor:'white',
+                    paddingBottom:5,alignContent:'center',flexDirection:'column',backgroundColor:'white',
                     justifyContent:'space-between',gap:5
                     }}>
-                        <View style={{flexDirection:'column',width:getWidth()- 140}}>
+                        <View style={{flexDirection:'row', justifyContent:'space-between',width:'100%'}}>
                             <Text style={{fontWeight:'bold',color:palette.Black}}>{item.Barcode}</Text>
-                            <Text style={{color:palette.Black}}>{item.ProductName}</Text>
-                        </View>
-                        <View style={{flexDirection:'column',width:getWidth()- 300,marginRight:20}}>
-                            <View style={{flexDirection:'row',justifyContent:'space-between',gap:10}}>
+                            <View style={{flexDirection:'row',justifyContent:'space-between',gap:10,marginRight:5}}>
                                 <Text style={{color:palette.Black}}>HĐ: {item.QuantityBase.toLocaleString('en-US')} x</Text>
                                 <Text numberOfLines={2} style={{color:palette.DarkGreen}}>{item.Price.toLocaleString('en-US')}</Text>
                             </View>
-                            <View style={{flexDirection:'row', justifyContent:'space-between'}}>
+                            
+                        </View>
+
+                        <View style={{flexDirection:'row',width:'100%', justifyContent:'space-between'}}>
+                          <Text style={{color:palette.Black,width:getWidth() - 150}}>{item.ProductName}</Text>
+                            <View style={{flexDirection:'row', justifyContent:'flex-start',gap:10,marginRight:5}}>
                                 <Text style={{color:palette.Red_500,fontWeight:'bold'}}>Trả: {item.Quantity.toLocaleString('en-US')}</Text>
                                 <Text style={{color:palette.Black,fontWeight:'bold'}}>Đã trả: {item.ReturnedQuantity.toLocaleString('en-US')}</Text>
                             </View>
