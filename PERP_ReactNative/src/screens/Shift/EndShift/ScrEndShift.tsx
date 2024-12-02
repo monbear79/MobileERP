@@ -2,7 +2,7 @@ import * as React from 'react';
 import CShiftTerminal from '../shared/components/C-ShiftTerminal';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { ENUM_FUNCTION_NAME } from '@/shared/enum/function-name.enum';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 
 
 const SrcEndShift: React.FC = ((props: any) => {

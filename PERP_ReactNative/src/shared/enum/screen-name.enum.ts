@@ -47,6 +47,11 @@ export enum ENUM_SCREEN_NAME {
     //trả hàng trên EDA
     MARKETPLACE_RETURNS_SCREEN = 'TraHangPOS.TraHangPOSActivity',
     INVOICE_DETAIL_SCREEN = 'InvoiceDetailScreen',
-    RETURN_INVOICE_LIST_SCREEN='ReturnInvoiceListScreen'
+    RETURN_INVOICE_LIST_SCREEN='ReturnInvoiceListScreen',
+
+    //Nhận hàng nội địa
+    DOMESTIC_RECEIVING_SCREEN = 'DomesticReceiving',
+    DOMESTIC_RECEIVING_DETAIL_SCREEN = 'DomesticReceivingDetailScreen',
+    RECEIVING_DETAIL_SCREEN ='ReceivingDetailScreen'
 }
 

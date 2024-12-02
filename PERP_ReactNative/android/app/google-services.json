@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "454048080164",
+    "project_id": "fir-pushnotification-da180",
+    "storage_bucket": "fir-pushnotification-da180.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454048080164:android:802739547b492b048e93b1",
+        "android_client_info": {
+          "package_name": "com.prjct"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxqEPamt6HQGOVwwuFXNCRqQf03c4sHJE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

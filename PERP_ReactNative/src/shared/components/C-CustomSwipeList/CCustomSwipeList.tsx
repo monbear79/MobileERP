@@ -25,6 +25,7 @@ class CCustomSwipeListProps {
     showDialog?:boolean
     customTitleLeft?: string | React.ReactNode;
     customTitleRight?: string | React.ReactNode;
+    customTitleGrid?: string | React.ReactNode;
     callBackReloadData?: () => void
     callBackDelete?: (any) => void
     callBackUpdate?: (any) => void
@@ -49,6 +50,7 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
     customRenderItem,
     customTitleLeft,
     customTitleRight,
+    customTitleGrid,
     hasTitleHeader = true,
     showEditBtn = true,
     showDeleteBtn = true,
@@ -188,6 +190,11 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
                 <Text style={styles.textHeadList}>{customTitleLeft ? customTitleLeft : 'Tên sản phẩm'}</Text>
                 <Text style={styles.textHeadList}>{customTitleRight ? customTitleRight : 'Số lượng quét'}</Text>
             </View>}
+
+            {customTitleGrid && 
+                <View>
+                    {customTitleGrid}
+                </View>}
 
             <View style={[styles.listArea, height > 0 ? {height:height} : {}]}>
                 {listInventoryFiler.length <= 0 && <Text style={styles.textListNone}>Không tìm thấy dữ liệu</Text>}

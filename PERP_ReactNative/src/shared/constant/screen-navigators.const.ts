@@ -12,6 +12,7 @@ import { ProductTagPrinterDetailScreen, ProductTagPrinterListScreen } from "@/sc
 import { ProductListCreatorDetail, ProductListCreatorList } from "@/screens/ProductListCreator";
 import { InvoiceDetailScreen, MarketPlaceReturnDetailScreen, ReturnInvoiceListScreen } from "@/screens/MarketPlaceReturn";
 import { CartCheckoutScreen, DeferredTransactionListScreen, DeferredTransactionScreen, LoyalCustomerScreen, RefundProductScreen, ShoppingCartDetailScreen, ShoppingCartScreen } from "@/screens/SellingEDA";
+import { DomesticReceivingDetailScreen, DomesticReceivingScreen, ReceivingDetailScreen } from "@/screens/DomesticReceiving";
 
 export const ScreenList: MScreenModel[] = [
     //#region ĐĂNG NHẬP
@@ -236,7 +237,30 @@ export const ScreenList: MScreenModel[] = [
         subTitle:'Danh sách phiếu trả hàng'
     },
     //#endregion
-    
+
+    //#region Nhận hàng nội địa
+
+     {
+        name: ENUM_SCREEN_NAME.DOMESTIC_RECEIVING_SCREEN,
+        component: DomesticReceivingScreen,
+        children: [],
+        nameDescription:'HACHI HACHI ERP-MOBILE',
+        subTitle:'Nhận hàng nội địa'
+    },
+    {
+        name: ENUM_SCREEN_NAME.DOMESTIC_RECEIVING_DETAIL_SCREEN,
+        component: DomesticReceivingDetailScreen,
+        children: [],
+        nameDescription:'HACHI HACHI ERP-MOBILE',
+        subTitle:'Nhận hàng nội địa'
+    },
+    {
+        name: ENUM_SCREEN_NAME.RECEIVING_DETAIL_SCREEN,
+        component: ReceivingDetailScreen,
+        children: [],
+        nameDescription:'HACHI HACHI ERP-MOBILE',
+        subTitle:'Chi tiết nhận hàng'
+    },
 
 
 ]
