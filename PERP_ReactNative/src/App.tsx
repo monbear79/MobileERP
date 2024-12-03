@@ -15,7 +15,6 @@ import { Linking, ActivityIndicator } from 'react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 
-const Stack = createStackNavigator();
 const NAVIGATION_IDS = ['Login','Dashboard'];
 
 function buildDeepLinkFromNotificationData(data:any): string | null {

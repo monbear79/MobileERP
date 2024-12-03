@@ -71,7 +71,6 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     const APIDeleteCartShipper = apiFunction.DeleteCartShipper(shipperOrder.Code);
     const APIUpdateCartShipper = apiFunction.UpdateCartShipper(shipperOrder);
 
-    const token = zustandMMKVStorage.getItem('token');
 
     
 
@@ -159,10 +158,9 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         //     setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng: ${APIGetCartByShipper.error}`)
         // }
         if (APISentShipper.error) {
-            setTitleDialog('Lỗi')
-            setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy đơn hàng: ${APISentShipper.error}`)
-            setCartNo(new MOrderShipSession)
+          
+            showToast(`Đã xảy ra lỗi khi lấy đơn hàng: ${APISentShipper.error}`,ENumToastType.ERROR)
+            // setCartNo(new MOrderShipSession)
             setRequestFocusCode(true)
             handleSound('error')
         }

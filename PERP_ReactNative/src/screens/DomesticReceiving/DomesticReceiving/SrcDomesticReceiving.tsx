@@ -7,9 +7,17 @@ import { palette } from '@/theme/themes';
 import CCustomSwipeList from '@/shared/components/C-CustomSwipeList/CCustomSwipeList';
 import { WIDTH } from '@/shared/utils/responsive';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
+import { ENUM_FUNCTION_NAME } from '@/shared/enum/function-name.enum';
+import useApiFunction from '@/shared/services/hooks/useApiFunction';
 
 
 const SrcDomesticReceiving: React.FC = ((props: any) => {
+
+    //api service
+    const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.DOMESTIC_RECEIVING__FUNCTION);
+    const apiFunction = useApiFunction(functionCache);
+    const api = apiFunction.GetDomesticOrder().fetchData
+   
 
     const [hasCode, setHasCode] = useState(false);
     const [hasDetail, setHasDetail] = useState(false);

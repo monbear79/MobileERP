@@ -25,18 +25,18 @@ const useSound = () => {
 
     const handleSound = useCallback(async (type: FeedbackType) => {
         try {
-            const vibrationPatterns = {
-                success: [0, 100],
-                error: [0, 400, 200, 400],
-            };
-
-            if (Platform.OS === 'android') {
-                Vibration.vibrate(vibrationPatterns[type]);
-            } else {
-                Vibration.vibrate();
+            if (type === 'error') {
+                // Chỉ rung khi là error
+                if (Platform.OS === 'android') {
+                    Vibration.vibrate([0, 100]); // Rung nhẹ
+                } else {
+                    Vibration.vibrate(100); // Rung nhẹ trên iOS
+                }
+                await playSound(type);
+            } else if (type === 'success') {
+                // Chỉ phát âm thanh khi success
+                await playSound(type);
             }
-
-            await playSound(type);
         } catch (error) {
             console.log('Error handling feedback:', error);
         }

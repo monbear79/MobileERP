@@ -31,6 +31,33 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
   const [messageDialog, setMessageDialog] = React.useState('')
   
   const windowWidth = Dimensions.get('window').width - 42;
+  const ReceivingData =  {
+    "Code": 252,
+    "ModuleID": 19,
+    "Vietnamese": "Nhận hàng nội địa",
+    "English": "Nhận hàng nội địa",
+    "Japanese": "Nhận hàng nội địa",
+    "Chinese": "Nhận hàng nội địa",
+    "OrderBy": 10,
+    "ImageSetting": "https://turacksaigon.com/uploads/tin-tuc/tu-rack-sai-gon-tuyen-dung-nhan-vien-giao-hangpng.png",
+    "ActivityID": 10,
+    "DLLPackage": "DomesticReceiving",
+    "ListAPI": [
+        {
+            "Code": 50,
+            "Name": "Lấy thông tin chi tiết đặt hàng",
+            "Variable": "GetDomesticOrder",
+            "API": "http://172.16.10.86:75//qc/api/domesticorder/GetDomesticOrder"
+        },
+        {
+            "Code": 51,
+            "Name": "Lấy danh sách sản phẩm đặt hàng",
+            "Variable": "GetListOrderProduct",
+            "API": "http://172.16.10.86:75//qc/api/domesticorder/GetListOrderProduct"
+        },
+        
+    ]
+}
 
 //#region api
 
@@ -74,8 +101,10 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
           return [];
         }
       
+        data.ObjectReturn = [...data.ObjectReturn, ReceivingData]
         // Duyệt qua từng màn hình trong data.ObjectReturn và tìm tương ứng trong screenList
         const dashboardScreen = data.ObjectReturn.map((screen: MFunctionModuleModel) => {
+        
         const found = screenList.find(s => s.name === screen.DLLPackage );
           
         return found ? {

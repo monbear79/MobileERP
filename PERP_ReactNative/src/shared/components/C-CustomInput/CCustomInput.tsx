@@ -213,7 +213,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
-                        showSoftInputOnFocus={showSoftInputOnFocus}
+                        
                         editable={editableRequest}
                         placeholder={placeholder}
                         // focusable={isFocus}

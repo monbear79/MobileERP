@@ -117,7 +117,7 @@ useEffect(() => {
 }, [getTokenAPI.error]);
 
 const handleLoginPress = useCallback(() => {
-  
+      setPasswordFocused(false)
     if (!Validator.hasValue(email)) {
         showToast("Bạn chưa nhập vào Tài khoản", ENumToastType.WARNING);
         return;
@@ -180,7 +180,7 @@ const handleLoginPress = useCallback(() => {
               onChangeText={handlePasswordChange}
               secureTextEntry={!showPassword}
               onFocus={() => setPasswordFocused(true)}
-              onBlur={() => setPasswordFocused(false)}
+              // onBlur={() => handleLoginPress()}
             />
             <TouchableOpacity 
               style={styles.eyeIcon}  

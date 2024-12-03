@@ -158,7 +158,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
                             onLogOut();
                             showToast('Token refresh failed',ENumToastType.ERROR);
                         }
-
+                        
                         const newConfig = createAxiosConfig(newToken);
                         const retryResponse = await makeRequest(newConfig, customParams);
 
@@ -169,7 +169,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
                         showToast(handleAxiosStatus(refreshError),ENumToastType.ERROR)
                     }
                 }
-                setError(error)
+                setError(handleAxiosStatus(error))
                 throw error;
             }
         } catch (error) {

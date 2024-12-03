@@ -30,6 +30,9 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const [selectCode, setSelectCode] = React.useState(false)
     const [requestFocusCode, setRequestFocusCode] = React.useState(false)
 
+    const code = zustandMMKVStorage.getItem('PrinterCode')
+    const initialFocus = !code;
+
     const [requestOpen, setRequestOpen ] = React.useState(false)
 
     const [loadingStates, setLoadingStates] = React.useState({
@@ -51,7 +54,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     // api call
     const APIGetOrder = apiFunction.GetOrder2(cartNo);
     const APIFinishPacking = apiFunction.FinishPacking(order);
-    const APIPrintLabelAgain = apiFunction.PrintLabelAgain([order.Code]);
+    const APIPrintLabelAgain = apiFunction.PrintLabelAgain();
 
 
 
@@ -141,7 +144,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     // Hoàn tất đơn hàng
     React.useEffect(() => {
-        console.log(APIFinishPacking.data)
+        // console.log(APIFinishPacking.data)
         if (APIFinishPacking.data) {
             if (APIFinishPacking.data.ObjectReturn || APIFinishPacking.data.ObjectReturn == 0) {
                 showToast("Hoàn tất đóng gói thành công", ENumToastType.SUCCESS)
@@ -186,6 +189,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setCodePrinter(parseCode)
         }
         else{
+           
             setTitleDialog("Thông báo")
             setShowDialog(true)
             setMessageDialog("Mã máy in không hợp lệ. Vui lòng quét lại mã QR")
@@ -205,6 +209,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setOrder(defaultOrder)
             setCodeOrder(null)
             setStatusCode(-1)
+            showToast("Vui lòng nhập vào mã đơn hàng",ENumToastType.WARNING)
+           
         }
     }
 
@@ -289,10 +295,26 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     }, [codePrinter]);
 
     //new
-    const handlePrintLabel = (order: MPackedOrder) => {
+    const handlePrintLabel  = async (order: MPackedOrder) => {
+        setRequestFocusCode(false)
         if(order.Code != 0){
             if(Validator.hasValue(codePrinter)){
-                APIPrintLabelAgain.fetchData();
+                try {
+                    const result = await APIPrintLabelAgain.fetchData(order);
+                    if(result){
+                        showToast("In vận đơn thành công ", ENumToastType.SUCCESS)
+                        setOrder(defaultOrder)
+                        setIsEditInput(false)
+                    }else{
+                         setShowDialog(true);
+                        setMessageDialog("Đã xảy ra lỗi khi IN VẬN ĐƠN");  
+                    }
+                } catch (error) {
+                    setShowDialog(true);
+                    setMessageDialog("Đã xảy ra lỗi khi IN VẬN ĐƠN");  
+                }
+                
+              
             }else{
                 setShowDialog(true);
                 setMessageDialog("Mã máy in không được để trống");  
@@ -300,13 +322,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         }
     }
 
-    React.useEffect(() => {
-        if (APIPrintLabelAgain.data) {
-                showToast("In vận đơn thành công ", ENumToastType.SUCCESS)
-                setOrder(defaultOrder)
-                setIsEditInput(false)
-        }
-    }, [APIPrintLabelAgain.data]);
+   
 
     // React.useEffect(() => {
     //     if(requestOpen){
@@ -403,7 +419,9 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                 <View style={styles.printerArea}>
                     <View style={styles.inputPrintArea}>
-                        <CCustomInput selectTextOnFocus={true} value={codePrinter} onBlurValue={(value) => handleGetPrintCode(value)} height={30} editable={true} showScanButton={true} label="Mã máy in" />
+                        <CCustomInput selectTextOnFocus={true}
+                            isFocus={initialFocus}
+                         value={codePrinter} onBlurValue={(value) => handleGetPrintCode(value)} height={30} editable={true} showScanButton={true} label="Mã máy in" />
                     </View>
                     {/* <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
                             <FontAwesomeIcon style={styles.iconPrinter} icon={faLockOpen}/>
