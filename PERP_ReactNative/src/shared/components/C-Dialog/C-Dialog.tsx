@@ -29,6 +29,20 @@ const CDialog: React.FC<CDialogProps> = ({
       onClose();
     }
   };
+
+  const renderContent = (content: string | React.ReactNode) => {
+    if (typeof content === 'string') {
+      return <Text numberOfLines={10} style={styles.modalText}>{content}</Text>;
+    }
+    return content;
+  };
+
+  const renderTitle = (titleContent: string | React.ReactNode) => {
+    if (typeof titleContent === 'string') {
+      return <Text style={styles.modalTitle}>{titleContent}</Text>;
+    }
+    return titleContent;
+  };
   
   return (
     <Modal
@@ -39,8 +53,8 @@ const CDialog: React.FC<CDialogProps> = ({
     >
       <View style={styles.centeredView}>
         <View style={styles.modalView}>
-          <Text style={styles.modalTitle}>{title}</Text>
-          <Text numberOfLines={10} style={styles.modalText}>{message}</Text>
+        {renderTitle(title)}
+        {renderContent(message)}
           <TouchableOpacity
             style={styles.button}
             onPress={handleOKPress}

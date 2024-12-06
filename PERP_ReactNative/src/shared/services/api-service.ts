@@ -15,18 +15,6 @@ export const useApiService = () => {
    */
   const authApi = {
 
-    Login: () => {
-      // {[email]: password}
-    return useApiHook<any>({
-      url: "https://fakestoreapi.com/auth/login",
-      method: API_METHOD_ENUM.POST,
-      params: {
-        "username": "johnd",
-        "password": "m38rmF$"
-      }
-    });
-  },
-    
     GetToken: (param:any) => {
         // {[email]: password}
       return useApiHook<TokenModel>({

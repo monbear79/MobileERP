@@ -77,7 +77,7 @@ const Validator = {
       dateString: string | Date | null | undefined, 
       format: 'full' | 'date' | 'time' = 'full'
     ): string => {
-      if (!dateString) return 'Chưa có thông tin';
+      if (!dateString) return null;
       
       try {
         const date = dateString instanceof Date 

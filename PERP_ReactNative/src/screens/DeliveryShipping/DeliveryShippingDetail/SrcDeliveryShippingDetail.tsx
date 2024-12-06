@@ -35,13 +35,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     const [checkUpdate, setCheckUpdate] = useState(false);
 
-    //loading
-    const [loadingStates, setLoadingStates] = React.useState({
-        GetShipper: false,
-        GetCartByShipper: false,
-        SentShipper: false,
-        DeleteCartShipper: false,
-    });
+   
 
     //Dialog
     const [showDialog, setShowDialog] = React.useState(false)
@@ -65,11 +59,19 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     // api call
 
-    const APIGetMobileProduct = apiFunction.GetShipper(route.params.item.Code);
+    const APIGetMobileProduct = apiFunction?.GetShipper(route.params.item.Code);
     const APIGetCartByShipper = apiFunction.GetCartByShipper(shipperOrder.Code);
-    const APISentShipper = apiFunction.SentShipper(cartNo);
+    const APISentShipper2 = apiFunction.SentShipper2();
     const APIDeleteCartShipper = apiFunction.DeleteCartShipper(shipperOrder.Code);
-    const APIUpdateCartShipper = apiFunction.UpdateCartShipper(shipperOrder);
+    const APIUpdateCartShipper = apiFunction?.UpdateCartShipper(shipperOrder);
+
+     //loading
+     const [loadingStates, setLoadingStates] = React.useState({
+        GetShipper: false,
+        GetCartByShipper: false,
+        SentShipper: false,
+        DeleteCartShipper: false,
+    });
 
 
     
@@ -86,7 +88,17 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     useEffect(() => {
         if (Validator.hasValue(cartNo.Order)) {
-            APISentShipper.fetchData();
+            const SentShipper2 =  async () => {
+                try {
+                  const result = await APISentShipper2.fetchData();
+                  console.log(result)
+                } catch (error) {
+                    showToast(`Đã xảy ra lỗi + ${error}`)
+                    handleBack();
+                }
+            }
+
+            SentShipper2();
         }
     }, [cartNo])
 
@@ -109,7 +121,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     // Sent Shipper
     useEffect(() => {
-        if (APISentShipper.data) {
+        if (APISentShipper2.data) {
             setCartNo(new MOrderShipSession())
             // APIGetCartByShipper.fetchData()
             // setSelectCode(true)
@@ -117,10 +129,10 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
             showToast("Lấy thành công đơn hàng cần giao", ENumToastType.SUCCESS);
             handleSound('success');
            
-            setListCartNo(prevList => [...prevList, APISentShipper.data]);
+            setListCartNo(prevList => [...prevList, APISentShipper2.data]);
         }
 
-    }, [APISentShipper.data])
+    }, [APISentShipper2.data])
 
     //delete
     // useEffect(() => {
@@ -141,12 +153,12 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         setLoadingStates(prev => ({
             ...prev,
             // GetCartByShipper: APIGetCartByShipper.loading,
-            SentShipper: APISentShipper.loading,
+            SentShipper: APISentShipper2.loading,
             // DeleteCartShipper: APIDeleteCartShipper.loading,
         }));
     }, [
         // APIGetCartByShipper.loading,
-         APISentShipper.loading,
+         APISentShipper2.loading,
         //   APIDeleteCartShipper.loading
         ]);
 
@@ -157,9 +169,9 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         //     setShowDialog(true)
         //     setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng: ${APIGetCartByShipper.error}`)
         // }
-        if (APISentShipper.error) {
+        if (APISentShipper2.error) {
           
-            showToast(`Đã xảy ra lỗi khi lấy đơn hàng: ${APISentShipper.error}`,ENumToastType.ERROR)
+            showToast(`Đã xảy ra lỗi khi lấy đơn hàng: ${APISentShipper2.error}`,ENumToastType.ERROR)
             // setCartNo(new MOrderShipSession)
             setRequestFocusCode(true)
             handleSound('error')
@@ -171,7 +183,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         // }
     }, [
         // APIGetCartByShipper.error,
-         APISentShipper.error,
+         APISentShipper2.error,
         //   APIDeleteCartShipper.error
         ])
 

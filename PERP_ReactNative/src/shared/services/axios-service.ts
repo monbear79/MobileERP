@@ -7,7 +7,7 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import { ENUM_SCREEN_NAME } from '../enum/screen-name.enum';
 import { useToast } from '../contexts/toast.context';
 import { ENumToastType } from '../enum/toast-type.enum';
-import { Alert } from 'react-native';
+
 
 
 type RequestPayload = {
@@ -76,6 +76,8 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         return 'Đã có lỗi xảy ra. Vui lòng thử lại.';
     };
 
+  
+
     // Config Headers
     const createAxiosConfig = (token?: string): AxiosRequestConfig => ({
         headers: {
@@ -86,6 +88,10 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
             'IME': ime ? JSON.parse(ime.toString()) : '',
             'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '', 
         },
+        // httpAgent:{
+        //     rejectUnauthorized: false
+        // }
+      
     });
 
     // Refresh Token
@@ -130,25 +136,22 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         return axios[method](url, finalParams, config);
     };
 
-
     // fetchData
     const fetchData = async (customParams?: any): Promise<T> => {
         setLoading(true);
         setError(null);
-
         try {
             console.log('fetchData called with params:', customParams ?? defaultParams);
             console.log("api:", url);
             console.log("IMEI",ime)
             console.log("printer:", printerCode);
-
             const token = zustandMMKVStorage.getItem('token');
+
             const config = token ? createAxiosConfig(token.toString()) : createAxiosConfig();
 
             try {
                 const response = await makeRequest(config, customParams);
                 setData(response.data);
-                // console.log(response.data)
                 return response.data;
             } catch (error) {
                 if (axios.isAxiosError(error) && error.response?.status === 401) {

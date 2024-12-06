@@ -45,17 +45,35 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
     "ListAPI": [
         {
             "Code": 50,
-            "Name": "Lấy thông tin chi tiết đặt hàng",
-            "Variable": "GetDomesticOrder",
-            "API": "http://172.16.10.86:75//qc/api/domesticorder/GetDomesticOrder"
+            "Name": "Lấy thông tin chi tiết đơn hàng",
+            "Variable": "GetDomesticOrderByCode",
+            "API": "http://172.16.10.86:75//qc/api/domesticorder/GetDomesticOrderByCode"
         },
         {
-            "Code": 51,
-            "Name": "Lấy danh sách sản phẩm đặt hàng",
-            "Variable": "GetListOrderProduct",
-            "API": "http://172.16.10.86:75//qc/api/domesticorder/GetListOrderProduct"
+          "Code": 51,
+          "Name": "Lấy danh sách hóa đơn phát hành",
+          "Variable": "GetListOrderInvoice",
+          "API": "http://172.16.10.86:75//qc/api/domesticorder/GetListOrderInvoice"
         },
-        
+        {
+          "Code": 51,
+          "Name": "Lấy chi tiết hóa đơn phát hành",
+          "Variable": "GetOrderInvoiceByCode",
+          "API": "http://172.16.10.86:75//qc/api/domesticorder/GetOrderInvoiceByCode"
+        },
+        {
+          "Code": 52,
+          "Name": "Cập nhật tình trạng đơn hàng",
+          "Variable": "UpdateInvoiceStatus",
+          "API": "http://172.16.10.86:75//qc/api/domesticorder/UpdateInvoiceStatus"
+        },
+        {
+          "Code": 52,
+          "Name": "Cập nhật số lượng sản phẩm nhận trong đơn hàng",
+          "Variable": "UpdateReceivedQuantityProduct",
+          "API": "http://172.16.10.86:75//qc/api/domesticorder/UpdateReceivedQuantityProduct"
+        },
+
     ]
 }
 

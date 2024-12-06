@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { ENUM_FUNCTION_NAME } from '@/shared/enum/function-name.enum';
-import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Image, Keyboard, Text, TouchableOpacity, View } from 'react-native';
 import { StyleSheet } from 'react-native';
 import { WIDTH } from '@/shared/utils/responsive';
 import { palette } from '@/theme/themes';
@@ -10,24 +10,311 @@ import { faList } from '@fortawesome/free-solid-svg-icons';
 import CCustomInput from '@/shared/components/C-CustomInput/CCustomInput';
 import FormContainerAnimated from '@/shared/components/C-FormContainerAnimated/FormContainerAnimated';
 import { ENUM_SCREEN_NAME } from '@/shared/enum/screen-name.enum';
+import useApiFunction from '@/shared/services/hooks/useApiFunction';
+import MDeliveryOrder from '../shared/models/M-DeliveryOrder.model';
+import Validator from '@/shared/utils/dataValidate';
+import MProductOrder from '../shared/models/M-ProductOrder.model';
+import { useToast } from '@/shared/contexts/toast.context';
+import { ENumToastType } from '@/shared/enum/toast-type.enum';
+import CLoading from '@/shared/components/C-Loading/C-Loading';
+import MReponseModel from '@/shared/models/M-Reponse.model';
+import CDialog from '@/shared/components/C-Dialog/C-Dialog';
 
 
 const SrcReceivingDetail: React.FC = ((props: any) => {
+    const itemInvoice = props.route.params
+   //api service
+    const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.DOMESTIC_RECEIVING__FUNCTION);
+    const apiFunction = useApiFunction(functionCache);
+    const APIGetOrderInvoiceByCode = apiFunction.GetOrderInvoiceByCode();
+    const APIUpdateReceivedQuantityProduct = apiFunction.UpdateReceivedQuantityProduct();
+    const APIUpdateInvoiceStatus = apiFunction.UpdateInvoiceStatus();
+
+    const [orderInvoice, setOrderInvoice] = React.useState(new MDeliveryOrder())
+    const [listProductOfInvoice, setListProductOfInvoice] = React.useState<MProductOrder[]>([])
+    const [product, setProduct] = React.useState(new MProductOrder());
+    const [loadingSearch,setLoadingSearch] = React.useState(false)
+    const [isKeyboardVisible, setKeyboardVisible] = React.useState(false);
+    const [selectCode, setSelectCode] = React.useState(false)
+    const [requestFocusCode, setRequestFocusCode] = React.useState(false)
+
+    const {showToast} = useToast();
+
+  const [loadingStates, setLoadingStates] = React.useState({
+    GetOrderInvoiceByCode: false,
+    SearchProduct: false,
+    UpdateReceivedQuantityProduct: false,
+    APIUpdateInvoiceStatus: false,
+  });
+  //Dialog
+  const [showDialog, setShowDialog] = React.useState(false)
+  const [messageDialog, setMessageDialog] = React.useState(null)
+  const [titleDialog, setTitleDialog] = React.useState('');
+
+  //#region  Effect
+  React.useEffect(() => {
+    const keyboardShowListener = Keyboard.addListener(
+        'keyboardDidShow',
+        () => setKeyboardVisible(true)
+    );
+    const keyboardHideListener = Keyboard.addListener(
+        'keyboardDidHide',
+        () => setKeyboardVisible(false)
+    );
+
+    return () => {
+        keyboardShowListener.remove();
+        keyboardHideListener.remove();
+    };
+}, []);
+
+  React.useEffect(() => {
+    setLoadingStates(prev => ({
+        ...prev,
+        GetOrderInvoiceByCode: APIGetOrderInvoiceByCode.loading,
+        UpdateReceivedQuantityProduct: APIUpdateReceivedQuantityProduct.loading,
+        SearchProduct: loadingSearch,
+        UpdateInvoiceStatus: APIUpdateInvoiceStatus.loading,
+    }));
+}, [APIGetOrderInvoiceByCode.loading, APIUpdateReceivedQuantityProduct.loading, loadingSearch,APIUpdateInvoiceStatus.loading]);
+
+  React.useEffect(() => {
+    if(itemInvoice && Validator.hasValue(itemInvoice.InvoiceNo)){
+      GetOrderInvoiceByCode(itemInvoice.InvoiceNo)
+    }
+  },[itemInvoice])
+
+  React.useEffect(() => {
+    const backAction = () => {
+        handleBack()
+        return true; // Ngăn chặn hành vi mặc định
+    };
+
+    const backHandler = BackHandler.addEventListener(
+        "hardwareBackPress",
+        backAction
+    );
+
+    return () => backHandler.remove();
+}, []);
+  //#endregion
+
+   //#region  API
+
+   const GetOrderInvoiceByCode = async (invoice: string) => {
+    try {
+        const result: MReponseModel = await  APIGetOrderInvoiceByCode.fetchData(invoice);
+        if(result){
+            if(result.ObjectReturn || result.StatusCode == 0){
+              setOrderInvoice(result.ObjectReturn)
+              setListProductOfInvoice(result.ObjectReturn.ListProduct)
+                if(APIGetOrderInvoiceByCode.loading == false){
+                    showToast("Lấy thông tin hóa đơn thành công",ENumToastType.SUCCESS)
+                }
+                if(result.ObjectReturn.Quantity === result.ObjectReturn.TotalReceivedQuantity){
+                  setShowDialog(true)
+                  const message = (
+                  <View>
+                      <Text style={{textAlign:'center',marginBottom:20}}>  Hóa đơn 
+                          <Text style={{color:palette.Black,fontWeight:'bold'}}> {result.ObjectReturn.InvoiceNo} </Text>
+                           Đã nhận đủ sản phẩm nên
+                          <Text style={{color:palette.Orange_500,fontWeight:'bold'}}> HOÀN TẤT NHẬN HÀNG </Text>
+                      </Text>
+                  </View>
+                  )
+                  setMessageDialog(message)
+              }
+            }
+            else{
+                if(Validator.hasValue(result.ErrorString)){
+                    setShowDialog(true)
+                    setMessageDialog(result.ErrorString);
+                    setTitleDialog('Lỗi')
+                }else{
+                    showToast("Đã xảy ra lỗi khi Lấy hóa đơn",ENumToastType.ERROR);
+                }
+            }
+        }
+    } catch (error) {
+        setTitleDialog('Lỗi')
+        setShowDialog(true)
+        setMessageDialog(error instanceof Error ? error.message : String(error));
+        handleBack();
+    }
+  }
+
+    const UpdateInvoiceStatus = async (orderInvoice: MDeliveryOrder,StatusID: number) => {
+      try {
+          const params = {
+            ListDTO: [orderInvoice],
+            StatusID: StatusID
+          }
+          const result: MReponseModel = await APIUpdateInvoiceStatus.fetchData(params);
+
+          if(result){
+            if(result.ObjectReturn == 0 || result.StatusCode == 0){
+              if(APIUpdateInvoiceStatus.loading == false){
+                if(StatusID == 4){
+                  showToast("Trả hóa đơn thành công",ENumToastType.SUCCESS);
+                }else if(StatusID == 6){
+                  showToast("Hoàn tất nhận hàng thành công",ENumToastType.SUCCESS);
+                }
+                handleBack();
+              }
+            }
+            else{
+                if(Validator.hasValue(result.ErrorString)){
+                  setTitleDialog('Lỗi')
+                    setShowDialog(true)
+                    setMessageDialog(result.ErrorString);
+                }else{
+                    showToast("Đã xảy ra lỗi khi Trả hóa đơn",ENumToastType.ERROR);
+                }
+            }
+        }
+    } catch (error) {
+      setTitleDialog('Lỗi')
+        setShowDialog(true)
+        setMessageDialog(error instanceof Error ? error.message : String(error));
+        handleBack();
+    }
+  }
+
+  const UpdateReceivedQuantityProduct = async (product: MProductOrder) => {
+    try {
+        const result: MReponseModel = await APIUpdateReceivedQuantityProduct.fetchData(product);
+
+        if(result){
+          if(result.ObjectReturn || result.StatusCode == 0){
+            setOrderInvoice(result.ObjectReturn)
+            setListProductOfInvoice(result.ObjectReturn.ListProduct)
+            setProduct(new MProductOrder());
+            if(APIGetOrderInvoiceByCode.loading == false){
+                showToast("Nhận sản phẩm thành công",ENumToastType.SUCCESS);
+            }
+            if(result.ObjectReturn.Quantity === result.ObjectReturn.TotalReceivedQuantity){
+              setShowDialog(true)
+              const message = (
+              <View>
+                  <Text style={{textAlign:'center',marginBottom:20}}>  Hóa đơn 
+                      <Text style={{color:palette.Black,fontWeight:'bold'}}> {result.ObjectReturn.InvoiceNo} </Text>
+                       Đã nhận đủ sản phẩm nên
+                      <Text style={{color:palette.Orange_500,fontWeight:'bold'}}> HOÀN TẤT NHẬN HÀNG </Text>
+                  </Text>
+              </View>
+              )
+              setMessageDialog(message)
+          }
+          }
+          else{
+              if(Validator.hasValue(result.ErrorString)){
+                setTitleDialog('Lỗi')
+                  setShowDialog(true)
+                  setMessageDialog(result.ErrorString);
+              }else{
+                  showToast("Đã xảy ra lỗi khi Nhận sản phẩm");
+              }
+          }
+      }
+  } catch (error) {
+    setTitleDialog('Lỗi')
+      setShowDialog(true)
+      setMessageDialog(error instanceof Error ? error.message : String(error));
+      handleBack();
+  }
+}
+//#endregion
+
+//#region Function
+
+  const handleSearchProduct = (barcode: string) => {
+    setSelectCode(false)
+    setRequestFocusCode(false)
+    if(Validator.hasValue(barcode)){
+
+      setLoadingSearch(true);
+      const searchBarcode = barcode.trim();
+    
+      // Simulate a 0.5-second delay
+      setTimeout(() => {
+        // Find the product with exactly matching barcode
+        const foundProduct = listProductOfInvoice.find(
+          product => product.Barcode === searchBarcode
+        );
+    
+        if (Validator.hasValue(foundProduct)) {
+          if (foundProduct.Quantity == foundProduct.ReceivedQuantity) {
+            setShowDialog(true)
+            setMessageDialog(`Sản phẩm ${foundProduct.Barcode} đã nhận đủ số lượng`)
+            setSelectCode(true)
+            setRequestFocusCode(true)
+          } else if (foundProduct.ReceivedQuantity < foundProduct.Quantity) {
+            setProduct(foundProduct);
+            showToast("Quét sản phẩm thành công", ENumToastType.SUCCESS);
+          }
+          setLoadingSearch(false);
+        } else {
+          setShowDialog(true)
+          const message = (<Text style={{textAlign:'center',marginBottom:20}}>Sản phẩm 
+            <Text style={{color:palette.Black,fontWeight:'bold'}}> {barcode} </Text>
+            <Text style={{color:palette.Orange_500,fontWeight:'bold'}}> KHÔNG </Text>
+           tồn tại trong hóa đơn</Text>)
+          setMessageDialog(message)
+          setLoadingSearch(false);
+          setSelectCode(true)
+          setRequestFocusCode(true)
+        }
+      }, 100);
+    }else{
+      showToast("Vui lòng quét sản phẩm nhận hàng")
+    }
+  };
+
+  const handleReceivedProduct = (product: MProductOrder) => {
+      if(product && product.Code > 0){
+        UpdateReceivedQuantityProduct(product);
+      }else{
+        showToast("Vui lòng quét để nhận sản phẩm")
+      }
+  }
+
+  const handleUpdateInvoiceStatus = (orderInvoice: MDeliveryOrder,status: number) => {
+    if(orderInvoice.Code > 0){
+      UpdateInvoiceStatus(orderInvoice,status);
+    }
+  }
+
+  const handleBack = () => {
+      props.navigation.goBack();
+      zustandMMKVStorage.setItem("orderInvoice",JSON.stringify(orderInvoice))
+  }
+
+  const onCloseDialog = () => {
+    setShowDialog(false)
+    if( !Validator.hasValue(orderInvoice.Code) || !Validator.hasValue(orderInvoice.InvoiceNo)){
+      props.navigation.goBack();
+      zustandMMKVStorage.setItem("orderInvoice",JSON.stringify(itemInvoice))
+    }
+  }
+//#endregion
+
     return(
       <View style={styles.container}>
+         <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
+         <CDialog visible={showDialog} onClose={() => onCloseDialog()} title={titleDialog} message={messageDialog} />
         {/* body1 */}
           <View style={{flexDirection:'column', gap: 5,borderBottomWidth: 1, borderStyle:'dotted'}}>
             <View style={styles.label}>
                 <Text  style={styles.labelWidth}>Nhà cung cấp</Text>
-                <Text style={{color:palette.Black, fontWeight:'bold'}}>:  NCCVN - Lê Mây</Text>
+                <Text style={{color:palette.Black, fontWeight:'bold'}}>:  {itemInvoice.SupplierName} </Text>
             </View>
             <View style={styles.label}>
                 <Text  style={styles.labelWidth}>Đăng ký giao</Text>
-                <Text  style={{color:palette.Black}}>:  <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>1231241232</Text> | 12/6/2022</Text>
+                <Text  style={{color:palette.Black}}>:  <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>{orderInvoice?.InvoiceNo}</Text> | {Validator.formatDate(orderInvoice?.InvoiceDate,'date')}</Text>
             </View>
             <View style={{flexDirection:'row',justifyContent:'space-between'}}>
                 <Text  style={{fontWeight:'bold',color:palette.Black}}>Thông tin nhận hàng</Text>
-                <TouchableOpacity style={styles.buttonKH} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.RECEIVING_DETAIL_SCREEN)}>
+                <TouchableOpacity style={styles.buttonKH} onPress={() => props.navigation.navigate(ENUM_SCREEN_NAME.RECEIVING_DETAIL_SCREEN,{...orderInvoice,SupplierName: itemInvoice.SupplierName})}>
                     <FontAwesomeIcon size={18} color={palette.Light_Blue} icon={faList} />
                     <Text style={[styles.label,{color:palette.Light_Blue, fontWeight:'500',marginTop:3}]}>Xem chi tiết</Text>
                 </TouchableOpacity>
@@ -36,72 +323,86 @@ const SrcReceivingDetail: React.FC = ((props: any) => {
                 <View style={styles.infoItem}>
                     <View style={styles.infoDetail}>
                       <Text style={styles.labelInfo}>SKU</Text>
-                      <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>:  10/10</Text>
+                      <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>:  {orderInvoice.ListProduct.filter(product => 
+                                        product.ReceivedQuantity !== null && product.ReceivedQuantity > 0
+                                    ).length} / {orderInvoice.SKU}</Text>
                     </View>
                     <View style={styles.infoDetail}>
                       <Text style={styles.labelInfo}>Số lượng</Text>
-                      <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>:  <Text style={{color:palette.Red_600}}>490</Text> / 500</Text>
+                      <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>:  <Text style={{color: orderInvoice.TotalReceivedQuantity < orderInvoice.Quantity ? palette.Red_600 : palette.DarkGreen}}>{orderInvoice.TotalReceivedQuantity ? orderInvoice.TotalReceivedQuantity : 0 }</Text> / {orderInvoice.Quantity}</Text>
                     </View>
                     <View style={styles.infoDetail}>
                       <Text style={styles.labelInfo}>Giá trị hóa đơn</Text>
-                      <Text style={{color:palette.Black,fontWeight:'bold'}}>:  50,000,000</Text>
+                      <Text style={{color:palette.Black,fontWeight:'bold'}}>:  {Math.floor(orderInvoice.AmountAfterVAT).toLocaleString('en-US')}</Text>
                     </View>
                 </View>
-                <View style={{width:WIDTH-230, backgroundColor:'yellow',padding:5}}>
+                {/* <View style={{width:WIDTH-230, backgroundColor:'yellow',padding:5}}>
                   <Text style={{color:palette.Black,fontWeight:'bold',fontStyle:'italic'}}>hàng quà tặng kèm theo sản phẩm là gấu bông, xe, hộp sữa</Text>
-                </View>
+                </View> */}
                 
             </View>
           </View>
       {/* body2 */}
             <View style={{marginTop:10}}>
-                <CCustomInput label='Quét sản phẩm nhận hàng' showScanButton={true}/>
-                <View style={styles.productItem2}>
-                  <Image
-                      resizeMode="cover"
-                      source={require('../../../assets/images/no-product.png')}
-                      style={styles.imageProduct}
-                  />
-                  <View >
-                    <Text style={{color:palette.Black}}>4947316154347 | 347 TPBVSK: Viên uống hỗ trợ bệnh tiểu đường Glucowel Bewel 45 viên</Text>
-                  </View>
-                </View>
-                <View>
-                  <View style={{flexDirection:'row',justifyContent:'space-between',paddingLeft:30,paddingRight:30}}>
-                      <View style={{alignItems:'center',marginLeft:30}}>
-                        <Text style={{color:palette.Black}}>Số lượng phải nhận</Text>
-                        <Text style={{fontSize:25,color:palette.Red_600,fontWeight:'bold'}}>30</Text>
-                      </View>
-                      <View style={{alignItems:'flex-end'}}>
-                        <Text style={{color:palette.Black}}>Đơn giá</Text>
-                        <Text style={{fontSize:25,color:palette.Black,fontWeight:'bold'}}>1,234,000</Text>
+                <CCustomInput label='Quét sản phẩm nhận hàng'
+                   isFocus={true} selectTextOnFocus={true}
+                   focusable={selectCode}  requestFocus={requestFocusCode}
+                 showScanButton={true} onBlurValue={handleSearchProduct}/>
+                {product && product.Code > 0 && <View>
+                  <View style={styles.productItem2}>
+                      <Image
+                          resizeMode="cover"
+                          source={product?.ImageThumb ? { uri: product.ImageThumb } : require('../../../assets/images/no-product.png')}
+                          style={styles.imageProduct}
+                      />
+                      <View >
+                        <Text style={{color:palette.Black}}>{product.Barcode} | {product.VNName}</Text>
                       </View>
                   </View>
-                  <View style={{flexDirection:'row',justifyContent:'space-between',paddingLeft:30,paddingRight:30,alignItems:'baseline'}}>
-                      <Text style={{color:palette.Black,alignItems:'center',marginLeft:30}}>Yêu cầu date tối thiếu</Text>
-                      <Text style={{fontSize:25,color:palette.Red_600,fontWeight:'bold'}}>12/12/2023</Text>
+
+                  <View>
+                    <View style={{flexDirection:'row',justifyContent:'space-between',paddingLeft:30,paddingRight:30}}>
+                        <View style={{alignItems:'center',marginLeft:30}}>
+                          <Text style={{color:palette.Black}}>Số lượng phải nhận</Text>
+                          <Text style={{fontSize:25,color:palette.Red_600,fontWeight:'bold'}}>{product.Quantity}</Text>
+                        </View>
+                        <View style={{alignItems:'flex-end'}}>
+                          <Text style={{color:palette.Black}}>Đơn giá</Text>
+                          <Text style={{fontSize:25,color:palette.Black,fontWeight:'bold'}}>{Math.floor(product.TotalAmountWithVAT).toLocaleString('en-US')}</Text>
+                        </View>
+                    </View>
+                    <View style={{flexDirection:'row',justifyContent:'space-between',paddingLeft:30,paddingRight:30,alignItems:'baseline'}}>
+                        <Text style={{color:palette.Black,alignItems:'center',marginLeft:30}}>Yêu cầu date tối thiếu</Text>
+                        <Text style={{fontSize:25,color:palette.Red_600,fontWeight:'bold'}}>{Validator.formatDate(product.DateMin,'date')}</Text>
+                    </View>
+                  {/* <View style={{backgroundColor:'yellow',padding:5,marginTop:5}}>
+                    <Text style={{color:palette.Black,fontWeight:'bold',fontStyle:'italic'}}>hàng quà tặng kèm theo sản phẩm là gấu bông, xe, hộp sữa</Text>
+                  </View> */}
                   </View>
-                 <View style={{backgroundColor:'yellow',padding:5,marginTop:5}}>
-                  <Text style={{color:palette.Black,fontWeight:'bold',fontStyle:'italic'}}>hàng quà tặng kèm theo sản phẩm là gấu bông, xe, hộp sữa</Text>
-                 </View>
-                </View>
-               
+                </View>}
             </View>
 
             <View style={styles.footer}>
-    <FormContainerAnimated show={true}>
+    <FormContainerAnimated show={!isKeyboardVisible}>
             <View style={styles.btnArea}>
-                <TouchableOpacity style={[styles.btnAction,{width:'29%'}]} >
+                <TouchableOpacity style={[styles.btnAction,{width:'29%'}]} onPress={handleBack}>
                     <Text style={[styles.textBtn]}>QUAY LẠI</Text>
                 </TouchableOpacity>
 
-            <TouchableOpacity style={[styles.btnAction,{width:'34%',backgroundColor:palette.Orange_500}]}>
+            <TouchableOpacity style={[styles.btnAction,{width:'34%',backgroundColor:palette.Orange_500}]} onPress={() => handleUpdateInvoiceStatus(orderInvoice,4)}>
               <Text style={styles.textBtn}>TRẢ HÓA ĐƠN</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btnAction,{width:'34%'}]} >
+          {orderInvoice.Quantity != orderInvoice.TotalReceivedQuantity ? ( <TouchableOpacity style={[styles.btnAction,{width:'34%'}]}  onPress={() => handleReceivedProduct(product)}>
                 <Text style={styles.textBtn}>F5</Text>
                 <Text style={styles.textBtn}>NHẬN SẢN PHẨM</Text>
             </TouchableOpacity>
+          ) :
+          <TouchableOpacity style={[styles.btnAction,{width:'34%'}]}  onPress={() => handleUpdateInvoiceStatus(orderInvoice,6)}>
+            <Text style={styles.textBtn}>F5</Text>
+            <Text style={styles.textBtn}>HOÀN TẤT NHẬN</Text>
+          </TouchableOpacity>
+          }
+
             </View>
     </FormContainerAnimated>
         </View>
