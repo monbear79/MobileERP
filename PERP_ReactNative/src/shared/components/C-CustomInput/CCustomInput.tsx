@@ -64,6 +64,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const [showSoftInputOnFocus, setShowSoftInputOnFocus] = useState(false)
     const [showPassword, setShowPassword] = useState(false);
     const [editableRequest, setEditableRequest] = useState(editable)
+    // Thêm state mới để kiểm soát việc blur
+    const [isScanningMode, setIsScanningMode] = useState(false);
    
 
     const formatNumber = (num: string) => {
@@ -109,6 +111,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
         if(value){
             setShowScanner(false)
             setValueInput(value)
+             // Bật trạng thái scanning để ngăn việc blur
+            setIsScanningMode(true)
             onBlurValue(value)
         }
         
@@ -156,16 +160,16 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     }, [lockChecked])
 
 
-    useEffect(() => {
-        const fetchShowKeyboard = async() => {
-            if(isFocus){
-                await setShowSoftInputOnFocus(false)
-            }
-            setShowSoftInputOnFocus(true)
-        } 
+    // useEffect(() => {
+    //     const fetchShowKeyboard = async() => {
+    //         if(isFocus){
+    //             await setShowSoftInputOnFocus(false)
+    //         }
+    //         setShowSoftInputOnFocus(true)
+    //     } 
 
-        fetchShowKeyboard()
-    }, [1])
+    //     fetchShowKeyboard()
+    // }, [1])
 
     useEffect(() => {
         if(requestFocus){
@@ -202,6 +206,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         selectTextOnFocus={selectTextOnFocus}
                         focusable={focusable}
                         keyboardType={keyboardType}
+                        showSoftInputOnFocus={false}
                         // editable={editable}
                        
                         style={[
@@ -220,10 +225,17 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {
-                            setIsFocusInput(false);
-                            if (onBlurValue) {
-                                onBlurValue(valueInput); // Gọi hàm khi blur
+                            // Chỉ thực sự blur khi không ở chế độ scanning
+                            if (!isScanningMode) {
+                                setIsFocusInput(false);
+                                if (onBlurValue) {
+                                    onBlurValue(valueInput);
+                                }
                             }
+                            // Tắt chế độ scanning sau một khoảng thời gian ngắn
+                            setTimeout(() => {
+                                setIsScanningMode(false);
+                            }, 300);
                         }}
                         onChangeText={handleChangeText} // Xử lý thay đổi giá trịas
                     />

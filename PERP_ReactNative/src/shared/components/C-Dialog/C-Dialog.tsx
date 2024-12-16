@@ -50,6 +50,9 @@ const CDialog: React.FC<CDialogProps> = ({
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
+
+      hardwareAccelerated={true}
+      statusBarTranslucent={true}
     >
       <View style={styles.centeredView}>
         <View style={styles.modalView}>
@@ -79,6 +82,7 @@ const styles = StyleSheet.create({
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: 'rgba(0, 0, 0, 0.5)',
+
     },
     modalView: {
       width: Dimensions.get('window').width - 50,

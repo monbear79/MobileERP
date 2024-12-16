@@ -1,4 +1,4 @@
-import { BackHandler, Button, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { BackHandler, Button, Dimensions, Image, Keyboard, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native"
 import * as React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome'
 import { faCancel, faCheck, faQrcode, faTrash } from '@fortawesome/free-solid-svg-icons';
@@ -22,6 +22,9 @@ import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { palette } from "@/theme/themes";
 import useSound from "@/shared/services/hooks/useSound";
+import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList";
+import MReponseModel from "@/shared/models/M-Reponse.model";
+import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/FormContainerAnimated";
 
 
 const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ route, navigation }) => {
@@ -47,6 +50,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     const [selectCode, setSelectCode] = React.useState(false)
     const [requestFocusCode, setRequestFocusCode] = React.useState(false)
+    const [isKeyboardVisible, setKeyboardVisible] = React.useState(false);
 
     //toast
     const { showToast } = useToast();
@@ -58,27 +62,29 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     const apiFunction = useApiFunction(functionCache);
 
     // api call
-
-    const APIGetMobileProduct = apiFunction?.GetShipper(route.params.item.Code);
-    const APIGetCartByShipper = apiFunction.GetCartByShipper(shipperOrder.Code);
-    const APISentShipper2 = apiFunction.SentShipper2();
+    const shipperCode = route.params.item.Code;
+    const APIGetShipper2 = apiFunction.GetShipper2();
+    // const APIGetCartByShipper = apiFunction.GetCartByShipper(shipperOrder.Code);
+    const APISentShipper2 = apiFunction.SentShipper2(cartNo);
     const APIDeleteCartShipper = apiFunction.DeleteCartShipper(shipperOrder.Code);
-    const APIUpdateCartShipper = apiFunction?.UpdateCartShipper(shipperOrder);
+    const APIUpdateCartShipper2 = apiFunction.UpdateCartShipper2(shipperOrder);
+
+    const APIRemoveCartByShipper2 = apiFunction.RemoveCartByShipper2();
 
      //loading
      const [loadingStates, setLoadingStates] = React.useState({
-        GetShipper: false,
-        GetCartByShipper: false,
-        SentShipper: false,
+        GetShipper2: false,
+        SentShipper2: false,
+        UpdateCartShipper2: false,
+        RemoveCartByShipper2: false,
         DeleteCartShipper: false,
     });
 
-
-    
-
     useEffect(() => {
-        APIGetMobileProduct.fetchData();
-    }, [])
+        if(shipperCode && shipperCode > 0){
+            APIGetShipper2.fetchData(shipperCode);
+        }
+    }, [shipperCode])
 
     // useEffect(() => {
     //     if (shipperOrder && shipperOrder.Code > 0) {
@@ -90,10 +96,13 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         if (Validator.hasValue(cartNo.Order)) {
             const SentShipper2 =  async () => {
                 try {
-                  const result = await APISentShipper2.fetchData();
-                  console.log(result)
+                    // console.log(cartNo)
+                  const result = await APISentShipper2.fetchData(cartNo);
+                //   console.log(result)
                 } catch (error) {
-                    showToast(`Đã xảy ra lỗi + ${error}`)
+                    setShowDialog(true);
+                    setMessageDialog(`Đã xảy ra lỗi + ${error}`)
+                   
                     handleBack();
                 }
             }
@@ -103,11 +112,15 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     }, [cartNo])
 
     useEffect(() => {
-        if (APIGetMobileProduct.data) {
+        if (APIGetShipper2.data) {
             setShipper(shiperCache)
-            setShipperOrder(APIGetMobileProduct.data)
+            console.log("data: ",APIGetShipper2.data)
+            setShipperOrder(APIGetShipper2.data)
+            if(Validator.hasListValue(APIGetShipper2.data.ListOrder)){
+                setListCartNo(APIGetShipper2.data.ListOrder)
+            }
         }
-    }, [APIGetMobileProduct.data])
+    }, [APIGetShipper2.data])
 
     // Cart by Shipper
     // useEffect(() => {
@@ -135,13 +148,13 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     }, [APISentShipper2.data])
 
     //delete
-    // useEffect(() => {
-    //     if (APIDeleteCartShipper.data) {
-    //         showToast("Xóa đợt giao hàng thành công !", ENumToastType.SUCCESS)
-    //         setCartNo(new MOrderShipSession)
-    //     }
+    useEffect(() => {
+        if (APIDeleteCartShipper.data) {
+            showToast("Xóa đợt giao hàng thành công !", ENumToastType.SUCCESS)
+            setCartNo(new MOrderShipSession)
+        }
 
-    // }, [APIDeleteCartShipper.data])
+    }, [APIDeleteCartShipper.data])
 
     //update
     // useEffect(() => {
@@ -152,39 +165,59 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     useEffect(() => {
         setLoadingStates(prev => ({
             ...prev,
-            // GetCartByShipper: APIGetCartByShipper.loading,
-            SentShipper: APISentShipper2.loading,
-            // DeleteCartShipper: APIDeleteCartShipper.loading,
+            GetShipper2: APIGetShipper2.loading,
+            SentShipper2: APISentShipper2.loading,
+            RemoveCartByShipper2: APIRemoveCartByShipper2.loading,
+            UpdateCartShipper2: APIUpdateCartShipper2.loading,
+            DeleteCartShipper: APIDeleteCartShipper.loading,
         }));
     }, [
         // APIGetCartByShipper.loading,
-         APISentShipper2.loading,
-        //   APIDeleteCartShipper.loading
+        APIGetShipper2.loading,
+        APISentShipper2.loading,
+        APIRemoveCartByShipper2.loading,
+        APIUpdateCartShipper2.loading,
+          APIDeleteCartShipper.loading
         ]);
 
     //lỗi server
     useEffect(() => {
-        // if (APIGetCartByShipper.error) {
-        //     setTitleDialog('Lỗi Server')
-        //     setShowDialog(true)
-        //     setMessageDialog(`Đã xảy ra lỗi khi lấy danh sách đơn hàng: ${APIGetCartByShipper.error}`)
-        // }
+        if (APIGetShipper2.error) {
+            setTitleDialog('Lỗi Server')
+            setShowDialog(true)
+            setMessageDialog(`Đã xảy ra lỗi khi lấy Đơn vị vận chuyển: ${APIGetShipper2.error}`)
+        }
+
         if (APISentShipper2.error) {
-          
-            showToast(`Đã xảy ra lỗi khi lấy đơn hàng: ${APISentShipper2.error}`,ENumToastType.ERROR)
-            // setCartNo(new MOrderShipSession)
+            setShowDialog(true);
+            setMessageDialog(`Đã xảy ra lỗi khi lấy đơn hàng cần giao: ${APISentShipper2.error}`);
+            setTitleDialog("Lỗi Server");
             setRequestFocusCode(true)
             handleSound('error')
         }
-        // if (APIDeleteCartShipper.error) {
-        //     setShowDialog(true)
-        //     setTitleDialog('Lỗi Server')
-        //     setMessageDialog(`Đã xảy ra lỗi khi Xóa đợt giao hàng: ${APIDeleteCartShipper.error}`)
-        // }
+        if (APIRemoveCartByShipper2.error) {
+            setShowDialog(true);
+            setMessageDialog(`Đã xảy ra lỗi khi xóa Đơn hàng: ${APIRemoveCartByShipper2.error}`);
+            setTitleDialog("Lỗi Server");
+            setRequestFocusCode(true)
+        }
+        if (APIUpdateCartShipper2.error) {
+            setShowDialog(true)
+            setTitleDialog('Lỗi Server')
+            setMessageDialog(`Đã xảy ra lỗi Hoàn tất đợt giao hàng: ${APIUpdateCartShipper2.error}`)
+        }
+        if (APIDeleteCartShipper.error) {
+            setShowDialog(true)
+            setTitleDialog('Lỗi Server')
+            setMessageDialog(`Đã xảy ra lỗi khi Xóa đợt giao hàng: ${APIDeleteCartShipper.error}`)
+        }
     }, [
         // APIGetCartByShipper.error,
+         APIGetShipper2.error,
          APISentShipper2.error,
-        //   APIDeleteCartShipper.error
+         APIRemoveCartByShipper2.error,
+         APIUpdateCartShipper2.error,
+         APIDeleteCartShipper.error
         ])
 
 
@@ -204,10 +237,110 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         return () => backHandler.remove();
     }, []);
 
+     React.useEffect(() => {
+        const keyboardShowListener = Keyboard.addListener(
+            'keyboardDidShow',
+            () => setKeyboardVisible(true)
+        );
+        const keyboardHideListener = Keyboard.addListener(
+            'keyboardDidHide',
+            () => setKeyboardVisible(false)
+        );
+    
+        return () => {
+            keyboardShowListener.remove();
+            keyboardHideListener.remove();
+        };
+    }, []);
+
+    //#region  API
+    const DeleteCartShipper = async (shipper: MShipperOrder) => {
+        try {
+             await  APIDeleteCartShipper.fetchData(shipper.Code);
+             if(APIDeleteCartShipper.loading == false && !APIDeleteCartShipper.error){
+                            showToast("Xóa đợt giao hàng thành công",ENumToastType.SUCCESS)
+                            APIGetShipper2.fetchData(shipperCode);
+            }
+        } catch (error) {
+            setTitleDialog('Lỗi')
+            setShowDialog(true)
+            setMessageDialog(error instanceof Error ? error.message : String(error));
+            handleBack();
+        }
+    }
+        const UpdateCartShipper2 = async (shipper: MShipperOrder) => {
+            try {
+                 await  APIUpdateCartShipper2.fetchData({ShipSession: shipper.Code});
+                 if(APIUpdateCartShipper2.loading == false && !APIUpdateCartShipper2.error){
+                                showToast("Hoàn tất giao hàng thành công",ENumToastType.SUCCESS)
+                                APIGetShipper2.fetchData(shipperCode);
+                }
+                // if(result){
+                //     if(result.ObjectReturn || result.StatusCode == 0){
+                //         if(APIUpdateCartShipper2.loading == false){
+                //             showToast("Hoàn tất đơn hàng thành công",ENumToastType.SUCCESS)
+                //             setListCartNo([])
+                //         }
+                //     }
+                //     else{
+                //         if(Validator.hasValue(result.ErrorString)){
+                //             setShowDialog(true)
+                //             setMessageDialog(result.ErrorString);
+                //             setTitleDialog('Lỗi')
+                //         }else{
+                //             showToast("Đã xảy ra lỗi khi Hoàn tất đơn hàng",ENumToastType.ERROR);
+                //         }
+                //     }
+                // }
+            } catch (error) {
+                setTitleDialog('Lỗi')
+                setShowDialog(true)
+                setMessageDialog(error instanceof Error ? error.message : String(error));
+                handleBack();
+            }
+        }
+
+        const RemoveCartByShipper2 = async (order: MPackedOrder) => {
+            try {
+                const param = {CartID:order.Code, ShipSession: order.ShipSession}
+                await  APIRemoveCartByShipper2.fetchData(param);
+                if(APIRemoveCartByShipper2.loading == false && !APIRemoveCartByShipper2.error){
+                    showToast("Xóa thành công đơn hàng",ENumToastType.SUCCESS)
+                    APIGetShipper2.fetchData(shipperCode);
+                }
+                // if(result){
+                //     if(result.ObjectReturn || result.StatusCode == 0){
+                
+                //         if(APIRemoveCartByShipper2.loading == false){
+                //             showToast("Xóa thành công đơn hàng",ENumToastType.SUCCESS)
+                //         }
+                    
+                //     }
+                //     else{
+                //         if(Validator.hasValue(result.ErrorString)){
+                //             setShowDialog(true)
+                //             setMessageDialog(result.ErrorString);
+                //             setTitleDialog('Lỗi')
+                //         }else{
+                //             showToast("Đã xảy ra lỗi khi Lấy hóa đơn",ENumToastType.ERROR);
+                //         }
+                //     }
+                // }
+            } catch (error) {
+                setTitleDialog('Lỗi')
+                setShowDialog(true)
+                setMessageDialog(error instanceof Error ? error.message : String(error));
+                handleBack();
+            }
+        }
+
+
+    //#endregion
+
     const handleGetCartNo = (value: string) => {
         setSelectCode(false)
         setRequestFocusCode(false)
-        if (Validator.hasValue(value)) {
+        if (value) {
             setCartNo({ ...new MOrderShipSession, Order: value, ShipSession: shipperOrder.Code })
         } else {
             setCartNo(new MOrderShipSession())
@@ -234,10 +367,8 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     const handleComplete = async (ship: MShipperOrder) => {
         if (ship) {
+            UpdateCartShipper2(ship)
             setIsShowPopDelete(false)
-            
-            await APIUpdateCartShipper.fetchData(ship)
-            setListCartNo([])
         }
     }
 
@@ -251,11 +382,24 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     }
 
     const handleDeleteProduct = async (item: any) => {
+        console.log(item)
         setIsShowPopDelete(false)
-        setListCartNo([])
-        // await APIDeleteCartShipper.fetchData();
-        // await APIGetMobileProduct.fetchData()
+       if(item.Code > 0){
+        DeleteCartShipper(item)
+       }
+      
     };
+
+    const handleRemoveCart = (item: MPackedOrder) => {
+        if(item &&  shipperOrder.Code > 0 && item.Code > 0){
+            item.ShipSession = shipperOrder.Code
+            RemoveCartByShipper2(item)
+        }else{
+            setShowDialog(true)
+            setTitleDialog("Lỗi")
+            setMessageDialog("Thông tin đơn hàng hoặc đơn vị vận chuyển không chính xác!");
+        }
+    }
 
 
     return (
@@ -282,7 +426,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                                 </TouchableOpacity>
                                 <TouchableOpacity
                                     style={[styles.button, styles.btnDeleteDialog]}
-                                    onPress={() => handleDeleteProduct(itemDelete)}
+                                    onPress={() => handleDeleteProduct(shipperOrder)}
                                 >
                                     <FontAwesomeIcon icon={faTrash} color="white" />
                                     <Text style={styles.buttonText}>ĐỒNG Ý</Text>
@@ -358,18 +502,30 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
             {/* Danh sách đơn hàng cần giao */}
             <View style={styles.area}>
-                <Text style={styles.title}>Danh sách đơn hàng cần giao</Text>
-                <View style={styles.orderListArea}>
+                <Text style={styles.title}>Danh sách đơn hàng cần giao:  <Text>{listCartNo.length > 0 ? listCartNo.length : 0}</Text> </Text>
+                {/* <View style={styles.orderListArea}> */}
                     {listCartNo.length === 0 ? (
-                        <Text style={styles.noDataText}>Không tìm thấy dữ liệu</Text>
+                        <Text style={styles.noDataText}>Không có dữ liệu</Text>
                     ) : (
-                        <CCustomList data={listCartNo} textField="CartNo" type={100} />
+                        <CCustomSwipeList data={listCartNo} hasSearch={false} hasTitleHeader={false} showEditBtn={false} height={280} showDialog={false}
+                        callBackDelete={(value) => handleRemoveCart(value)}
+                        customRenderItem={({item}) => (
+                            <View style={{flexDirection:'row',justifyContent:'space-between', alignItems:'center',height:50,
+                                                      backgroundColor:'white',
+                                                      borderBottomWidth:1
+                                                      }}>
+                                <Text style={{color:'black'}}>{item.CartNo}</Text>
+                            </View>
+                        )}
+                        />
                     )}
-                </View>
+                {/* </View> */}
             </View>
 
 
             {/* Các nút Action */}
+            <View style={styles.footer}>
+    <FormContainerAnimated show={!isKeyboardVisible}>
             <View style={styles.btnArea}>
                 <TouchableOpacity onPress={() => handleBack()} style={[styles.btnAction, styles.btnBack]}>
                     <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
@@ -381,6 +537,9 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                     <Text style={styles.textBtn}>HOÀN TẤT</Text>
                 </TouchableOpacity>
             </View>
+            </FormContainerAnimated>
+            </View>
+
         </View>
 
     )

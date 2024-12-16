@@ -79,20 +79,23 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
   
 
     // Config Headers
-    const createAxiosConfig = (token?: string): AxiosRequestConfig => ({
-        headers: {
+    const createAxiosConfig = (token?: string): AxiosRequestConfig => {
+        const headerConfig = {
             ...headers,
             'Content-Type': formData ? 'multipart/form-data' : 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',
             'Company': company ? JSON.parse(company.toString()) : 1,
             'IME': ime ? JSON.parse(ime.toString()) : '',
             'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '', 
-        },
-        // httpAgent:{
-        //     rejectUnauthorized: false
-        // }
-      
-    });
+        };
+    
+        // Log toàn bộ header
+        console.log('Headers:', JSON.stringify(headerConfig, null, 2));
+    
+        return {
+            headers: headerConfig
+        };
+    };
 
     // Refresh Token
     const refreshToken = async (): Promise<string> => {
@@ -143,8 +146,9 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         try {
             console.log('fetchData called with params:', customParams ?? defaultParams);
             console.log("api:", url);
-            console.log("IMEI",ime)
-            console.log("printer:", printerCode);
+            // console.log("IMEI",ime)
+            // console.log("printer:", printerCode);
+            // console.log("Company")
             const token = zustandMMKVStorage.getItem('token');
 
             const config = token ? createAxiosConfig(token.toString()) : createAxiosConfig();
