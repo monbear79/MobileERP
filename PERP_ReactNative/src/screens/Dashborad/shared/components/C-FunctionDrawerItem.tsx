@@ -19,19 +19,15 @@ interface CFunctionDashboardItemProps {
   
 const CFunctionDrawerItem : React.FC<CFunctionDashboardItemProps> = ({ dataFunction, navigation }) => {
 
-    const handleFormat = (dataFunction) => {
-        if(dataFunction && dataFunction.DLLPackage === ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION){
-            return dataFunction
-        }else{
-            return null
-        }
-    }
-
-    //api service
-    const dataFormat = handleFormat(dataFunction)
-    const apiFunction = useApiFunction(dataFormat,false);
-    // api call
-    const APICheckShiftOpen = apiFunction?.CheckShiftOpen();
+    const apiFunction = useApiFunction(
+        dataFunction && dataFunction.DLLPackage === ENUM_FUNCTION_NAME.ONLINE_MARKETPLACE_FUNCTION 
+            ? dataFunction 
+            : null, 
+        false
+    );
+    
+    // Luôn gọi hook này
+    const APICheckShiftOpen = null;
 
     //value
     const shift = new MShiftModel();

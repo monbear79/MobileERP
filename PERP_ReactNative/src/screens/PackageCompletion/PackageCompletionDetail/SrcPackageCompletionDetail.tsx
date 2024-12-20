@@ -77,6 +77,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu: ${APIGetOrder.error}`)
             setTitleDialog("Lỗi Server")
             handleSound('error')
+            setRequestFocusCode(true)
         }
         if (APIFinishPacking.error) {
             
@@ -94,22 +95,14 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setMessageDialog(`Đã xảy ra lỗi khi In Vận Đơn: ${APIPrintLabelAgain.error}`)
             setTitleDialog("Lỗi Server")
         }
-        setOrder(defaultOrder)
-        setCodeOrder("")
+        setOrder({...defaultOrder})
+        // setSelectCode(true)
+        setCodeOrder('')
         setIsEditInput(false)
     }, [APIGetOrder.error, APIFinishPacking.error,APIPrintLabelAgain.error])
 
     //Init UI
-    React.useEffect(() => {
-        if (cartNo) {
-            // try {
-                APIGetOrder.fetchData();
-            // } catch (error) {
-            //     Alert.alert(error)
-            // }
-           
-        }
-    }, [cartNo])
+   
 
     //Lấy đơn hàng
     React.useEffect(() => {
@@ -118,13 +111,14 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 if (APIGetOrder.data.StatusCode == 0) {
                     setOrder(APIGetOrder.data.ObjectReturn);
                     showToast("Tìm đơn hàng thành công", ENumToastType.SUCCESS)
+                    setRequestFocusCode(true)
                     setIsEditInput(true)
                 } else if (APIGetOrder.data.StatusCode == 1) {
                     setOrder(APIGetOrder.data.ObjectReturn);
                     setMessageDialog("Đơn hàng đã hoàn tất")
                     setShowDialog(true)
                     setTitleDialog("Hoàn tất")
-                    setSelectCode(true)
+                    // setSelectCode(true)
    
                 }
                 handleSound('success')
@@ -135,7 +129,9 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             } else {
                 //set lại value đã nhập cho trường hợp cập nhật
                 setOrder({ ...defaultOrder, CartNo: cartNo })
-                showToast(`không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`, ENumToastType.ERROR)
+                setShowDialog(true)
+                setTitleDialog("Lỗi Server")
+                setMessageDialog(`không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`)
                 setRequestFocusCode(true)
                 handleSound('error')
             }
@@ -199,18 +195,18 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     //#endregion
 
     //#region  function
-    const handleCartNo = (cartNo: string) => {
+    const handleCartNo = async (cartNo: string) => {
         setSelectCode(false)
         setRequestFocusCode(false)
         if (Validator.hasValue(cartNo)) {
             setCartNo(cartNo)
+            await APIGetOrder.fetchData(cartNo);
         } else {
             setCartNo(cartNo)
             setOrder(defaultOrder)
             setCodeOrder(null)
             setStatusCode(-1)
-            showToast("Vui lòng nhập vào mã đơn hàng",ENumToastType.WARNING)
-           
+            showToast("Vui lòng nhập vào mã đơn hàng")
         }
     }
 
@@ -301,14 +297,17 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             if(Validator.hasValue(codePrinter)){
                 try {
                     const result = await APIPrintLabelAgain.fetchData(order);
-                    if(result){
+                    // if(result){
+                    if(APIPrintLabelAgain.loading == false && !APIPrintLabelAgain.error){
                         showToast("In vận đơn thành công ", ENumToastType.SUCCESS)
                         setOrder(defaultOrder)
-                        setIsEditInput(false)
-                    }else{
-                         setShowDialog(true);
-                        setMessageDialog("Đã xảy ra lỗi khi IN VẬN ĐƠN");  
                     }
+                        
+                    //     setIsEditInput(false)
+                    // }else{
+                    //      setShowDialog(true);
+                    //     setMessageDialog("Đã xảy ra lỗi khi IN VẬN ĐƠN");  
+                    // }
                 } catch (error) {
                     setShowDialog(true);
                     setMessageDialog("Đã xảy ra lỗi khi IN VẬN ĐƠN");  

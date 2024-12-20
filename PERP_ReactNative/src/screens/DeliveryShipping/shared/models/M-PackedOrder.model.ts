@@ -11,4 +11,5 @@ export default class MPackedOrder{
     Cellphone: string = ''
     Address: string = ''
     ChannelName: string = ''
+    ShipSession: number = null
 }

@@ -11,7 +11,7 @@ const styles = StyleSheet.create({
     container:{
         padding: 7,
         backgroundColor: 'white',
-        height: getHeight()
+        flex:1
     },
     area:{
         marginBottom: 10
@@ -57,19 +57,22 @@ const styles = StyleSheet.create({
         fontSize: 14
     },
 
-    orderListArea:{
-        height: getHeight() - 310
-    },
+   
 
-    btnArea:{
-        width: '100%',
-        backgroundColor: 'white',
-        flexDirection:'row',
-        justifyContent: 'space-between',
-        alignItems:'center',
-        gap: 5
-
-    },
+    footer:{
+        position:'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor:'white',
+        padding: 10,
+      },
+      btnArea: {
+        flexDirection: 'row',
+        justifyContent:'space-between',
+        width:'100%',
+        gap:5
+      },
     btnAction:{
         backgroundColor:palette.DarkGreen,
         height: 40,
