@@ -17,6 +17,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faPrint } from "@fortawesome/free-solid-svg-icons";
 import { s } from "@/shared/utils/responsive";
 import useSound from "@/shared/services/hooks/useSound";
+import MReponseModel from "@/shared/models/M-Reponse.model";
 
 const SrcPackageCompletion: React.FC = (props: any) => {
 
@@ -29,7 +30,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     const [isEditInput, setIsEditInput] = React.useState(false)
     const [selectCode, setSelectCode] = React.useState(false)
     const [requestFocusCode, setRequestFocusCode] = React.useState(false)
-
+    const [requestFocusPrintCode, setRequestFocusPrintCode] = React.useState(false)
+    
     const code = zustandMMKVStorage.getItem('PrinterCode')
     const initialFocus = !code;
 
@@ -42,6 +44,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     });
     //Dialog
     const [showDialog, setShowDialog] = React.useState(false)
+    const [showDialogUpdate, setShowDialogUpdate] = React.useState(false)
     const [messageDialog, setMessageDialog] = React.useState('')
     const [titleDialog, setTitleDialog] = React.useState('')
     //toast
@@ -77,28 +80,29 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             setMessageDialog(`Đã xảy ra lỗi khi lấy dữ liệu: ${APIGetOrder.error}`)
             setTitleDialog("Lỗi Server")
             handleSound('error')
-            setRequestFocusCode(true)
+            setRequestFocusCode(true);
+            setIsEditInput(false)
+            setCodeOrder('');
         }
         if (APIFinishPacking.error) {
             
-            setOrder(defaultOrder)
-            setCodeOrder(null)
-            setStatusCode(-1)
+            // setOrder(defaultOrder)
+            // setCodeOrder(null)
+            // setStatusCode(-1)
 
             //message
-            setShowDialog(true)
+            setShowDialogUpdate(true)
             setTitleDialog("Lỗi Server")
             setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.error}`)
         }
         if (APIPrintLabelAgain.error) {
-            setShowDialog(true)
+            setShowDialogUpdate(true)
             setMessageDialog(`Đã xảy ra lỗi khi In Vận Đơn: ${APIPrintLabelAgain.error}`)
             setTitleDialog("Lỗi Server")
         }
-        setOrder({...defaultOrder})
+        // setOrder({...defaultOrder})
         // setSelectCode(true)
-        setCodeOrder('')
-        setIsEditInput(false)
+       
     }, [APIGetOrder.error, APIFinishPacking.error,APIPrintLabelAgain.error])
 
     //Init UI
@@ -111,13 +115,13 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 if (APIGetOrder.data.StatusCode == 0) {
                     setOrder(APIGetOrder.data.ObjectReturn);
                     showToast("Tìm đơn hàng thành công", ENumToastType.SUCCESS)
-                    setRequestFocusCode(true)
                     setIsEditInput(true)
                 } else if (APIGetOrder.data.StatusCode == 1) {
                     setOrder(APIGetOrder.data.ObjectReturn);
                     setMessageDialog("Đơn hàng đã hoàn tất")
                     setShowDialog(true)
                     setTitleDialog("Hoàn tất")
+                    setRequestFocusCode(true)
                     // setSelectCode(true)
    
                 }
@@ -128,12 +132,11 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
             } else {
                 //set lại value đã nhập cho trường hợp cập nhật
-                setOrder({ ...defaultOrder, CartNo: cartNo })
                 setShowDialog(true)
                 setTitleDialog("Lỗi Server")
                 setMessageDialog(`không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`)
-                setRequestFocusCode(true)
                 handleSound('error')
+                setOrder({ ...defaultOrder, CartNo: cartNo })
             }
         }
     }, [APIGetOrder.data]);
@@ -148,8 +151,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 setIsEditInput(false)
             } else {
                 //show dialog
+                setShowDialogUpdate(true)
                 setTitleDialog("Lỗi Server")
-                setShowDialog(true)
                 setMessageDialog(`Đã xảy ra lỗi khi Hoàn tất đóng gói: ${APIFinishPacking.data.ErrorString}`)
             }
         }
@@ -211,7 +214,6 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     }
 
     const handleGetOrderPacked = (value: any, fieldName: string) => {
-
         setOrder(prev => ({
             ...prev,
             [fieldName]: value
@@ -237,10 +239,15 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
     }
 
-    const handleCloseDialog = () => {
+    const handleCloseDialog = (isFocusPrintCode: boolean) => {
         setShowDialog(false); // Đóng modal
-        setRequestOpen(true)
+        if(isFocusPrintCode){
+            setRequestFocusPrintCode(true)
+        }else{
+            setRequestFocusCode(true);
+        }
     };
+
 
     const handleCheckInfo = () => {
         if(order.WeightReal && order.NoOfPackage > 0 && codePrinter) {
@@ -268,15 +275,16 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     // }
 
     const handleGetPrintCode = React.useCallback(async (data) => {
+        setRequestFocusPrintCode(false)
         if (data) {
             zustandMMKVStorage.setItem('PrinterCode', JSON.stringify(data));
             setCodePrinter(data);
             showToast('Lấy Mã máy in thành công', 1);
         } else {
-            setCodePrinter(data);
-            setShowDialog(true);
-            setMessageDialog("Mã máy không được để trống");
-            setTitleDialog("Lỗi");
+            if(codePrinter){
+                setCodePrinter(data);
+            }
+           showToast('Vui lòng nhập vào mã máy');
         }
     }, []);
 
@@ -296,21 +304,25 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         if(order.Code != 0){
             if(Validator.hasValue(codePrinter)){
                 try {
-                    const result = await APIPrintLabelAgain.fetchData(order);
-                    // if(result){
-                    if(APIPrintLabelAgain.loading == false && !APIPrintLabelAgain.error){
-                        showToast("In vận đơn thành công ", ENumToastType.SUCCESS)
-                        setOrder(defaultOrder)
-                    }
+                    const result: MReponseModel = await APIPrintLabelAgain.fetchData(order);
+                    if(result && result.StatusCode == 0){
+                        if(APIPrintLabelAgain.loading == false){
+                            showToast("In vận đơn thành công ", ENumToastType.SUCCESS)
+                            // setOrder(defaultOrder)
+                        }
                         
-                    //     setIsEditInput(false)
-                    // }else{
-                    //      setShowDialog(true);
-                    //     setMessageDialog("Đã xảy ra lỗi khi IN VẬN ĐƠN");  
-                    // }
+                    }else{
+                        setShowDialogUpdate(true)
+                        setTitleDialog("Lỗi Server")
+                        if(Validator.hasValue(result.ErrorString)){
+                            setMessageDialog(`Đã xảy ra lỗi khi In Vận Đơn: ${result.ErrorString}`)
+                        }else{
+                            setMessageDialog(`Đã xảy ra lỗi khi In Vận Đơn: ${APIPrintLabelAgain.error}`);
+                        }
+                    }
                 } catch (error) {
-                    setShowDialog(true);
-                    setMessageDialog("Đã xảy ra lỗi khi IN VẬN ĐƠN");  
+                    setShowDialogUpdate(true);
+                    setMessageDialog(`Đã xảy ra lỗi khi IN VẬN ĐƠN : ${error}`);  
                 }
                 
               
@@ -337,15 +349,16 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 //#region Render
     return (
         <ScrollView>
-        <View style={styles.container}>
+            <CDialog visible={showDialog || showDialogUpdate} onClose={() => showDialog ? handleCloseDialog(initialFocus) : showDialogUpdate ? setShowDialogUpdate(false) : setShowDialogUpdate(false)} title={titleDialog} message={messageDialog} />
             <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
-            <CDialog visible={showDialog} onClose={handleCloseDialog} title={titleDialog} message={messageDialog} />
+        <View style={styles.container}>
             <View style={styles.viewArea}>
                 <View style={styles.area}>
-                    <CCustomInput focusable={selectCode}  requestFocus={requestFocusCode} selectTextOnFocus={true} isFocus={true} height={30} onBlurValue={handleCartNo}
+                    <CCustomInput  requestFocus={requestFocusCode} selectTextOnFocus={true} isFocus={!initialFocus} height={30} onBlurValue={handleCartNo}
                         label="Đơn hàng hoàn tất đóng gói"
                         showScanButton={true}
-                        value={order.CartNo}
+                        showSoftInputOnFocus={false}
+                        // value={order.CartNo}
                     />
                 </View>
 
@@ -355,6 +368,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                         onBlurValue={(value) => handleGetOrderPacked(value, 'NoOfPackage')}
                         isNumber={true}
                         editable={isEditInput}
+                        keyboardType="numeric"
+                        selectTextOnFocus={true} 
                     />
                 </View>
 
@@ -365,6 +380,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             onBlurValue={(value) => handleGetOrderPacked(value, 'WeightReal')}
                             isNumber={true}
                             editable={isEditInput}
+                            keyboardType="numeric"
+                            selectTextOnFocus={true} 
                         />
                     </View>
                     <View style={styles.inputFlexArea}>
@@ -373,6 +390,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             onBlurValue={(value) => handleGetOrderPacked(value, 'L')}
                             isNumber={true}
                             editable={isEditInput}
+                            keyboardType="numeric"
+                            selectTextOnFocus={true} 
                         />
                     </View>
                 </View>
@@ -383,6 +402,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             onBlurValue={(value) => handleGetOrderPacked(value, 'W')}
                             isNumber={true}
                             editable={isEditInput}
+                            keyboardType="numeric"
+                            selectTextOnFocus={true} 
                         />
                     </View>
                     <View style={styles.inputFlexArea}>
@@ -391,6 +412,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                             onBlurValue={(value) => handleGetOrderPacked(value, 'H')}
                             isNumber={true}
                             editable={isEditInput}
+                            keyboardType="numeric"
+                            selectTextOnFocus={true} 
                         />
                     </View>
                 </View>
@@ -420,6 +443,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                     <View style={styles.inputPrintArea}>
                         <CCustomInput selectTextOnFocus={true}
                             isFocus={initialFocus}
+                            requestFocus={requestFocusPrintCode}
                          value={codePrinter} onBlurValue={(value) => handleGetPrintCode(value)} height={30} editable={true} showScanButton={true} label="Mã máy in" />
                     </View>
                     {/* <TouchableOpacity onPress={() => handleUnlockPrinter()} style={styles.btnPrinter}>
@@ -442,9 +466,9 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
                 {/* Hiển thị nút dưới nếu codeOrder có giá trị */}
                 {codeOrder && (
-                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete, statusCode != 0? {pointerEvents: 'none', opacity: 0.7} : {} ]} onPress={() => handlePrintLabel(order)}>
+                    <TouchableOpacity style={[styles.btnAction, styles.btnComplete,styles.btnPrinter, statusCode != 0? {pointerEvents: 'none', opacity: 0.7} : {} ]} onPress={() => handlePrintLabel(order)}>
                         <FontAwesomeIcon icon={faPrint} size={20} color="white" />
-                        <Text numberOfLines={2} style={styles.textBtnCen}>
+                        <Text numberOfLines={2} style={[styles.textBtnCen,styles.textbtnPrinter]}>
                             {codeOrder}
                             {/* {codeOrder.length > 7 ? `${codeOrder.slice(0, 7)}...` : codeOrder} */}
                         </Text>

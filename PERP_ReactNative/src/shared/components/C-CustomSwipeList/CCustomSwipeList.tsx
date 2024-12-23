@@ -1,5 +1,5 @@
 import { Dimensions, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import React, { memo, useEffect, useState } from 'react'
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList } from "react-native-gesture-handler";
 import CLoading from "../C-Loading/C-Loading";
 import { palette } from "@/theme/themes";
@@ -82,26 +82,24 @@ const CCustomSwipeList: React.FC<CCustomSwipeListProps> = ({
         </View>
     );
 
-    const filterData = async (query: string) => {
+    const filterData = useCallback((query: string) => {
         if (!query) {
-            await callBackReloadData()
-            // APIGetInventoryGetList(IMEI, LocationID)
             setListInventoryFiler(data);
             return;
         }
-
-        // Filter products based on the query
-        const filteredInventory = data.filter(inventory => {
+    
+        // Use memoization to prevent unnecessary recalculations
+        const filteredInventory = useMemo(() => {
             const lowerCaseQuery = query.toLowerCase();
-            const productNameMatches = inventory.ProductName?.toLowerCase().includes(lowerCaseQuery);
-            const barcodeMatches = inventory.Barcode?.toLowerCase().includes(lowerCaseQuery);
-            return productNameMatches || barcodeMatches;
-        });
-
-        // Update the filtered list state
+            return data.filter(inventory => 
+                (inventory.ProductName?.toLowerCase().includes(lowerCaseQuery)) ||
+                (inventory.Barcode?.toLowerCase().includes(lowerCaseQuery))
+            );
+        }, [query, data]);
+    
         setListInventoryFiler(filteredInventory);
-    };
-
+    }, [data]);
+    
     const handleGetKeySearch = (data: string) => {
         filterData(data)
     }
@@ -433,4 +431,11 @@ const styles = StyleSheet.create({
     }
 })
 
-export default memo(CCustomSwipeList) 
+export default React.memo(CCustomSwipeList, (prevProps, nextProps) => {
+    // Perform a deep comparison of critical props
+    return (
+        prevProps.data.length === nextProps.data.length &&
+        prevProps.hasSearch === nextProps.hasSearch &&
+        prevProps.height === nextProps.height
+    );
+});

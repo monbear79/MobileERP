@@ -1,125 +1,223 @@
-import React, { useState } from 'react';
-import { View, Text, Modal, Button, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import React, { memo, useCallback } from 'react';
+import { 
+  View, 
+  Text, 
+  Modal, 
+  StyleSheet, 
+  TouchableOpacity, 
+  Dimensions, 
+  TouchableWithoutFeedback,
+  Platform,
+  AccessibilityInfo
+} from 'react-native';
 import { palette } from '@/theme/themes';
+
+// Constants
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const MODAL_PADDING = 35;
+const MODAL_WIDTH = SCREEN_WIDTH - 50;
 
 interface CDialogProps {
   visible: boolean;
   onClose: () => void;
-  title: string;
-  message: string;
+  title: string | React.ReactNode;
+  message: string | React.ReactNode;
   onPressOK?: () => void | Promise<void>;
   closeOnOKPress?: boolean;
+  okText?: string;
+  showClose?: boolean;
+  disableBackdropPress?: boolean;
 }
 
-
-const CDialog: React.FC<CDialogProps> = ({ 
+const CDialog: React.FC<CDialogProps> = memo(({ 
   visible, 
   onClose, 
   title, 
   message, 
   onPressOK,
-  closeOnOKPress = true 
+  closeOnOKPress = true,
+  okText = 'OK',
+  showClose = false,
+  disableBackdropPress = false
 }) => {
-  const handleOKPress = async () => {
-    if (onPressOK) {
-      await onPressOK();
+  // Handlers
+  const handleOKPress = useCallback(async () => {
+    try {
+      if (onPressOK) {
+        await onPressOK();
+      }
+      
+      if (closeOnOKPress) {
+        onClose();
+      }
+    } catch (error) {
+      console.error('Error in OK press handler:', error);
     }
-    
-    if (closeOnOKPress) {
+  }, [onPressOK, closeOnOKPress, onClose]);
+
+  const handleBackdropPress = useCallback(() => {
+    if (!disableBackdropPress) {
       onClose();
     }
-  };
+  }, [disableBackdropPress, onClose]);
 
-  const renderContent = (content: string | React.ReactNode) => {
+  // Renderers
+  const renderContent = useCallback((content: string | React.ReactNode) => {
     if (typeof content === 'string') {
-      return <Text numberOfLines={10} style={styles.modalText}>{content}</Text>;
+      return (
+        <Text 
+          numberOfLines={10} 
+          style={styles.modalText}
+          accessible={true}
+          accessibilityRole="text"
+          accessibilityLabel={content}
+        >
+          {content}
+        </Text>
+      );
     }
     return content;
-  };
+  }, []);
 
-  const renderTitle = (titleContent: string | React.ReactNode) => {
+  const renderTitle = useCallback((titleContent: string | React.ReactNode) => {
     if (typeof titleContent === 'string') {
-      return <Text style={styles.modalTitle}>{titleContent}</Text>;
+      return (
+        <Text 
+          style={styles.modalTitle}
+          accessible={true}
+          accessibilityRole="header"
+          accessibilityLabel={titleContent}
+        >
+          {titleContent}
+        </Text>
+      );
     }
     return titleContent;
-  };
-  
+  }, []);
+
+  // Effects
+  React.useEffect(() => {
+    if (visible) {
+      // Announce dialog for screen readers
+      Platform.OS === 'ios' && 
+        AccessibilityInfo.announceForAccessibility(`Dialog opened. ${typeof title === 'string' ? title : ''}`);
+    }
+  }, [visible, title]);
+
   return (
     <Modal
       animationType="fade"
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
-
       hardwareAccelerated={true}
       statusBarTranslucent={true}
+      supportedOrientations={['portrait', 'landscape']}
     >
-      <View style={styles.centeredView}>
-        <View style={styles.modalView}>
-        {renderTitle(title)}
-        {renderContent(message)}
-          <TouchableOpacity
-            style={styles.button}
-            onPress={handleOKPress}
-          >
-            <Text style={styles.buttonText}>OK</Text>
-          </TouchableOpacity>
+      <TouchableWithoutFeedback onPress={handleBackdropPress}>
+        <View style={styles.centeredView}>
+          <TouchableWithoutFeedback>
+            <View 
+              style={styles.modalView}
+              accessible={true}
+              accessibilityViewIsModal={true}
+              accessibilityRole="alert"
+            >
+              {showClose && (
+                <TouchableOpacity 
+                  style={styles.closeButton}
+                  onPress={onClose}
+                  accessibilityLabel="Close dialog"
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.closeButtonText}>×</Text>
+                </TouchableOpacity>
+              )}
+              
+              {renderTitle(title)}
+              {renderContent(message)}
+              
+              <TouchableOpacity
+                style={styles.button}
+                onPress={handleOKPress}
+                accessibilityLabel={okText}
+                accessibilityRole="button"
+              >
+                <Text style={styles.buttonText}>{okText}</Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableWithoutFeedback>
         </View>
-      </View>
+      </TouchableWithoutFeedback>
     </Modal>
   );
-};
-
+});
 
 const styles = StyleSheet.create({
-    // container: {
-    //   flex: 1,
-    //   justifyContent: 'center',
-    //   alignItems: 'center',
-    // },
-    centeredView: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-
-    },
-    modalView: {
-      width: Dimensions.get('window').width - 50,
-      backgroundColor: 'white',
-      borderRadius: 20,
-      padding: 35,
-      alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: {
-        width: 0,
-        height: 2,
+  centeredView: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalView: {
+    width: MODAL_WIDTH,
+    backgroundColor: 'white',
+    borderRadius: 20,
+    padding: MODAL_PADDING,
+    alignItems: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: {
+          width: 0,
+          height: 2,
+        },
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
       },
-      shadowOpacity: 0.25,
-      shadowRadius: 4,
-      elevation: 5,
-    },
-    modalTitle: {
-      fontSize: 18,
-      fontWeight: 'bold',
-      marginBottom: 15,
-    },
-    modalText: {
-      marginBottom: 15,
-      textAlign: 'center',
-    },
-    button: {
-      width:120,
-      backgroundColor: palette.DarkGreen,
-      borderRadius: 10,
-      padding: 10,
-      elevation: 2,
-    },
-    buttonText: {
-      color: 'white',
-      fontWeight: 'bold',
-      textAlign: 'center',
-    },
-  });
+      android: {
+        elevation: 5,
+      },
+    }),
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  modalText: {
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  button: {
+    width: 120,
+    backgroundColor: palette.DarkGreen,
+    borderRadius: 10,
+    padding: 10,
+    elevation: 2,
+  },
+  buttonText: {
+    color: 'white',
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  closeButton: {
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    width: 30,
+    height: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeButtonText: {
+    fontSize: 24,
+    color: '#666',
+  },
+});
+
+CDialog.displayName = 'CDialog';
 
 export default CDialog;

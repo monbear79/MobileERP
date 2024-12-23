@@ -142,6 +142,7 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
         marginBottom: 15,
+        textAlign: 'center',
     },
     modalText: {
         marginBottom: 15,

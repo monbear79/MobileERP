@@ -3,7 +3,7 @@ import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { ENUM_FUNCTION_NAME } from '@/shared/enum/function-name.enum';
 import { BackHandler, Image, Keyboard, Text, TouchableOpacity, View } from 'react-native';
 import { StyleSheet } from 'react-native';
-import { WIDTH } from '@/shared/utils/responsive';
+import { HEIGHT, WIDTH } from '@/shared/utils/responsive';
 import { palette } from '@/theme/themes';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faList } from '@fortawesome/free-solid-svg-icons';
@@ -19,6 +19,7 @@ import { ENumToastType } from '@/shared/enum/toast-type.enum';
 import CLoading from '@/shared/components/C-Loading/C-Loading';
 import MReponseModel from '@/shared/models/M-Reponse.model';
 import CDialog from '@/shared/components/C-Dialog/C-Dialog';
+import { ScrollView } from 'react-native-gesture-handler';
 
 
 const SrcReceivingDetail: React.FC = ((props: any) => {
@@ -245,7 +246,8 @@ const SrcReceivingDetail: React.FC = ((props: any) => {
         if (Validator.hasValue(foundProduct)) {
           if (foundProduct.Quantity == foundProduct.ReceivedQuantity) {
             setShowDialog(true)
-            setMessageDialog(`Sản phẩm ${foundProduct.Barcode} đã nhận đủ số lượng`)
+            const message = <Text  style={{paddingBottom:10,color:palette.Black,alignItems:'center',textAlign:'center'}}>Sản phẩm <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>{foundProduct.Barcode}</Text> đã nhận đủ số lượng</Text>
+            setMessageDialog(message)
             setSelectCode(true)
             setRequestFocusCode(true)
           } else if (foundProduct.ReceivedQuantity < foundProduct.Quantity) {
@@ -299,18 +301,20 @@ const SrcReceivingDetail: React.FC = ((props: any) => {
 //#endregion
 
     return(
+       <ScrollView>
       <View style={styles.container}>
+        
          <CLoading loading={Object.values(loadingStates).some(loading => loading)} />
          <CDialog visible={showDialog} onClose={() => onCloseDialog()} title={titleDialog} message={messageDialog} />
         {/* body1 */}
           <View style={{flexDirection:'column', gap: 5,borderBottomWidth: 1, borderStyle:'dotted'}}>
             <View style={styles.label}>
                 <Text  style={styles.labelWidth}>Nhà cung cấp</Text>
-                <Text style={{color:palette.Black, fontWeight:'bold'}}>:  {itemInvoice.SupplierName} </Text>
+                <Text numberOfLines={2} style={{color:palette.Black, fontWeight:'bold',width:WIDTH - 120}}>:  {itemInvoice.SupplierName}</Text>
             </View>
             <View style={styles.label}>
                 <Text  style={styles.labelWidth}>Đăng ký giao</Text>
-                <Text  style={{color:palette.Black}}>:  <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>{orderInvoice?.InvoiceNo}</Text> | {Validator.formatDate(orderInvoice?.InvoiceDate,'date')}</Text>
+                <Text numberOfLines={2}  style={{color:palette.Black,fontWeight:'bold', width:WIDTH - 120}}>:  <Text style={{color:palette.DarkGreen}}>{orderInvoice?.InvoiceNo}</Text> | {Validator.formatDate(orderInvoice?.InvoiceDate,'date')}</Text>
             </View>
             <View style={{flexDirection:'row',justifyContent:'space-between'}}>
                 <Text  style={{fontWeight:'bold',color:palette.Black}}>Thông tin nhận hàng</Text>
@@ -343,7 +347,7 @@ const SrcReceivingDetail: React.FC = ((props: any) => {
             </View>
           </View>
       {/* body2 */}
-            <View style={{marginTop:10}}>
+            <View style={{marginTop:10, height:HEIGHT - 300}}>
                 <CCustomInput label='Quét sản phẩm nhận hàng'
                    isFocus={true} selectTextOnFocus={true}
                    focusable={selectCode}  requestFocus={requestFocusCode}
@@ -381,6 +385,7 @@ const SrcReceivingDetail: React.FC = ((props: any) => {
                   </View>
                 </View>}
             </View>
+             
 
             <View style={styles.footer}>
     <FormContainerAnimated show={!isKeyboardVisible}>
@@ -407,8 +412,8 @@ const SrcReceivingDetail: React.FC = ((props: any) => {
     </FormContainerAnimated>
         </View>
       </View>
+      </ScrollView>
     )
-
 });
 const styles = StyleSheet.create({
   container:{
@@ -421,7 +426,7 @@ const styles = StyleSheet.create({
     paddingBottom:5
   },
   labelWidth:{
-      width: WIDTH - 300,
+      width: WIDTH - 230,
       color:palette.Black,
       fontWeight:'bold'
   },
@@ -437,7 +442,7 @@ const styles = StyleSheet.create({
     
   },
   labelInfo:{
-    width: WIDTH - 310,
+    width: WIDTH - 220,
     color:palette.Black,
   },
   productItem2:{
@@ -457,12 +462,12 @@ const styles = StyleSheet.create({
       // objectFit: 'contain'
   },
   footer:{
-    position:'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor:'white',
-    padding: 10,
+    // position:'absolute',
+    // bottom: 0,
+    // left: 0,
+    // right: 0,
+    // backgroundColor:'white',
+    // padding: 10,
   },
   btnArea: {
     flexDirection: 'row',

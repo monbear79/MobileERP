@@ -3,7 +3,7 @@ import { zustandMMKVStorage } from '@/shared/utils/storage';
 import { ENUM_FUNCTION_NAME } from '@/shared/enum/function-name.enum';
 import { BackHandler, Image, Text, TouchableOpacity, View } from 'react-native';
 import { StyleSheet } from 'react-native';
-import { WIDTH } from '@/shared/utils/responsive';
+import { HEIGHT, WIDTH } from '@/shared/utils/responsive';
 import { palette } from '@/theme/themes';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faList } from '@fortawesome/free-solid-svg-icons';
@@ -62,6 +62,7 @@ const SrcDomesticReceivingDetail: React.FC = ((props: any) => {
         GetOrderInvoiceByCode(itemInvoice.InvoiceNo)
       }else{
         setOrderInvoice(itemInvoice)
+        // const ListProductOfInvoice = [].concat(...Array(10).fill(itemInvoice.ListProduct));
         setListProductOfInvoice(itemInvoice.ListProduct)
       }
     }
@@ -91,6 +92,8 @@ const SrcDomesticReceivingDetail: React.FC = ((props: any) => {
         if(result){
           if(result.ObjectReturn || result.StatusCode == 0){
             setOrderInvoice(result.ObjectReturn)
+            // const ListProductOfInvoice = [].concat(...Array(10).fill(result.ObjectReturn.ListProduct)); // push list
+            
             setListProductOfInvoice(result.ObjectReturn.ListProduct)
             if(APIUpdateInvoiceStatus.loading == false){
               showToast("Lấy thông tin hóa đơn thành công",ENumToastType.SUCCESS)
@@ -171,11 +174,11 @@ const SrcDomesticReceivingDetail: React.FC = ((props: any) => {
       <View style={{flexDirection:'column', gap: 5,borderBottomWidth: 1, borderStyle:'dotted'}}>
             <View style={styles.label}>
                 <Text  style={styles.labelWidth}>Nhà cung cấp</Text>
-                <Text style={{color:palette.Black, fontWeight:'bold'}}>:  {itemInvoice.SupplierName}</Text>
+                <Text numberOfLines={2} style={{color:palette.Black, fontWeight:'bold',width:WIDTH - 120}}>:  {itemInvoice.SupplierName}</Text>
             </View>
             <View style={styles.label}>
                 <Text  style={styles.labelWidth}>Đăng ký giao</Text>
-                <Text  style={{color:palette.Black}}>:  <Text style={{color:palette.DarkGreen,fontWeight:'bold'}}>{orderInvoice?.InvoiceNo}</Text> | {Validator.formatDate(orderInvoice?.InvoiceDate,'date')}</Text>
+                <Text numberOfLines={2}  style={{color:palette.Black,fontWeight:'bold', width:WIDTH - 120}}>:  <Text style={{color:palette.DarkGreen}}>{orderInvoice?.InvoiceNo}</Text> | {Validator.formatDate(orderInvoice?.InvoiceDate,'date')}</Text>
             </View>
             <View style={{flexDirection:'row',justifyContent:'space-between'}}>
                 <Text  style={{fontWeight:'bold',color:palette.Black}}>Thông tin nhận hàng</Text>
@@ -200,16 +203,16 @@ const SrcDomesticReceivingDetail: React.FC = ((props: any) => {
             </View>
           </View>
         {/* Grid */}
-        <View style={{paddingTop:30}}>
+        {/* <View style={{paddingTop:10,height:HEIGHT - 360,backgroundColor:'red'}}> */}
                     <CCustomSwipeList
-                    height={320}
+                      height={190}
                         data={listProductOfInvoice}
                         hasSearch={false}
                         hasTitleHeader={false}
                         customTitleGrid={
-                        <View style={{flexDirection:'row',justifyContent:'space-between',borderBottomWidth:1, borderStyle:'solid'}}>
+                        <View style={{flexDirection:'row',justifyContent:'space-between',borderBottomWidth:1, borderStyle:'solid',marginTop:10}}>
                             <Text style={{color:palette.Gray_700,fontWeight:'bold'}}>Tên sản phẩm</Text>
-                            <Text style={{color:palette.Gray_700,fontWeight:'bold',marginLeft:80}}>SL</Text>
+                            <Text style={{color:palette.Gray_700,fontWeight:'bold',marginLeft:30}}>SL</Text>
                             <Text style={{color:palette.Gray_700,fontWeight:'bold'}}>Đơn giá</Text>
                         </View>}
                         showDeleteBtn={false}
@@ -219,25 +222,25 @@ const SrcDomesticReceivingDetail: React.FC = ((props: any) => {
                             backgroundColor:'white',
                             borderBottomWidth:1,borderStyle:'dotted', paddingTop:5,paddingBottom:5
                             }}>
-                                <View style={{width:WIDTH - 170}}>
+                                <View style={{width:WIDTH - 200,}}>
                                     <View>
                                         <Text style={{color: item.Quantity == item.ReceivedQuantity ? palette.DarkGreen : palette.Gray_700,fontWeight:'bold'}}>
                                             {item.Barcode}
                                         </Text>
-                                        <Text style={{color: item.Quantity == item.ReceivedQuantity ? palette.DarkGreen : palette.Black,fontSize:11}}>{item.VNName}</Text>
+                                        <Text numberOfLines={2} style={{color: item.Quantity == item.ReceivedQuantity ? palette.DarkGreen : palette.Black,fontSize:11}}>{item.VNName}</Text>
                                     </View>
                                 </View> 
 
                                 <View style={{flexDirection:'column',justifyContent:'center'}}>
                                   <Text style={{color: item.Quantity == item.ReceivedQuantity ? palette.DarkGreen : palette.Black,alignItems:'center',textAlign:'center'}}>{item.Quantity}</Text>
                                 </View>
-                                <View style={{width:WIDTH - 290,flexDirection:'column',justifyContent:'center',alignItems:'flex-end'}}>
+                                <View style={{width:WIDTH - 250,flexDirection:'column',justifyContent:'center',alignItems:'flex-end'}}>
                                     <Text  style={{color: item.Quantity == item.ReceivedQuantity ? palette.DarkGreen : palette.Black}}>{Math.floor(item.TotalAmountWithVAT).toLocaleString('en-US')}</Text>
                                </View>
                            </View>
                         )}
                     />
-                </View>
+                {/* </View> */}
                 <View style={{flexDirection:'row',justifyContent:'space-between'}}>
                     <TouchableOpacity
                      style={[styles.btnAction,{width:'29%'}]} onPress={handleBack}>
@@ -276,7 +279,7 @@ const styles = StyleSheet.create({
     paddingBottom:5
   },
   labelWidth:{
-      width: WIDTH - 300,
+      width: WIDTH - 230,
       color:palette.Black,
       fontWeight:'bold'
   },
@@ -286,7 +289,7 @@ const styles = StyleSheet.create({
     
   },
   labelInfo:{
-    width: WIDTH - 310,
+    width: WIDTH - 220,
     color:palette.Black,
   },
   btnAction: {

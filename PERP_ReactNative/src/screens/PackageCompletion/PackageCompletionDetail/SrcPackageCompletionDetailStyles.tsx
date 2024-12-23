@@ -1,3 +1,4 @@
+import { WIDTH } from "@/shared/utils/responsive";
 import { palette } from "@/theme/themes";
 import { Dimensions, StyleSheet } from "react-native";
 
@@ -14,7 +15,7 @@ const styles = StyleSheet.create({
         // height: '100%',
         // width: '100%',
         backgroundColor: 'white',
-        height: getHeight() - 90
+        flex:1
     },
 
     viewArea:{
@@ -126,18 +127,15 @@ const styles = StyleSheet.create({
     },
 
     btnPrinter:{
-        marginTop: 22,
-        height: 35,
-        width: 35,
-        backgroundColor: palette.DarkGreen,
-        flexDirection: 'row',
-        justifyContent:'center',
+        justifyContent:'space-evenly',
         alignItems:'center',
-        borderRadius: 3
-    },
 
+    },
+    textbtnPrinter:{
+        width:70,
+    },
     iconPrinter:{
-        color: palette.White
+        color: palette.White,
     }
 
 })

@@ -24,6 +24,7 @@ class CCustomInputProps {
     onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
     onBlurValue?: (text: string) => void;
     secureTextEntry?: boolean;
+    showSoftInputOnFocus?:boolean;
     isNumber?:boolean;
     isFocus?: boolean;
     selectTextOnFocus?:boolean;
@@ -53,6 +54,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     selectTextOnFocus = false,
     focusable = false,
     requestFocus = false,
+    showSoftInputOnFocus = true,
     colorText = '',
     colorLabel = palette.DarkGreen,
 }) => {
@@ -61,11 +63,9 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const [valueInput, setValueInput] = useState(null);
     const inputRef = useRef<TextInput>(null);
     const [showScanner, setShowScanner] = useState(false);
-    const [showSoftInputOnFocus, setShowSoftInputOnFocus] = useState(false)
     const [showPassword, setShowPassword] = useState(false);
     const [editableRequest, setEditableRequest] = useState(editable)
-    // Thêm state mới để kiểm soát việc blur
-    const [isScanningMode, setIsScanningMode] = useState(false);
+
    
 
     const formatNumber = (num: string) => {
@@ -111,8 +111,6 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
         if(value){
             setShowScanner(false)
             setValueInput(value)
-             // Bật trạng thái scanning để ngăn việc blur
-            setIsScanningMode(true)
             onBlurValue(value)
         }
         
@@ -135,7 +133,6 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
   
             setLockChecked(false);
         }
-        console.log(editableRequest)
     }, [showLockChecked]);
 
     useEffect(() => {
@@ -176,6 +173,12 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             callBackFocus()
         }
     }, [requestFocus])
+
+    useEffect(() => {
+        if (isFocus && inputRef.current) {
+            inputRef.current.focus();
+        }
+    }, [isFocus]);
     
 
     return (
@@ -206,7 +209,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         selectTextOnFocus={selectTextOnFocus}
                         focusable={focusable}
                         keyboardType={keyboardType}
-                        showSoftInputOnFocus={false}
+                        showSoftInputOnFocus={showSoftInputOnFocus}
                         // editable={editable}
                        
                         style={[
@@ -221,23 +224,14 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         
                         editable={editableRequest}
                         placeholder={placeholder}
-                        // focusable={isFocus}
-                        // value={valueInput} // Gán giá trị từ props
                         onFocus={() => setIsFocusInput(true)}
                         onBlur={() => {
-                            // Chỉ thực sự blur khi không ở chế độ scanning
-                            if (!isScanningMode) {
-                                setIsFocusInput(false);
-                                if (onBlurValue) {
-                                    onBlurValue(valueInput);
-                                }
+                        setIsFocusInput(false);
+                        if (onBlurValue) {
+                                onBlurValue(valueInput);
                             }
-                            // Tắt chế độ scanning sau một khoảng thời gian ngắn
-                            setTimeout(() => {
-                                setIsScanningMode(false);
-                            }, 300);
                         }}
-                        onChangeText={handleChangeText} // Xử lý thay đổi giá trịas
+                        onChangeText={handleChangeText} // Xử lý thay đổi giá trị
                     />
                    
                    

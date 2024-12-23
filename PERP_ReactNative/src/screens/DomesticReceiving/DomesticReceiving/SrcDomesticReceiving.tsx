@@ -19,6 +19,7 @@ import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
 import FormContainerAnimated from '@/shared/components/C-FormContainerAnimated/FormContainerAnimated';
 import useSound from '@/shared/services/hooks/useSound';
+import { getStatusColor } from '@/shared/utils/status-color';
 
 
 const SrcDomesticReceiving: React.FC = ((props: any) => {
@@ -216,11 +217,11 @@ const SrcDomesticReceiving: React.FC = ((props: any) => {
                         showDeleteBtn={false}
                         callBackUpdate={(value) => handleEditProduct(value)}
                         customRenderItem={({item}) => (
-                            <View style={{flexDirection:'row',justifyContent:'space-between',
-                            backgroundColor:'white',
+                            <View style={{flexDirection:'row',
+                            backgroundColor:'white', alignItems:'center',justifyContent:'space-between',
                             borderBottomWidth:1,borderStyle:'dotted', paddingTop:5,paddingBottom:5
                             }}>
-                                <View style={{width:WIDTH - 240}}>
+                                <View style={{width:WIDTH - 200}}>
                                     <View>
                                         <Text style={{color: palette.Light_Blue,fontWeight:'bold'}}>
                                             {item.InvoiceNo}
@@ -230,7 +231,7 @@ const SrcDomesticReceiving: React.FC = ((props: any) => {
                                 </View> 
 
                                 <View style={{flexDirection:'column'}}>
-                                    <View style={{flexDirection:'row',justifyContent:'space-between',gap:30}}>
+                                    <View style={{flexDirection:'row',justifyContent:'space-between',gap:15}}>
                                         <Text style={{color: palette.Black}}>SKU</Text>
                                         <Text style={{color: palette.Black}}>{item.ListProduct.filter(product => 
                                         product.ReceivedQuantity !== null && product.ReceivedQuantity > 0
@@ -241,8 +242,8 @@ const SrcDomesticReceiving: React.FC = ((props: any) => {
                                         <Text style={{color: palette.Black}}>{item.TotalReceivedQuantity ?item.TotalReceivedQuantity : 0 }/{item.Quantity}</Text>
                                     </View>
                                 </View>
-                                <View style={{width:WIDTH - 290,flexDirection:'column',justifyContent:'center',alignItems:'flex-end'}}>
-                                    <Text  style={{color: palette.Light_Blue}}>{item.StatusName}</Text>
+                                <View style={{width:WIDTH - 230,flexDirection:'column',justifyContent:'center',alignItems:'flex-end',}}>
+                                    <Text  style={{color: getStatusColor.getStatusDomesticOrderColor(item.StatusID)}}>{item.StatusName}</Text>
                                </View>
                            </View>
                         )}
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
         paddingBottom:5
     },
     labelWidth:{
-        width: WIDTH - 250,
+        width: WIDTH - 220,
         color:palette.Black,
     },
     footer:{
