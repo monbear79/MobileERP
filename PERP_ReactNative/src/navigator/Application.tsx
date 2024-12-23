@@ -140,7 +140,8 @@ function ApplicationNavigator() {
 					</View>
 					) : screen.subTitle ? () => (
 					<View>
-						<Text style={styles.title}>{screen.nameDescription}</Text>
+						<Text numberOfLines={1} 
+    						ellipsizeMode="tail" style={styles.title}>{screen.nameDescription}</Text>
 						<Text style={styles.subTitle}>{screen.subTitle}</Text>
 					</View>
 					) : screen.nameDescription,
@@ -163,11 +164,12 @@ function ApplicationNavigator() {
   const styles = StyleSheet.create({
 	headerStyle: {
 	  backgroundColor: palette.DarkGreen,    
-	  height:65,                         
+	  height:65,             
 	},
 	title:{
 		color:'white',
 		fontSize: 20,
+		width:'100%'
 	},
 	subTitle:{
 		color:'white',
