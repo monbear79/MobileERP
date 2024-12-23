@@ -56,7 +56,7 @@ export const useToastLogic = (): ToastContextType => {
           
           // Kiểm tra và xử lý toast tiếp theo
           processNextToast();
-        }, 600); // Thời gian chuyển đổi ngắn
+        }, 300); // Thời gian chuyển đổi ngắn
       }, displayTime);
     }
   }, []);

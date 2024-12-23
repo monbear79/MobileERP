@@ -113,7 +113,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         if (APIGetOrder.data) {
             if (APIGetOrder.data.ObjectReturn) {
                 if (APIGetOrder.data.StatusCode == 0) {
-                    setOrder(APIGetOrder.data.ObjectReturn);
+                    setOrder({...APIGetOrder.data.ObjectReturn,NoOfPackage: 1});
                     showToast("Tìm đơn hàng thành công", ENumToastType.SUCCESS)
                     setIsEditInput(true)
                 } else if (APIGetOrder.data.StatusCode == 1) {
