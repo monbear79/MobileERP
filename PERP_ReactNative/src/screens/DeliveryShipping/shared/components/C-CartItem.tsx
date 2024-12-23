@@ -1,33 +1,69 @@
 import { palette } from "@/theme/themes";
-import React from "react";
+import React, { useCallback, useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import MPackedOrder from "../models/M-PackedOrder.model";
-interface CartItemProps {
-    item: MPackedOrder
-    onDelete: (item: MPackedOrder) => void;
-  }
 
-const CartItem = React.memo<CartItemProps>(({ item, onDelete }) => {
+// Constants
+const ITEM_HEIGHT = 60;
+const ITEM_HEIGHT_NO_ADDRESS = 40;
+
+// Types
+interface CartItemProps {
+    item: MPackedOrder;
+    onDelete: (item: MPackedOrder) => void;
+    textStyle: {
+        cartNoText: object;
+        addressText: object;
+        deleteButtonText: object;
+    };
+}
+
+// Optimized CartItem Component
+const CartItem = React.memo<CartItemProps>(({ 
+    item, 
+    onDelete,
+    textStyle
+}) => {
+    // Memoize container style
+    const containerStyle = useMemo(() => [
+        styles.cartItemContainer,
+        !item.Address && { height: ITEM_HEIGHT_NO_ADDRESS }
+    ], [item.Address]);
+
+
+    // Memoize onDeletePress callback
+    const onDeletePress = useCallback(() => {
+        onDelete(item);
+    }, [item, onDelete]);
+
     return (
-    <View style={styles.cartItemContainer}>
-        <View style={[styles.cartItemRow,!item.Address ? {height: 40} : {}]}>
-            <Text numberOfLines={1} style={styles.cartNoText}>
-                {item.CartNo}
-            </Text>
-            <TouchableOpacity 
-                style={styles.deleteButton} 
-                onPress={() => onDelete(item)}
-            >
-                <Text style={styles.deleteButtonText}>XÓA</Text>
-            </TouchableOpacity>
+        <View style={containerStyle}>
+            <View style={styles.cartItemRow}>
+                <Text 
+                    numberOfLines={1} 
+                    style={textStyle.cartNoText}
+                >
+                    {item.CartNo}
+                </Text>
+                <TouchableOpacity 
+                    style={styles.deleteButton} 
+                    onPress={onDeletePress}
+                >
+                    <Text style={textStyle.deleteButtonText}>XÓA</Text>
+                </TouchableOpacity>
+            </View>
+            {item.Address ? (
+                <Text 
+                    numberOfLines={2} 
+                    style={textStyle.addressText}
+                >
+                    {item.Address}
+                </Text>
+            ) : null}
         </View>
-     
-      {item.Address && <Text numberOfLines={2} style={[styles.addressText,{}]}>
-            {item.Address}
-        </Text>}
-        
-    </View>
-)});
+    );
+});
+
 
 const styles = StyleSheet.create({
     cartItemContainer: {
@@ -43,10 +79,10 @@ const styles = StyleSheet.create({
         alignItems:'center',
         paddingTop:5
     },
-    cartNoText:{color:palette.Black},
+    // cartNoText:{color:palette.Black},
     deleteButton:{borderWidth: 1, borderRadius:5, padding:3,borderColor:palette.Gray_300,marginRight:10},
-    deleteButtonText:{color:palette.Red_500,fontWeight:'bold',fontSize:11},
-    addressText:{color:palette.Black}
+    // deleteButtonText:{color:palette.Red_500,fontWeight:'bold',fontSize:11},
+    // addressText:{color:palette.Black}
     // ... other styles
 });
 

@@ -573,7 +573,7 @@ React.useEffect(() => {
           {/* Barcode */}
           <View style={[styles.area, styles.area1]} >
             <View style={styles.barcodeArea}>
-              <CCustomInput isFocus={true} selectTextOnFocus={true} focusable={selectCode}  requestFocus={requestFocusCode}   onBlurValue={handleGetBarcode} label="Barcode" showScanButton={true} />
+              <CCustomInput  showSoftInputOnFocus={false} isFocus={true} selectTextOnFocus={true} focusable={selectCode}  requestFocus={requestFocusCode}   onBlurValue={handleGetBarcode} label="Barcode" showScanButton={true} />
               <View style={styles.area}>
                 <Text style={checkNameProduct(product?.VNName).haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct(product?.VNName).name}</Text>
               </View>

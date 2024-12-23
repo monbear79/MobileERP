@@ -328,6 +328,7 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
                                 requestFocus={isFocusBarcode} 
                                 isFocus={true} value={product?.Barcode ? product?.Barcode : barcode} 
                                 onBlurValue={handleGetBarCode} height={40} label="Nhập mã sản phẩm (F3)" 
+                                showSoftInputOnFocus={false}
                                 showScanButton={true} />
                             <View style={[styles.area, styles.nameProductArea]}>
                                 <Text style={styles.textProduct}>Tên sản phẩm</Text>
@@ -348,7 +349,10 @@ const SrcProductListCreatorDetail: React.FC = (props: any) => {
 
 
                     <View style={styles.area}>
-                        <CCustomInput isNumber={true} onChangeValue={(value) => handleInputChange('Quantity', value)} value={product?.Quantity > 0 ? product?.Quantity.toString() : '1'} titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
+                        <CCustomInput 
+                        isNumber={true} onChangeValue={(value) => handleInputChange('Quantity', value)}
+                         value={product?.Quantity > 0 ? product?.Quantity.toString() : '1'} keyboardType="numeric"
+                          titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
                     </View>
 
                     <View style={styles.area}>

@@ -1,5 +1,5 @@
 import { Dimensions, Keyboard, KeyboardTypeOptions, Modal, NativeSyntheticEvent, Platform, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TextInputProps, TouchableOpacity, View } from "react-native";
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { palette } from "@/theme/themes";
 
 import CheckBox from "@react-native-community/checkbox";
@@ -68,53 +68,37 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
 
    
 
-    const formatNumber = (num: string) => {
-        // Loại bỏ dấu phẩy nếu có và chuyển thành số
+    const formatNumber = useCallback((num: string) => {
         const cleanNum = num.replace(/,/g, '');
-        // Format số với dấu phẩy
         return cleanNum.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    };
+    }, []);
 
-    // Hàm xử lý khi giá trị thay đổi
-    const handleChangeText = (data: string) => {
+    const handleChangeText = useCallback((data: string) => {
         if (isNumber) {
-            // Loại bỏ tất cả ký tự không phải số và dấu phẩy
             const sanitizedData = data.replace(/[^0-9,]/g, "");
-            // Loại bỏ dấu phẩy để lưu giá trị thực
             const rawValue = sanitizedData.replace(/,/g, '');
             
             if (rawValue.length > 10) {
-                return; // Không cho phép nhập thêm nếu đã đủ 10 số
+                return; 
             }
     
-            // Format số với dấu phẩy để hiển thị
             const formattedValue = formatNumber(rawValue);
-            
             setValueInput(formattedValue);
-            if (onChangeValue) {
-                // Truyền giá trị không có dấu phẩy cho parent component
-                onChangeValue(rawValue);
-            }
+            onChangeValue?.(rawValue);
         } else {
             setValueInput(data);
-            if (onChangeValue) {
-                onChangeValue(data);
-            }
+            onChangeValue?.(data);
         }
-    };
-    
-    
+    }, [isNumber, formatNumber, onChangeValue]);
 
-    // Hàm xử lý khi mã được quét
-    const handleScanComplete = (value, type) => {
-        // Xử lý dữ liệu sau khi scan ở đây
-        if(value){
-            setShowScanner(false)
-            setValueInput(value)
-            onBlurValue(value)
+    const handleScanComplete = useCallback((value: string) => {
+        if (value) {
+            setShowScanner(false);
+            setValueInput(value);
+            onBlurValue?.(value);
         }
-        
-    };
+    }, [onBlurValue]);
+    
 
     const callBackFocus = () => {
         

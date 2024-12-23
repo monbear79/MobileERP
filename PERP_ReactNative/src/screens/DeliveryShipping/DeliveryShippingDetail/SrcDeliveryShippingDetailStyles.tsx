@@ -14,7 +14,7 @@ const styles = StyleSheet.create({
         flex:1
     },
     area:{
-        marginBottom: 10
+        marginBottom: 10,
     },
     
     title:{

@@ -387,15 +387,15 @@ const SrcInventoryCheckDetail: React.FC = (props: any) => {
 
                 <View style={styles.body}>
                     <View style={styles.area}>
-                        <CCustomInput selectTextOnFocus={true} requestFocus={isFocusLocation}  isFocus={isFocusShelfPosition} value={inventory?.LocationCode} onBlurValue={(value) => handleGetLoctionCodeInfo(value)} height={40} label="Vị trí quầy kệ (F2)" showScanButton={true} />
+                        <CCustomInput showSoftInputOnFocus={false} selectTextOnFocus={true} requestFocus={isFocusLocation}  isFocus={isFocusShelfPosition} value={inventory?.LocationCode} onBlurValue={(value) => handleGetLoctionCodeInfo(value)} height={40} label="Vị trí quầy kệ (F2)" showScanButton={true} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput requestFocus={isFocusID}  isFocus={isFocusLocationCode} value={inventory?.Barcode} onBlurValue={(value) => handleGetInventoryCodeInfo(value)} height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true} />
+                        <CCustomInput showSoftInputOnFocus={false} requestFocus={isFocusID}  isFocus={isFocusLocationCode} value={inventory?.Barcode} onBlurValue={(value) => handleGetInventoryCodeInfo(value)} height={40} label="Nhập mã kiểm kê (F3)" showScanButton={true} />
                     </View>
 
                     <View style={styles.area}>
-                        <CCustomInput isNumber={true} isFocus={isFocusQuantity} typeInput="numeric" value={inventory?.Quantity.toString()} onBlurValue={(value) => handleGetQuantity(Number(value))} titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
+                        <CCustomInput  isNumber={true} isFocus={isFocusQuantity} keyboardType="numeric"  value={inventory?.Quantity.toString()} onBlurValue={(value) => handleGetQuantity(Number(value))} titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)" showScanButton={false} />
                     </View>
                 </View>
 

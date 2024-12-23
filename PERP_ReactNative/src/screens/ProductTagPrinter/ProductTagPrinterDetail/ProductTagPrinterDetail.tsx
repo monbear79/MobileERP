@@ -233,7 +233,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
 
             <View style={styles.body}>
                 <View style={styles.area}>
-                    <CCustomInput titleLockChecked='Khóa nhập vị trí quét' showLockChecked={true} height={40} label="Vị trí quét"
+                    <CCustomInput  titleLockChecked='Khóa nhập vị trí quét' showLockChecked={true} height={40} label="Vị trí quét"
                     onBlurValue={(value) => handleGetProductValue(value, 'Location')}
                     value={product.Location}
                     />
@@ -250,6 +250,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
                                 showScanButton={true}
                                 onBlurValue={handleGetBarcode}
                                 value={product.Barcode}
+                                showSoftInputOnFocus={false}
                         />
                         <View style={[styles.area, styles.nameProductArea]}>
                    <Text style={styles.textProduct}>Tên sản phẩm</Text>
@@ -273,6 +274,7 @@ const SrcProductTagPrinterDetail: React.FC<{ navigation: any; route: any }> = ({
                     <CCustomInput titleLockChecked='Khóa nhập số lượng' showLockChecked={true} height={40} label="Số lượng (F4)"
                     onBlurValue={(value) => handleGetProductValue(Number(value), 'Quantity')}
                     isNumber={true}
+                    keyboardType="numeric"
                     value={product.Quantity}
                     />
                 </View>

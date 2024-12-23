@@ -273,6 +273,7 @@ const SrcDomesticReceiving: React.FC = ((props: any) => {
                     value={order && order.OrderNo ? order.OrderNo : ''}
                     height={70}
                     onBlurValue={handleValueInput}
+                    // showSoftInputOnFocus={false}
                 />
             </View>
       </View>

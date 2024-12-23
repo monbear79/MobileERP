@@ -27,8 +27,6 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
   // api call
   const APIGetAllWareHouse = apiFunction.GetWarehouse();
 
-  //sound
-  const {handleSound} = useSound();
 
 
 
@@ -48,6 +46,9 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
   React.useEffect(() => {
     APIGetAllWareHouse.fetchData()
   }, [])
+
+
+
 
   React.useEffect(() => {
     if(APIGetAllWareHouse.data){
@@ -82,7 +83,7 @@ const SrcRecieveTranferList: React.FC = (props: any) => {
   //#region UI
   return (
     <View style={styles.container}>
-      <CLoading loading={loading} />
+      <CLoading loading={APIGetAllWareHouse.loading} />
       <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
       <CCustomList data={listWarehouse} textField={'WHName'} type={0} />
     </View>

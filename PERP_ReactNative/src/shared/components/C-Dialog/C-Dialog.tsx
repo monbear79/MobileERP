@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import { 
   View, 
   Text, 
@@ -38,10 +38,13 @@ const CDialog: React.FC<CDialogProps> = memo(({
   closeOnOKPress = true,
   okText = 'OK',
   showClose = false,
-  disableBackdropPress = false
+  disableBackdropPress = true
 }) => {
+  const [isOKPressed, setIsOKPressed] = useState(false); // Thêm trạng thái để theo dõi việc nhấn OK
+
   // Handlers
   const handleOKPress = useCallback(async () => {
+    setIsOKPressed(true); // Đánh dấu rằng nút OK đã được nhấn
     try {
       if (onPressOK) {
         await onPressOK();
@@ -52,14 +55,16 @@ const CDialog: React.FC<CDialogProps> = memo(({
       }
     } catch (error) {
       console.error('Error in OK press handler:', error);
+    } finally {
+      setIsOKPressed(false); // Reset trạng thái sau khi xử lý
     }
   }, [onPressOK, closeOnOKPress, onClose]);
 
   const handleBackdropPress = useCallback(() => {
-    if (!disableBackdropPress) {
+    if (!disableBackdropPress && !isOKPressed) { // Chỉ đóng nếu không nhấn OK
       onClose();
     }
-  }, [disableBackdropPress, onClose]);
+  }, [disableBackdropPress, onClose, isOKPressed]);
 
   // Renderers
   const renderContent = useCallback((content: string | React.ReactNode) => {

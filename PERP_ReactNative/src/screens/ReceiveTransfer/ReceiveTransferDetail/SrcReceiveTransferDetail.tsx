@@ -362,7 +362,7 @@ const ScanToRecive = (statusAction) => {
 
         {/* Barcode */}
         <View style={styles.area} >
-          <CCustomInput selectTextOnFocus={true} isFocus={true} requestFocus={focusTextbox} secureTextEntry={statusInput == 1 ? false : true} editable={editableBarcode} value={statusInput == 1 ? barcodeValue : StaffID} onBlurValue={statusInput == 1 ? handleGetBarcode : handleGetStaffID} showScanButton={true} label="Barcode" />
+          <CCustomInput showSoftInputOnFocus={false} selectTextOnFocus={true} isFocus={true} requestFocus={focusTextbox} secureTextEntry={statusInput == 1 ? false : true} editable={editableBarcode} value={statusInput == 1 ? barcodeValue : StaffID} onBlurValue={statusInput == 1 ? handleGetBarcode : handleGetStaffID} showScanButton={true} label="Barcode" />
         </View >
 
         {/* Đơn hàng và số lượng hàng */}

@@ -27,6 +27,7 @@ import MReponseModel from "@/shared/models/M-Reponse.model";
 import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/FormContainerAnimated";
 import { HEIGHT } from "@/shared/utils/responsive";
 import CartItem from "../shared/components/C-CartItem";
+import CartList from "../shared/components/C-CartList";
 
 
 const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ route, navigation }) => {
@@ -395,23 +396,23 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     }, []);
 
 
-    const handleOpenComplete = (shipper: MShipperOrder) => {
+    const handleOpenComplete = React.useCallback((shipper: MShipperOrder) => {
         if (shipper.Code > 0) {
             setTypeDialog(1)
             setIsShowPopDelete(true)
         }
-    }
+    },[]);
 
     const handleBack = () => {
         navigation.goBack()
     }
 
-    const handleComplete = async (ship: MShipperOrder) => {
+    const handleComplete =  React.useCallback( (ship: MShipperOrder) => {
         if (ship) {
             UpdateCartShipper2(ship)
             setIsShowPopDelete(false)
         }
-    }
+    },[])
 
     const handleCloseDialog = () => {
         setShowDialog(false); // Đóng modal
@@ -422,13 +423,13 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         setIsShowPopDelete(false)
     }
 
-    const handleDeleteProduct = async (item: any) => {
+    const handleDeleteProduct =  React.useCallback((item: any) => {
        if(item.Code > 0){
         DeleteCartShipper(item)
         setIsShowPopDelete(false);
        }
       
-    };
+    },[]);
 
     const handleRemoveCart = (item: MPackedOrder) => {
         if(item &&  shipperOrder.Code > 0 && item.Code > 0){
@@ -551,28 +552,11 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                     {listCartNo.length === 0 ? (
                         <Text style={styles.noDataText}>Không có dữ liệu</Text>
                     ) : (
-                        <FlatList
-                        style={{height: HEIGHT- 310}}
-                        data={listCartNo}
-                        numColumns={1}
-                        keyExtractor={(item, index) => index.toString()}
-                        showsVerticalScrollIndicator={false}
-                        scrollEnabled={true}
-                        removeClippedSubviews={true}
-                        maxToRenderPerBatch={10}
-                        windowSize={21}
-                        // getItemLayout={(data, index) => ({
-                        //     length: 60, // Estimate item height
-                        //     offset: 60 * index,
-                        //     index,
-                        // })}
-                        renderItem={({ item }) => (
-                            <CartItem 
-                                item={item} 
-                                onDelete={handleOpenDeleteCart} 
-                            />
-                        )}
-                    />
+                        <CartList
+                            data={listCartNo}
+                            height={HEIGHT - 320}
+                            onDeleteItem={handleOpenDeleteCart}
+                        />
                     )}
                 {/* </View> */}
             </View>
