@@ -15,15 +15,40 @@ const CLoading: React.FC<CLoadingProps> = memo(({ loading }) => {
   // Refs
   const opacity = useRef(new Animated.Value(0)).current;
   const mounted = useRef(true);
+  const timeoutRef = useRef<NodeJS.Timeout>();
 
+  const MIN_LOADING_TIME = 300; // Minimum time to show loading in ms
   // Animation handling
   const animateLoading = useCallback((toValue: number) => {
-    Animated.timing(opacity, {
-      toValue,
-      duration: ANIMATION_DURATION,
-      useNativeDriver: true,
-    }).start();
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    if (toValue === 0) {
+      // Add minimum delay before hiding
+      timeoutRef.current = setTimeout(() => {
+        Animated.timing(opacity, {
+          toValue,
+          duration: ANIMATION_DURATION,
+          useNativeDriver: true,
+        }).start();
+      }, MIN_LOADING_TIME);
+    } else {
+      Animated.timing(opacity, {
+        toValue,
+        duration: ANIMATION_DURATION,
+        useNativeDriver: true,
+      }).start();
+    }
   }, [opacity]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   // Loading state effect
   useEffect(() => {

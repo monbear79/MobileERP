@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { zustandMMKVStorage } from "@/shared/utils/storage.ts";
 import { API_METHOD_ENUM } from '../enum/api-method.enum';
@@ -8,9 +8,7 @@ import { ENUM_SCREEN_NAME } from '../enum/screen-name.enum';
 import { useToast } from '../contexts/toast.context';
 import { ENumToastType } from '../enum/toast-type.enum';
 import { useApiList } from '../constant/api-list.const';
-import { useApiService } from './api-service';
-
-
+import axiosInstance from './axiosInstance';
 
 type RequestPayload = {
     url: string,
@@ -26,6 +24,8 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const loadingTimeoutRef = useRef<NodeJS.Timeout>();
     
     const ime = zustandMMKVStorage.getItem("IMEI");
     const printerCode = zustandMMKVStorage.getItem("PrinterCode");
@@ -36,6 +36,27 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
 
    //todo - service old
 
+   const activeCallRef = useRef(false);
+    
+   const setLoadingWithDelay = useCallback((isLoading: boolean) => {
+       if (loadingTimeoutRef.current) {
+           clearTimeout(loadingTimeoutRef.current);
+       }
+       
+       if (isLoading) {
+           // Chỉ show loading nếu request mất hơn 100ms
+           loadingTimeoutRef.current = setTimeout(() => {
+               if (activeCallRef.current) { // Kiểm tra nếu call vẫn đang active
+                   setLoading(true);
+               }
+           }, 100);
+       } else {
+           // Smooth transition khi ẩn loading
+           loadingTimeoutRef.current = setTimeout(() => {
+               setLoading(false);
+           }, 300);
+       }
+   }, []);
 
     //log out nếu refresh không thành công
     const onLogOut = useCallback(() => {
@@ -92,9 +113,8 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
     const refreshToken = useCallback(async (): Promise<string | null> => {
         try {
             const currentRefreshToken = zustandMMKVStorage.getItem('refreshToken');
-            const response = await axios[API_METHOD_ENUM.POST](apiList.RefreshToken,{
+            const response = await axiosInstance[API_METHOD_ENUM.POST](apiList.RefreshToken,{
                 param: currentRefreshToken?.toString(),
-
             });
 
             const newToken = response?.data.access_token;
@@ -120,18 +140,19 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         const finalParams = currentParams ?? defaultParams;
 
         if (formData) {
-            return axios[method](url, formData, config);
+            return axiosInstance[method](url, formData, config);
         }
         if (method === 'get' || method === 'delete') {
-            return axios[method](url, { ...config, params: finalParams });
+            return axiosInstance[method](url, { ...config, params: finalParams });
         }
-        return axios[method](url, finalParams, config);
+        return axiosInstance[method](url, finalParams, config);
     }, [method, url, formData, defaultParams]);
 
 
     // fetchData
     const fetchData = useCallback(async (customParams?: any): Promise<T> => {
-        setLoading(true);
+        activeCallRef.current = true;
+        setLoadingWithDelay(true);
         setError(null);
         try {
             console.log('api: ',url)
@@ -163,9 +184,20 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         } catch (error) {
             setError(handleAxiosStatus(error));
         } finally {
-            setLoading(false);
+            activeCallRef.current = false;
+            setLoadingWithDelay(false);
         }
     }, [createAxiosConfig, makeRequest, refreshToken, handleAxiosStatus, onLogOut]);
+
+    // Cleanup effect
+    useEffect(() => {
+        return () => {
+            if (loadingTimeoutRef.current) {
+                clearTimeout(loadingTimeoutRef.current);
+            }
+            activeCallRef.current = false;
+        };
+    }, []);
 
     return { fetchData, data, loading, error };
 

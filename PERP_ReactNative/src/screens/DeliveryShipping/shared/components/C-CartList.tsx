@@ -12,6 +12,10 @@ const CartList: React.FC<{
     height: number;
     onDeleteItem: (item: MPackedOrder) => void;
 }> = React.memo(({ data, height, onDeleteItem }) => {
+
+     // Reverse the data
+     const reversedData = useMemo(() => [...data].reverse(), [data]);
+     
     // Memoize text styles to prevent re-creation
     const textStyle = useMemo(() => ({
         cartNoText: styles.cartNoText,
@@ -42,7 +46,8 @@ const CartList: React.FC<{
 
     return (
         <FlatList
-            data={data}
+            data={reversedData}
+            // inverted={true}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
             getItemLayout={getItemLayout}

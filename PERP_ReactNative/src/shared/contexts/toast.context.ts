@@ -41,7 +41,7 @@ export const useToastLogic = (): ToastContextType => {
       console.log(nextToast.count )
       // Tính toán thời gian hiển thị dựa trên số lần lặp
       const displayTime = nextToast.count 
-        ? Math.min(nextToast.count * 2000, 3000)  // Tăng dần, tối đa 3 giây
+        ? Math.min(nextToast.count * 1500, 3000)  // Tăng dần, tối đa 3 giây
         : 2000;  // Thời gian mặc định
 
       // Đặt timeout với thời gian hiển thị động
@@ -56,7 +56,7 @@ export const useToastLogic = (): ToastContextType => {
           
           // Kiểm tra và xử lý toast tiếp theo
           processNextToast();
-        }, 300); // Thời gian chuyển đổi ngắn
+        }, 100); // Thời gian chuyển đổi ngắn
       }, displayTime);
     }
   }, []);

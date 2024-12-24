@@ -8,7 +8,7 @@ import CheckBox from "@react-native-community/checkbox";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CScreenScanner from "../C-CustomScanner/CustomScanner";
-import Validator from "@/shared/utils/dataValidate";
+import { debounce } from 'lodash';
 
 
 class CCustomInputProps {
@@ -66,38 +66,56 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const [showPassword, setShowPassword] = useState(false);
     const [editableRequest, setEditableRequest] = useState(editable)
 
-   
+   // Sử dụng useCallback và debounce để tối ưu performance
+  const debouncedChangeValue = useCallback(
+    debounce((text: string) => {
+      onChangeValue?.(text);
+    }, 100), // Delay 100ms
+    [onChangeValue]
+  );
 
     const formatNumber = useCallback((num: string) => {
         const cleanNum = num.replace(/,/g, '');
         return cleanNum.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }, []);
 
-    const handleChangeText = useCallback((data: string) => {
-        if (isNumber) {
-            const sanitizedData = data.replace(/[^0-9,]/g, "");
-            const rawValue = sanitizedData.replace(/,/g, '');
-            
-            if (rawValue.length > 10) {
-                return; 
-            }
-    
-            const formattedValue = formatNumber(rawValue);
-            setValueInput(formattedValue);
-            onChangeValue?.(rawValue);
-        } else {
-            setValueInput(data);
-            onChangeValue?.(data);
-        }
-    }, [isNumber, formatNumber, onChangeValue]);
+    // Xử lý thay đổi text hiệu quả
+  const handleChangeText = useCallback((text: string) => {
+    let processedText = text;
 
-    const handleScanComplete = useCallback((value: string) => {
-        if (value) {
-            setShowScanner(false);
-            setValueInput(value);
+    if (isNumber) {
+      // Loại bỏ các ký tự không phải số
+      processedText = text.replace(/[^0-9]/g, '');
+      
+      // Giới hạn độ dài
+      if (processedText.length > 10) {
+        processedText = processedText.slice(0, 10);
+      }
+
+      // Format số
+      const formattedText = formatNumber(processedText);
+      setValueInput(formattedText);
+      
+      // Gọi debounced change value
+      debouncedChangeValue(processedText);
+    } else {
+      setValueInput(text);
+      debouncedChangeValue(text);
+    }
+  }, [isNumber, formatNumber, debouncedChangeValue]);
+
+
+  const handleScanComplete = useCallback((value: string) => {
+    if (value) {
+        setValueInput(value);
+        setShowScanner(false);
+        
+        requestAnimationFrame(() => {
+            setIsFocusInput(false);
             onBlurValue?.(value);
-        }
-    }, [onBlurValue]);
+        });
+    }
+}, [onBlurValue]);
     
 
     const callBackFocus = () => {
@@ -108,6 +126,12 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
           }, 100);
     }
     
+    // Cleanup debounce khi component unmount
+  useEffect(() => {
+    return () => {
+      debouncedChangeValue.cancel();
+    };
+  }, [debouncedChangeValue]);
 
     useEffect(() => {
         if (showLockChecked) {
@@ -205,7 +229,14 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         ]}
                         value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
                         autoFocus={isFocus}
-                        
+                        // Sử dụng native driver để tăng performance
+                        underlineColorAndroid="transparent"
+                        // Tắt auto correct để giảm overhead
+                        // Sử dụng native performance
+                        autoCorrect={false}
+                        {...(Platform.OS === 'android' && { 
+                            textAlignVertical: 'center' 
+                        })}
                         editable={editableRequest}
                         placeholder={placeholder}
                         onFocus={() => setIsFocusInput(true)}
@@ -213,7 +244,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                         setIsFocusInput(false);
                         if (onBlurValue) {
                                 onBlurValue(valueInput);
-                            }
+                        }
                         }}
                         onChangeText={handleChangeText} // Xử lý thay đổi giá trị
                     />
@@ -311,4 +342,4 @@ const styles = StyleSheet.create({
     }
 });
 
-export default CCustomInput;
+export default React.memo(CCustomInput);

@@ -33,7 +33,9 @@ import CartList from "../shared/components/C-CartList";
 const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ route, navigation }) => {
 
 
-    const shiperCache: MShipper = route.params.item
+    const shiperCache = React.useMemo(() => route.params.item, [route.params.item]);
+    const shipperCode = React.useMemo(() => route.params.item.Code, [route.params.item]);
+
     const [shipper, setShipper] = useState(shiperCache);
     const [shipperOrder, setShipperOrder] = useState(new MShipperOrder());
     const [listCartNo, setListCartNo] = useState<MPackedOrder[]>([]);
@@ -41,16 +43,16 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     const [itemCartNo,setItemCartNo] = useState(new MPackedOrder());
 
-    const [checkUpdate, setCheckUpdate] = useState(false);
+    // Memoized dialog states
+    const [dialogState, setDialogState] = useState({
+        show: false,
+        message: '',
+        title: '',
+        type: -1
+    });
 
-   
-
-    //Dialog
-    const [showDialog, setShowDialog] = React.useState(false)
-    const [messageDialog, setMessageDialog] = React.useState('')
     const [titleDialog, setTitleDialog] = useState('')
     const [isShowPopDelete, setIsShowPopDelete] = useState(false)
-    const [itemDelete, setItemDelete] = useState<any>()
     const [typeDialog, setTypeDialog] = useState(-1);
 
     const [selectCode, setSelectCode] = React.useState(false)
@@ -69,7 +71,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     const apiFunction = useApiFunction(functionCache);
 
     // api call
-    const shipperCode = route.params.item.Code;
+  
     const APIGetShipper2 = apiFunction.GetShipper2();
     // const APIGetCartByShipper = apiFunction.GetCartByShipper(shipperOrder.Code);
     const APISentShipper2 = apiFunction.SentShipper2(cartNo);
@@ -79,13 +81,13 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     const APIRemoveCartByShipper2 = apiFunction.RemoveCartByShipper2();
 
      //loading
-     const [loadingStates, setLoadingStates] = React.useState({
-        GetShipper2: false,
-        SentShipper2: false,
-        UpdateCartShipper2: false,
-        RemoveCartByShipper2: false,
-        DeleteCartShipper: false,
-    });
+    //  const [loadingStates, setLoadingStates] = React.useState({
+    //     GetShipper2: false,
+    //     SentShipper2: false,
+    //     UpdateCartShipper2: false,
+    //     RemoveCartByShipper2: false,
+    //     DeleteCartShipper: false,
+    // });
 
     useEffect(() => {
         if(shipperCode && shipperCode > 0){
@@ -99,24 +101,24 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     //     }
     // }, [shipperOrder])
 
-    useEffect(() => {
-        if (Validator.hasValue(cartNo.Order)) {
-            const SentShipper2 =  async () => {
-                try {
-                    // console.log(cartNo)
-                  const result = await APISentShipper2.fetchData(cartNo);
-                //   console.log(result)
-                } catch (error) {
-                    setShowDialog(true);
-                    setMessageDialog(`Đã xảy ra lỗi + ${error}`)
+    // useEffect(() => {
+    //     if (Validator.hasValue(cartNo.Order)) {
+    //         const SentShipper2 =  async () => {
+    //             try {
+    //                 // console.log(cartNo)
+    //               const result = await APISentShipper2.fetchData(cartNo);
+    //             //   console.log(result)
+    //             } catch (error) {
+    //                 setShowDialog(true);
+    //                 setMessageDialog(`Đã xảy ra lỗi + ${error}`)
                    
-                    handleBack();
-                }
-            }
+    //                 handleBack();
+    //             }
+    //         }
 
-            SentShipper2();
-        }
-    }, [cartNo])
+    //         SentShipper2();
+    //     }
+    // }, [cartNo])
 
     useEffect(() => {
         if (APIGetShipper2.data) {
@@ -129,45 +131,41 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         }
     }, [APIGetShipper2.data])
 
-    // Cart by Shipper
-    // useEffect(() => {
-
-    //     if (APIGetCartByShipper.data) {
-    //         setListCartNo(APIGetCartByShipper.data)
-    //         setCheckUpdate(false);
-    //     }
-
-    // }, [APIGetCartByShipper.data])
 
     // Sent Shipper
     useEffect(() => {
-        if (APISentShipper2.data) {
-            // Use functional update to prevent duplicate entries
-            setListCartNo(prevList => {
-                const newItem = APISentShipper2.data;
-                // Check if item already exists to prevent duplicates
-                const isDuplicate = prevList.some(
-                    item => item.CartNo === newItem.CartNo
-                );
+        const fetchData = async () => {
+            try {
+                if (!Validator.hasValue(cartNo.Order)) return;
                 
-                return isDuplicate 
-                    ? prevList 
-                    : [...prevList, newItem];
-            });
+                const result = await APISentShipper2.fetchData(cartNo);
+                if (result) {
+                    setCartNo(new MOrderShipSession());
+                    handleSound('success');
+                    setRequestFocusCode(true);
+                    showToast("Lấy thành công đơn hàng cần giao", ENumToastType.SUCCESS);
+                    setListCartNo(prevList => {
+                      // Sử dụng Set để kiểm tra trùng lặp hiệu quả
+                      const cartNoSet = new Set(prevList.map(item => item.CartNo));
+                      if (!cartNoSet.has(result.CartNo)) {
+                        return [...prevList, result];
+                      }
+                      return prevList;
+                    });
+                }
+            } catch (error) {
+                setDialogState({
+                    show: true,
+                    message: `Đã xảy ra lỗi: ${error}`,
+                    title: 'Lỗi',
+                    type: null
+                });
+                handleBack();
+            }
+        };
     
-            // Reset other states
-            setCartNo(new MOrderShipSession());
-            setRequestFocusCode(true);
-            
-            // Show success notification
-            showToast(
-                "Lấy thành công đơn hàng cần giao", 
-                ENumToastType.SUCCESS
-            );
-            handleSound('success');
-        }
-    }, [APISentShipper2.data]);
-    
+        fetchData();
+    }, [cartNo]);
 
     //delete
     useEffect(() => {
@@ -184,58 +182,94 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     // },[APIUpdateCartShipper.data])
 
     //loading
-    useEffect(() => {
-        setLoadingStates(prev => ({
-            ...prev,
-            GetShipper2: APIGetShipper2.loading,
-            SentShipper2: APISentShipper2.loading,
-            RemoveCartByShipper2: APIRemoveCartByShipper2.loading,
-            UpdateCartShipper2: APIUpdateCartShipper2.loading,
-            DeleteCartShipper: APIDeleteCartShipper.loading,
-        }));
-    }, [
-        // APIGetCartByShipper.loading,
+    // useEffect(() => {
+    //     setLoadingStates(prev => ({
+    //         ...prev,
+    //         GetShipper2: APIGetShipper2.loading,
+    //         SentShipper2: APISentShipper2.loading,
+    //         RemoveCartByShipper2: APIRemoveCartByShipper2.loading,
+    //         UpdateCartShipper2: APIUpdateCartShipper2.loading,
+    //         DeleteCartShipper: APIDeleteCartShipper.loading,
+    //     }));
+    // }, [
+    //     // APIGetCartByShipper.loading,
+    //     APIGetShipper2.loading,
+    //     APISentShipper2.loading,
+    //     APIRemoveCartByShipper2.loading,
+    //     APIUpdateCartShipper2.loading,
+    //       APIDeleteCartShipper.loading
+    //     ]);
+
+    // const isLoading = React.useMemo(() => {
+    //         return Object.values(loadingStates).some(loading => loading);
+    // }, [loadingStates]);
+
+    
+    const loadingStates = React.useMemo(() => ({
+        GetShipper2: APIGetShipper2.loading,
+        SentShipper2: APISentShipper2.loading,
+        RemoveCartByShipper2: APIRemoveCartByShipper2.loading,
+        UpdateCartShipper2: APIUpdateCartShipper2.loading,
+        DeleteCartShipper: APIDeleteCartShipper.loading,
+    }), [
         APIGetShipper2.loading,
         APISentShipper2.loading,
         APIRemoveCartByShipper2.loading,
         APIUpdateCartShipper2.loading,
-          APIDeleteCartShipper.loading
-        ]);
-
-    const isLoading = React.useMemo(() => {
-            return Object.values(loadingStates).some(loading => loading);
-    }, [loadingStates]);
+        APIDeleteCartShipper.loading
+    ]);
+    
+    const isLoading = React.useMemo(() => 
+        Object.values(loadingStates).some(loading => loading),
+    [loadingStates]);
+    
 
     //lỗi server
     useEffect(() => {
         if (APIGetShipper2.error) {
             setTitleDialog('Lỗi Server')
-            setShowDialog(true)
-            setMessageDialog(`Đã xảy ra lỗi khi lấy Đơn vị vận chuyển: ${APIGetShipper2.error}`)
+            setDialogState({
+                show: true,
+                message: `Đã xảy ra lỗi khi lấy Đơn vị vận chuyển: ${APIGetShipper2.error}`,
+                title: 'Lỗi',
+                type: null
+            });
         }
 
         if (APISentShipper2.error) {
-            setShowDialog(true);
-            setMessageDialog(`Đã xảy ra lỗi khi lấy đơn hàng cần giao: ${APISentShipper2.error}`);
-            setTitleDialog("Lỗi Server");
+            setDialogState({
+                show: true,
+                message:`Đã xảy ra lỗi khi lấy đơn hàng cần giao: ${APISentShipper2.error}`,
+                title: 'Lỗi Server',
+                type: null
+            });
             setRequestFocusCode(true)
             handleSound('error')
         }
         if (APIRemoveCartByShipper2.error) {
-            setShowDialog(true);
-            setMessageDialog(`Đã xảy ra lỗi khi xóa Đơn hàng: ${APIRemoveCartByShipper2.error}`);
-            setTitleDialog("Lỗi Server");
+            setDialogState({
+                show: true,
+                message:`Đã xảy ra lỗi khi xóa Đơn hàng: ${APIRemoveCartByShipper2.error}`,
+                title: 'Lỗi Server',
+                type: null
+            });
             setRequestFocusCode(true)
         }
         if (APIUpdateCartShipper2.error) {
-            setShowDialog(true)
-            setTitleDialog('Lỗi Server')
-            setMessageDialog(`Đã xảy ra lỗi Hoàn tất đợt giao hàng: ${APIUpdateCartShipper2.error}`)
+            setDialogState({
+                show: true,
+                message:`Đã xảy ra lỗi Hoàn tất đợt giao hàng: ${APIUpdateCartShipper2.error}`,
+                title: 'Lỗi Server',
+                type: null
+            });
         }
         if (APIDeleteCartShipper.error) {
-            setShowDialog(true)
-            setTitleDialog('Lỗi Server')
-            setMessageDialog(`Đã xảy ra lỗi khi Xóa đợt giao hàng: ${APIDeleteCartShipper.error}`)
+            setDialogState({
+                show: true,
+                message:`Đã xảy ra lỗi khi Xóa đợt giao hàng: ${APIDeleteCartShipper.error}`,
+                title: 'Lỗi Server',
+                type: null
+            });
         }
     }, [
         // APIGetCartByShipper.error,
@@ -288,9 +322,12 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                     APIGetShipper2.fetchData(shipperCode);
             }
         } catch (error) {
-            setTitleDialog('Lỗi')
-            setShowDialog(true)
-            setMessageDialog(error instanceof Error ? error.message : String(error));
+            setDialogState({
+                show: true,
+                message:error instanceof Error ? error.message : String(error),
+                title: 'Lỗi',
+                type: null
+            });
             handleBack();
         }
     }
@@ -319,9 +356,12 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                 //     }
                 // }
             } catch (error) {
-                setTitleDialog('Lỗi')
-                setShowDialog(true)
-                setMessageDialog(error instanceof Error ? error.message : String(error));
+                setDialogState({
+                    show: true,
+                    message:error instanceof Error ? error.message : String(error),
+                    title: 'Lỗi',
+                    type: null
+                });
                 handleBack();
             }
         }
@@ -356,9 +396,12 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                 //     }
                 // }
             } catch (error) {
-                setTitleDialog('Lỗi')
-                setShowDialog(true)
-                setMessageDialog(error instanceof Error ? error.message : String(error));
+                setDialogState({
+                    show: true,
+                    message:error instanceof Error ? error.message : String(error),
+                    title: 'Lỗi',
+                    type: null
+                });
                 handleBack();
             }
         }
@@ -366,15 +409,15 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
     //#endregion
 
-    const handleGetCartNo = (value: string) => {
-        setSelectCode(false)
+    const handleGetCartNo = React.useCallback((value: string) => {
         setRequestFocusCode(false)
-        if (value) {
-            setCartNo({ ...new MOrderShipSession, Order: value, ShipSession: shipperOrder.Code })
-        } else {
-            setCartNo(new MOrderShipSession())
-        }
-    }
+        setCartNo(value 
+          ? { ...new MOrderShipSession(), Order: value, ShipSession: shipperOrder.Code }
+          : new MOrderShipSession()
+        );
+      }, [shipperOrder.Code]);
+
+      
 
     const handleOpenDelete = async (shipper: MShipperOrder) => {
         if (shipper.Code > 0) {
@@ -414,12 +457,11 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
         }
     },[])
 
-    const handleCloseDialog = () => {
-        setShowDialog(false); // Đóng modal
-    };
+    // const handleCloseDialog = () => {
+    //     setShowDialog(false); // Đóng modal
+    // };
 
     const hanldeCancelDelete = () => {
-        setItemDelete(null)
         setIsShowPopDelete(false)
     }
 
@@ -437,11 +479,30 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
             RemoveCartByShipper2(item)
             setIsShowPopDelete(false);
         }else{
-            setShowDialog(true)
-            setTitleDialog("Lỗi")
-            setMessageDialog("Thông tin đơn hàng hoặc đơn vị vận chuyển không chính xác!");
+            setDialogState({
+                show: true,
+                message: "Thông tin đơn hàng hoặc đơn vị vận chuyển không chính xác!",
+                title: 'Lỗi',
+                type: null
+            });
         }
     }
+
+
+
+    //optimize render
+    const renderContent = React.useMemo(() => {
+        <CLoading loading={isLoading} />;
+        return (
+          <>
+            <CartList
+              data={listCartNo}
+              height={HEIGHT - 320}
+              onDeleteItem={handleOpenDeleteCart}
+            />
+          </>
+        );
+      }, [isLoading, listCartNo]);
 
 
 
@@ -457,9 +518,9 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                     <View style={styles.centeredView}>
                         <View style={styles.modalView}>
                             <Text style={styles.modalTitle}>Bạn chắc chắn muốn xóa {isCartOnList ? 'Đơn hàng' : 'Đợt giao hàng'}  <Text style={{color:palette.DarkGreen}}>{itemCartNo ? itemCartNo.CartNo : ''}</Text></Text>
-                            <Text numberOfLines={10} style={styles.modalText}>
+                            {/* <Text numberOfLines={10} style={styles.modalText}>
                                 Dữ liệu bị xóa sẽ <Text style={styles.notBold}>KHÔNG THỂ</Text> phục hồi lại
-                            </Text>
+                            </Text> */}
                             <View style={styles.btnPopArea}>
                                 <TouchableOpacity
                                     style={[styles.button, styles.btnCancel]}
@@ -515,8 +576,12 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
             )}
 
 
-            <CLoading loading={isLoading} />
-            <CDialog visible={showDialog} onClose={handleCloseDialog} title={titleDialog} message={messageDialog} />
+            <CDialog 
+                visible={dialogState.show} 
+                onClose={() => setDialogState(prev => ({...prev, show: false}))} 
+                title={dialogState.title} 
+                message={dialogState.message} 
+            />
             {/* Đơn vị vận chuyển */}
             <View style={styles.area}>
                 <Text style={styles.title}>Đơn vị vận chuyển</Text>
@@ -552,11 +617,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
                     {listCartNo.length === 0 ? (
                         <Text style={styles.noDataText}>Không có dữ liệu</Text>
                     ) : (
-                        <CartList
-                            data={listCartNo}
-                            height={HEIGHT - 320}
-                            onDeleteItem={handleOpenDeleteCart}
-                        />
+                        renderContent
                     )}
                 {/* </View> */}
             </View>
@@ -584,4 +645,4 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     )
 }
 
-export default SrcDeliveryShippingDetail
+export default React.memo(SrcDeliveryShippingDetail);
