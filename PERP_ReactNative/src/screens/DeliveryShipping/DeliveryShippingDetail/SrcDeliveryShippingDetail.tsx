@@ -6,7 +6,7 @@ import styles from "./SrcDeliveryShippingDetailStyles";
 import CCustomList from "@/shared/components/C-CustomList/CCustomList";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
@@ -28,6 +28,7 @@ import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/F
 import { HEIGHT } from "@/shared/utils/responsive";
 import CartItem from "../shared/components/C-CartItem";
 import CartList from "../shared/components/C-CartList";
+import { debounce } from "lodash";
 
 
 const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ route, navigation }) => {
@@ -123,7 +124,7 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
     useEffect(() => {
         if (APIGetShipper2.data) {
             setShipper(shiperCache)
-            console.log("data: ",APIGetShipper2.data)
+            // console.log("data: ",APIGetShipper2.data)
             setShipperOrder(APIGetShipper2.data)
             if(Validator.hasListValue(APIGetShipper2.data.ListOrder)){
                 setListCartNo(APIGetShipper2.data.ListOrder)
@@ -133,40 +134,154 @@ const SrcDeliveryShippingDetail: React.FC<{ route: any, navigation: any }> = ({ 
 
 
     // Sent Shipper
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                if (!Validator.hasValue(cartNo.Order)) return;
-                
-                const result = await APISentShipper2.fetchData(cartNo);
-                if (result) {
-                    setCartNo(new MOrderShipSession());
-                    handleSound('success');
-                    setRequestFocusCode(true);
-                    showToast("Lấy thành công đơn hàng cần giao", ENumToastType.SUCCESS);
-                    setListCartNo(prevList => {
-                      // Sử dụng Set để kiểm tra trùng lặp hiệu quả
-                      const cartNoSet = new Set(prevList.map(item => item.CartNo));
-                      if (!cartNoSet.has(result.CartNo)) {
-                        return [...prevList, result];
-                      }
-                      return prevList;
-                    });
-                }
-            } catch (error) {
-                setDialogState({
-                    show: true,
-                    message: `Đã xảy ra lỗi: ${error}`,
-                    title: 'Lỗi',
-                    type: null
-                });
-                handleBack();
-            }
-        };
-    
-        fetchData();
-    }, [cartNo]);
+    const memoizedSetListCartNo = React.useCallback((result) => {
+        if(!Validator.hasValue(result)) return;
+        setListCartNo(prevList => {
+            const isDuplicate = prevList.some(item => item.CartNo === result.CartNo);
+            return isDuplicate ? prevList : [...prevList, result];
+        });
+    }, []);
 
+    const processResultQueue = useRef<any[]>([]);
+    const isProcessing = useRef(false);
+    
+    const processResultsQueue = useCallback(() => {
+        // Bắt đầu đo thời gian xử lý queue
+        // const queueProcessingStartTime = performance.now();
+
+        // Kiểm tra điều kiện xử lý queue
+        if (isProcessing.current || processResultQueue.current.length === 0) {
+            // const queueProcessingEndTime = performance.now();
+            // console.log(`Quick Queue Processing Duration: ${queueProcessingEndTime - queueProcessingStartTime} ms`);
+            isProcessing.current = false;
+            return;
+        }
+    
+         // Đánh dấu đang xử lý
+        isProcessing.current = true;
+        
+        // Lấy phần tử đầu tiên từ queue
+        const result = processResultQueue.current.shift();
+        // Sử dụng microtask cho xử lý không blocking
+    queueMicrotask(() => {
+        try {
+            // Bắt đầu đo thời gian xử lý chi tiết
+            // const detailedProcessingStartTime = performance.now();
+
+            React.startTransition(() => {
+                // Batch critical updates
+                setCartNo(new MOrderShipSession());
+                setRequestFocusCode(true);    
+
+                // Defer non-critical updates
+                requestAnimationFrame(() => {
+                    // Đo thời gian từ lúc bắt đầu xử lý chi tiết
+                    const nonCriticalUpdatesStartTime = performance.now();
+                    
+                    // Optimize list update
+                    memoizedSetListCartNo(result);
+
+                    // Đo thời gian non-critical updates
+                    // const nonCriticalUpdatesDuration = performance.now() - nonCriticalUpdatesStartTime;
+                    // console.log(`Non-Critical Updates Duration: ${nonCriticalUpdatesDuration} ms`);
+
+                    // Reset processing state
+                    isProcessing.current = false;
+                    
+                    // Đo tổng thời gian xử lý queue
+                    // const detailedProcessingEndTime = performance.now();
+                    // const detailedProcessingDuration = detailedProcessingEndTime - detailedProcessingStartTime;
+                    // console.log(`Detailed Queue Processing Duration: ${detailedProcessingDuration} ms`);
+
+                    // Continue processing queue
+                    processResultsQueue();
+                });
+            });
+        } catch (error) {
+            console.error('Queue Processing Error:', error);
+            
+            // Đo thời gian khi có lỗi
+            // const errorProcessingEndTime = performance.now();
+            // const errorProcessingDuration = errorProcessingEndTime - queueProcessingStartTime;
+            // console.log(`Error Processing Duration: ${errorProcessingDuration} ms`);
+
+            isProcessing.current = false;
+        }
+    });
+}, [memoizedSetListCartNo]);
+    
+const memoizedFetchData = useCallback(
+    debounce(async (cartNo) => {
+        // Bắt đầu đo thời gian toàn bộ hàm
+        // const totalStartTime = performance.now();
+        try {
+            // Validation
+            if (!Validator.hasValue(cartNo.Order)) {
+                // const validationEndTime = performance.now();
+                // console.log(`Validation Duration: ${validationEndTime - totalStartTime} ms`);
+                return;
+            }
+            
+            // Bắt đầu đo thời gian network request
+            // const networkStartTime = performance.now();
+            
+            // Thực hiện API call
+            const result = await APISentShipper2.fetchData(cartNo);
+            
+            // Kết thúc đo thời gian network request
+            // const networkEndTime = performance.now();
+            // const networkDuration = networkEndTime - networkStartTime;
+            
+            // Log chi tiết thời gian network
+            // console.log(`Network Request Duration: ${networkDuration} ms`);
+
+            if(result){
+                // Bắt đầu đo thời gian queue processing
+                handleSound('success');
+                showToast("Lấy thành công đơn hàng cần giao", ENumToastType.SUCCESS);
+                // const queueProcessingStartTime = performance.now();
+                // Processing logic
+                queueMicrotask(() => {
+                    processResultQueue.current.push(result);
+                    processResultsQueue();
+
+                    // Đo thời gian queue processing
+                    // const queueProcessingEndTime = performance.now();
+                    // const queueProcessingDuration = queueProcessingEndTime - queueProcessingStartTime;
+                    // console.log(`Queue Processing Initiation Duration: ${queueProcessingDuration} ms`);
+                });
+            }
+            
+            // Đo tổng thời gian thực thi
+            // const totalExecutionTime = performance.now() - totalStartTime;
+            // console.log(`Total Function Execution Time: ${totalExecutionTime} ms`);
+
+        } catch (error) {
+            // Đo thời gian khi có lỗi
+            // const errorEndTime = performance.now();
+            // const errorDuration = errorEndTime - totalStartTime;
+            // console.error(`Fetch error after ${errorDuration} ms:`, error);
+            setDialogState({
+                show:true,
+                message: `Đã xảy ra lỗi ${error}`,
+                title: 'Lỗi',
+                type: null
+            })
+            handleBack();
+        }
+    }, 100),
+    [cartNo]
+);
+    
+    useEffect(() => {
+        memoizedFetchData(cartNo);
+        
+        return () => {
+            memoizedFetchData.cancel(); // Hủy debounce nếu component unmount
+        };
+    }, [cartNo, memoizedFetchData]);
+
+    
     //delete
     useEffect(() => {
         if (APIDeleteCartShipper.data) {

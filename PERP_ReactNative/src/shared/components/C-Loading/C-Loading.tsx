@@ -17,7 +17,7 @@ const CLoading: React.FC<CLoadingProps> = memo(({ loading }) => {
   const mounted = useRef(true);
   const timeoutRef = useRef<NodeJS.Timeout>();
 
-  const MIN_LOADING_TIME = 300; // Minimum time to show loading in ms
+  const MIN_LOADING_TIME = 100; // Minimum time to show loading in ms
   // Animation handling
   const animateLoading = useCallback((toValue: number) => {
     if (timeoutRef.current) {

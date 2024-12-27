@@ -97,6 +97,8 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
     const createAxiosConfig = useCallback((token?: string): AxiosRequestConfig => {
         const headerConfig = {
             ...headers,
+            // 'Connection': 'keep-alive',
+            // 'Cache-Control': 'max-age=3600',
             'Content-Type': formData ? 'multipart/form-data' : 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',
             'Company': company ? JSON.parse(company.toString()) : 1,
@@ -104,7 +106,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
             'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '',
         };
 
-        console.log('Headers:', JSON.stringify(headerConfig, null, 2));
+        // console.log('Headers:', JSON.stringify(headerConfig, null, 2));
 
         return { headers: headerConfig };
     }, [headers, formData, company, ime, printerCode]);
@@ -155,8 +157,8 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         setLoadingWithDelay(true);
         setError(null);
         try {
-            console.log('api: ',url)
-            console.log('fetchData called with params:', customParams ?? defaultParams);
+            // console.log('api: ',url)
+            // console.log('fetchData called with params:', customParams ?? defaultParams);
             const token = zustandMMKVStorage.getItem('token');
             const config = token ? createAxiosConfig(token.toString()) : createAxiosConfig();
 

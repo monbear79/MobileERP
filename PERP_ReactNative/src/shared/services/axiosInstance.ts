@@ -5,27 +5,37 @@ import { DEFAULT_CONFIG } from '../constant/value.const';
 // Create an Axios instance with a base URL and any default headers
 const axiosInstance = axios.create({
     baseURL: DEFAULT_CONFIG.SERVICE_BASE_URL, // Replace with your API base URL
+    timeout: 5000,
     headers: {
         'Content-Type': 'application/json',
+        'Accept': 'application/json'
     },
 });
 
 // Add request interceptor
-axiosInstance.interceptors.request.use(config => {
-    config.metadata = { startTime: new Date() }; // Record start time
-    return config;
-});
+axiosInstance.interceptors.request.use(
+    config => {
+        // Giảm thiểu overhead
+        config.metadata = { startTime: performance.now() };
+        
+        // Nén dữ liệu
+        if (config.data) {
+            config.data = JSON.stringify(config.data);
+        }
+
+        return config;
+    },
+    error => Promise.reject(error)
+);
 
 // Add response interceptor
 axiosInstance.interceptors.response.use(response => {
-    const endTime = new Date();
-    const duration = endTime.getTime() - response.config.metadata!.startTime.getTime(); // Calculate elapsed time
-    console.log(`API ${response.config.url} took ${duration} ms`); // Log time taken
+    const duration = performance.now() - response.config.metadata.startTime;// Calculate elapsed time
+    // console.log(`API ${response.config.url} took ${duration} ms`); // Log time taken
     return response;
 }, error => {
-    const endTime = new Date();
-    const duration = endTime.getTime() - error.config.metadata!.startTime.getTime(); // Calculate elapsed time
-    console.log(`API ${error.config.url} failed after ${duration} ms`); // Log time taken
+    const duration = performance.now() - error.config.metadata.startTime; // Calculate elapsed time
+    // console.log(`API ${error.config.url} failed after ${duration} ms`); // Log time taken
     return Promise.reject(error);
 });
 
