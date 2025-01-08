@@ -82,6 +82,7 @@
     "@types/react": "^18.2.74",
     "@types/react-test-renderer": "^18.0.0",
     "@typescript-eslint/parser": "^6.13.1",
+    "axios-mock-adapter": "^2.1.0",
     "babel-jest": "^29.6.3",
     "babel-plugin-inline-dotenv": "^1.7.0",
     "babel-plugin-module-resolver": "^5.0.0",

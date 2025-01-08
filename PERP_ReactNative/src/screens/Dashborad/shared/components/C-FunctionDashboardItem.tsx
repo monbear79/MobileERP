@@ -143,7 +143,7 @@ const PFunctionDashboardItem: React.FC<CFunctionDashboardItemProps> = ({ dataFun
                     {dataFunction.Vietnamese}
                 </Text>
             </View>
-        </TouchableWithoutFeedback> ) : "Không có dữ liệu"
+        </TouchableWithoutFeedback> ) : <Text>Không có dữ liệu</Text>
     )
 }
 

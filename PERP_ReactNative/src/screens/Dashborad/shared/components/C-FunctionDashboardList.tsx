@@ -31,51 +31,51 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
   const [messageDialog, setMessageDialog] = React.useState('')
   
   const windowWidth = Dimensions.get('window').width - 42;
-  const ReceivingData =  {
-    "Code": 252,
-    "ModuleID": 19,
-    "Vietnamese": "Nhận hàng nội địa",
-    "English": "Nhận hàng nội địa",
-    "Japanese": "Nhận hàng nội địa",
-    "Chinese": "Nhận hàng nội địa",
-    "OrderBy": 10,
-    "ImageSetting": "https://turacksaigon.com/uploads/tin-tuc/tu-rack-sai-gon-tuyen-dung-nhan-vien-giao-hangpng.png",
-    "ActivityID": 10,
-    "DLLPackage": "DomesticReceiving",
-    "ListAPI": [
-        {
-            "Code": 50,
-            "Name": "Lấy thông tin chi tiết đơn hàng",
-            "Variable": "GetDomesticOrderByCode",
-            "API": "http://172.16.10.86:75//qc/api/domesticorder/GetDomesticOrderByCode"
-        },
-        {
-          "Code": 51,
-          "Name": "Lấy danh sách hóa đơn phát hành",
-          "Variable": "GetListOrderInvoice",
-          "API": "http://172.16.10.86:75//qc/api/domesticorder/GetListOrderInvoice"
-        },
-        {
-          "Code": 51,
-          "Name": "Lấy chi tiết hóa đơn phát hành",
-          "Variable": "GetOrderInvoiceByCode",
-          "API": "http://172.16.10.86:75//qc/api/domesticorder/GetOrderInvoiceByCode"
-        },
-        {
-          "Code": 52,
-          "Name": "Cập nhật tình trạng đơn hàng",
-          "Variable": "UpdateInvoiceStatus",
-          "API": "http://172.16.10.86:75//qc/api/domesticorder/UpdateInvoiceStatus"
-        },
-        {
-          "Code": 52,
-          "Name": "Cập nhật số lượng sản phẩm nhận trong đơn hàng",
-          "Variable": "UpdateReceivedQuantityProduct",
-          "API": "http://172.16.10.86:75//qc/api/domesticorder/UpdateReceivedQuantityProduct"
-        },
+//   const ReceivingData =  {
+//     "Code": 252,
+//     "ModuleID": 19,
+//     "Vietnamese": "Nhận hàng nội địa",
+//     "English": "Nhận hàng nội địa",
+//     "Japanese": "Nhận hàng nội địa",
+//     "Chinese": "Nhận hàng nội địa",
+//     "OrderBy": 10,
+//     "ImageSetting": "https://turacksaigon.com/uploads/tin-tuc/tu-rack-sai-gon-tuyen-dung-nhan-vien-giao-hangpng.png",
+//     "ActivityID": 10,
+//     "DLLPackage": "DomesticReceiving",
+//     "ListAPI": [
+//         {
+//             "Code": 50,
+//             "Name": "Lấy thông tin chi tiết đơn hàng",
+//             "Variable": "GetDomesticOrderByCode",
+//             "API": "http://172.16.10.86:75//qc/api/domesticorder/GetDomesticOrderByCode"
+//         },
+//         {
+//           "Code": 51,
+//           "Name": "Lấy danh sách hóa đơn phát hành",
+//           "Variable": "GetListOrderInvoice",
+//           "API": "http://172.16.10.86:75//qc/api/domesticorder/GetListOrderInvoice"
+//         },
+//         {
+//           "Code": 51,
+//           "Name": "Lấy chi tiết hóa đơn phát hành",
+//           "Variable": "GetOrderInvoiceByCode",
+//           "API": "http://172.16.10.86:75//qc/api/domesticorder/GetOrderInvoiceByCode"
+//         },
+//         {
+//           "Code": 52,
+//           "Name": "Cập nhật tình trạng đơn hàng",
+//           "Variable": "UpdateInvoiceStatus",
+//           "API": "http://172.16.10.86:75//qc/api/domesticorder/UpdateInvoiceStatus"
+//         },
+//         {
+//           "Code": 52,
+//           "Name": "Cập nhật số lượng sản phẩm nhận trong đơn hàng",
+//           "Variable": "UpdateReceivedQuantityProduct",
+//           "API": "http://172.16.10.86:75//qc/api/domesticorder/UpdateReceivedQuantityProduct"
+//         },
 
-    ]
-}
+//     ]
+// }
 
 //#region api
 
@@ -119,7 +119,7 @@ const CFunctionDashboardList = ({isDrawer,isReload}) => {
           return [];
         }
       
-        data.ObjectReturn = [...data.ObjectReturn, ReceivingData]
+        // data.ObjectReturn = [...data.ObjectReturn, ReceivingData]
         // Duyệt qua từng màn hình trong data.ObjectReturn và tìm tương ứng trong screenList
         const dashboardScreen = data.ObjectReturn.map((screen: MFunctionModuleModel) => {
         

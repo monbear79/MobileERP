@@ -73,8 +73,17 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
 
     const handleAxiosStatus = useCallback((error: any): string => {
         if (axios.isAxiosError(error)) {
+            // console.log('handle: ', error)
             const statusCode = error.response?.status;
+            const errorCode = error.code
             const defaultMessage = error.response?.data?.message || error.response?.data?.Message;
+
+            //lỗi error code
+            if (errorCode === 'ERR_NETWORK') {
+                return 'Network Error: Unable to reach the server';
+            }else if(error.code === 'ECONNABORTED'){ // lỗi timeout
+                return 'Request timed out'
+            }
 
             const messages: Record<number, string> = {
                 400: `Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin. ${defaultMessage || ''}`,
@@ -108,7 +117,7 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
 
         // console.log('Headers:', JSON.stringify(headerConfig, null, 2));
 
-        return { headers: headerConfig };
+        return { headers: headerConfig,timeout:10000};
     }, [headers, formData, company, ime, printerCode]);
 
     // Refresh Token
@@ -157,8 +166,8 @@ export const useApiHook = <T>({ url, method, params: defaultParams = null, heade
         setLoadingWithDelay(true);
         setError(null);
         try {
-            // console.log('api: ',url)
-            // console.log('fetchData called with params:', customParams ?? defaultParams);
+            console.log('api: ',url)
+            console.log('fetchData called with params:', customParams ?? defaultParams);
             const token = zustandMMKVStorage.getItem('token');
             const config = token ? createAxiosConfig(token.toString()) : createAxiosConfig();
 

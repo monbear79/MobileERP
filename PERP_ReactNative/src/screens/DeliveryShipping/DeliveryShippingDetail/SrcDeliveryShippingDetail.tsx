@@ -606,24 +606,32 @@ const memoizedFetchData = useCallback(
 
 
     //optimize render
-    const renderContent = React.useMemo(() => {
-        <CLoading loading={isLoading} />;
+    const renderLoading= React.useMemo(() => {
         return (
-          <>
-            <CartList
-              data={listCartNo}
-              height={HEIGHT - 320}
-              onDeleteItem={handleOpenDeleteCart}
-            />
-          </>
+            <>
+                <CLoading loading={isLoading} />
+            </>
         );
-      }, [isLoading, listCartNo]);
+    }, [isLoading]);
+
+    const renderList = React.useMemo(() => {
+        return (
+            <>
+                <CartList
+                    data={listCartNo}
+                    height={HEIGHT - 320}
+                    onDeleteItem={handleOpenDeleteCart}
+                />
+            </>
+        );
+    }, [listCartNo]);
 
 
 
 
     return (
         <View style={styles.container}>
+            {renderLoading}
             {typeDialog == 0 && (
                 <Modal
                     animationType="fade"
@@ -732,7 +740,7 @@ const memoizedFetchData = useCallback(
                     {listCartNo.length === 0 ? (
                         <Text style={styles.noDataText}>Không có dữ liệu</Text>
                     ) : (
-                        renderContent
+                        renderList
                     )}
                 {/* </View> */}
             </View>
