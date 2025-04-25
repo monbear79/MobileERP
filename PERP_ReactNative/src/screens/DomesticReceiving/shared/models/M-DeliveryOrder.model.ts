@@ -21,4 +21,5 @@ export default class MDeliveryOrder {
   VATAmount: number = null;
   AmountAfterVAT: number = null;
   StatusID: number = null;
+  OrderTypeID: number = null;
 }

@@ -1,19 +1,19 @@
-import React, { memo, useCallback, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  Modal, 
-  StyleSheet, 
-  TouchableOpacity, 
-  Dimensions, 
+import React, { memo, useCallback, useState } from "react";
+import {
+  View,
+  Text,
+  Modal,
+  StyleSheet,
+  TouchableOpacity,
+  Dimensions,
   TouchableWithoutFeedback,
   Platform,
-  AccessibilityInfo
-} from 'react-native';
-import { palette } from '@/theme/themes';
+  AccessibilityInfo,
+} from "react-native";
+import { palette } from "@/theme/themes";
 
 // Constants
-const SCREEN_WIDTH = Dimensions.get('window').width;
+const SCREEN_WIDTH = Dimensions.get("window").width;
 const MODAL_PADDING = 35;
 const MODAL_WIDTH = SCREEN_WIDTH - 50;
 
@@ -25,155 +25,196 @@ interface CDialogProps {
   onPressOK?: () => void | Promise<void>;
   closeOnOKPress?: boolean;
   okText?: string;
+  closeText?: string;
+  showButtonClose?: boolean;
   showClose?: boolean;
   disableBackdropPress?: boolean;
 }
 
-const CDialog: React.FC<CDialogProps> = memo(({ 
-  visible, 
-  onClose, 
-  title, 
-  message, 
-  onPressOK,
-  closeOnOKPress = true,
-  okText = 'OK',
-  showClose = false,
-  disableBackdropPress = true
-}) => {
-  const [isOKPressed, setIsOKPressed] = useState(false); // Thêm trạng thái để theo dõi việc nhấn OK
+const CDialog: React.FC<CDialogProps> = memo(
+  ({
+    visible,
+    onClose,
+    title,
+    message,
+    onPressOK,
+    closeOnOKPress = true,
+    okText = "Đồng ý",
+    showClose = false,
+    disableBackdropPress = true,
+    closeText,
+    showButtonClose = true,
+  }) => {
+    const [isOKPressed, setIsOKPressed] = useState(false); // Thêm trạng thái để theo dõi việc nhấn OK
 
-  // Handlers
-  const handleOKPress = useCallback(async () => {
-    setIsOKPressed(true); // Đánh dấu rằng nút OK đã được nhấn
-    try {
-      if (onPressOK) {
-        await onPressOK();
+    // Handlers
+    const handleOKPress = useCallback(async () => {
+      setIsOKPressed(true); // Đánh dấu rằng nút OK đã được nhấn
+      try {
+        if (onPressOK) {
+          await onPressOK();
+        }
+
+        if (closeOnOKPress) {
+          onClose();
+        }
+      } catch (error) {
+        console.error("Error in OK press handler:", error);
+      } finally {
+        setIsOKPressed(false); // Reset trạng thái sau khi xử lý
       }
-      
-      if (closeOnOKPress) {
+    }, [onPressOK, closeOnOKPress, onClose]);
+
+    const handleBackdropPress = useCallback(() => {
+      if (!disableBackdropPress && !isOKPressed) {
+        // Chỉ đóng nếu không nhấn OK
         onClose();
       }
-    } catch (error) {
-      console.error('Error in OK press handler:', error);
-    } finally {
-      setIsOKPressed(false); // Reset trạng thái sau khi xử lý
-    }
-  }, [onPressOK, closeOnOKPress, onClose]);
+    }, [disableBackdropPress, onClose, isOKPressed]);
 
-  const handleBackdropPress = useCallback(() => {
-    if (!disableBackdropPress && !isOKPressed) { // Chỉ đóng nếu không nhấn OK
-      onClose();
-    }
-  }, [disableBackdropPress, onClose, isOKPressed]);
+    // Renderers
+    const renderContent = useCallback((content: string | React.ReactNode) => {
+      if (typeof content === "string") {
+        return (
+          <Text
+            numberOfLines={10}
+            style={styles.modalText}
+            accessible={true}
+            accessibilityRole="text"
+            accessibilityLabel={content}
+          >
+            {content}
+          </Text>
+        );
+      }
+      return content;
+    }, []);
 
-  // Renderers
-  const renderContent = useCallback((content: string | React.ReactNode) => {
-    if (typeof content === 'string') {
-      return (
-        <Text 
-          numberOfLines={10} 
-          style={styles.modalText}
-          accessible={true}
-          accessibilityRole="text"
-          accessibilityLabel={content}
-        >
-          {content}
-        </Text>
-      );
-    }
-    return content;
-  }, []);
-
-  const renderTitle = useCallback((titleContent: string | React.ReactNode) => {
-    if (typeof titleContent === 'string') {
-      return (
-        <Text 
-          style={styles.modalTitle}
-          accessible={true}
-          accessibilityRole="header"
-          accessibilityLabel={titleContent}
-        >
-          {titleContent}
-        </Text>
-      );
-    }
-    return titleContent;
-  }, []);
-
-  // Effects
-  React.useEffect(() => {
-    if (visible) {
-      // Announce dialog for screen readers
-      Platform.OS === 'ios' && 
-        AccessibilityInfo.announceForAccessibility(`Dialog opened. ${typeof title === 'string' ? title : ''}`);
-    }
-  }, [visible, title]);
-
-  return (
-    <Modal
-      animationType="fade"
-      transparent={true}
-      visible={visible}
-      onRequestClose={onClose}
-      hardwareAccelerated={true}
-      statusBarTranslucent={true}
-      supportedOrientations={['portrait', 'landscape']}
-    >
-      <TouchableWithoutFeedback onPress={handleBackdropPress}>
-        <View style={styles.centeredView}>
-          <TouchableWithoutFeedback>
-            <View 
-              style={styles.modalView}
+    const renderTitle = useCallback(
+      (titleContent: string | React.ReactNode) => {
+        if (typeof titleContent === "string") {
+          return (
+            <Text
+              style={styles.modalTitle}
               accessible={true}
-              accessibilityViewIsModal={true}
-              accessibilityRole="alert"
+              accessibilityRole="header"
+              accessibilityLabel={titleContent}
             >
-              {showClose && (
-                <TouchableOpacity 
-                  style={styles.closeButton}
-                  onPress={onClose}
-                  accessibilityLabel="Close dialog"
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.closeButtonText}>×</Text>
-                </TouchableOpacity>
-              )}
-              
-              {renderTitle(title)}
-              {renderContent(message)}
-              
-              <TouchableOpacity
-                style={styles.button}
-                onPress={handleOKPress}
-                accessibilityLabel={okText}
-                accessibilityRole="button"
+              {titleContent}
+            </Text>
+          );
+        }
+        return titleContent;
+      },
+      []
+    );
+
+    // Effects
+    React.useEffect(() => {
+      if (visible) {
+        // Announce dialog for screen readers
+        Platform.OS === "ios" &&
+          AccessibilityInfo.announceForAccessibility(
+            `Dialog opened. ${typeof title === "string" ? title : ""}`
+          );
+      }
+    }, [visible, title]);
+
+    return (
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={visible}
+        onRequestClose={onClose}
+        hardwareAccelerated={true}
+        statusBarTranslucent={true}
+        supportedOrientations={["portrait", "landscape"]}
+      >
+        <TouchableWithoutFeedback onPress={handleBackdropPress}>
+          <View style={styles.centeredView}>
+            <TouchableWithoutFeedback>
+              <View
+                style={styles.modalView}
+                accessible={true}
+                accessibilityViewIsModal={true}
+                accessibilityRole="alert"
               >
-                <Text style={styles.buttonText}>{okText}</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
-    </Modal>
-  );
-});
+                {showClose && (
+                  <TouchableOpacity
+                    style={styles.closeButton}
+                    onPress={onClose}
+                    accessibilityLabel="Close dialog"
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.closeButtonText}>×</Text>
+                  </TouchableOpacity>
+                )}
+
+                {renderTitle(title)}
+                {renderContent(message)}
+
+                <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+                  {showButtonClose && (
+                    <TouchableOpacity
+                      style={[
+                        styles.button,
+                        {
+                          backgroundColor: palette.White,
+                          borderWidth: 0.5,
+                          borderColor: palette.Gray_500,
+                        },
+                      ]}
+                      onPress={onClose}
+                      accessibilityLabel={okText}
+                      accessibilityRole="button"
+                    >
+                      <Text
+                        style={[
+                          styles.buttonText,
+                          { color: palette.DarkGreen },
+                        ]}
+                      >
+                        {closeText ? closeText : "Không"}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+
+                  <TouchableOpacity
+                    style={styles.button}
+                    onPress={handleOKPress}
+                    accessibilityLabel={okText}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.buttonText}>
+                      {okText ? okText : "Đồng ý"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+    );
+  }
+);
 
 const styles = StyleSheet.create({
   centeredView: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
   },
   modalView: {
     width: MODAL_WIDTH,
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderRadius: 20,
     padding: MODAL_PADDING,
-    alignItems: 'center',
+    alignItems: "center",
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: "#000",
         shadowOffset: {
           width: 0,
           height: 2,
@@ -188,13 +229,13 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginBottom: 15,
-    textAlign: 'center',
+    textAlign: "center",
   },
   modalText: {
     marginBottom: 15,
-    textAlign: 'center',
+    textAlign: "center",
   },
   button: {
     width: 120,
@@ -204,25 +245,25 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   buttonText: {
-    color: 'white',
-    fontWeight: 'bold',
-    textAlign: 'center',
+    color: "white",
+    fontWeight: "bold",
+    textAlign: "center",
   },
   closeButton: {
-    position: 'absolute',
+    position: "absolute",
     right: 10,
     top: 10,
     width: 30,
     height: 30,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   closeButtonText: {
     fontSize: 24,
-    color: '#666',
+    color: "#666",
   },
 });
 
-CDialog.displayName = 'CDialog';
+CDialog.displayName = "CDialog";
 
 export default CDialog;

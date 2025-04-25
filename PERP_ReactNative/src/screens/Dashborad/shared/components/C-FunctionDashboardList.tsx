@@ -90,6 +90,12 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
         Variable: "UpdateReceivedQuantityProduct",
         API: "http://10.10.30.121:75/erp/api/domesticorder/UpdateReceivedQuantityProduct",
       },
+      {
+        Code: 53,
+        Name: "In phiếu xuất kho",
+        Variable: "PrintDomesticOrder",
+        API: "http://10.10.30.121:75/erp/api/domesticorder/PrintDomesticOrder",
+      },
     ],
   };
 

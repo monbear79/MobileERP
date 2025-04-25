@@ -1,8 +1,15 @@
 import * as React from "react";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
-import { BackHandler, Image, Text, TouchableOpacity, View } from "react-native";
-import { StyleSheet } from "react-native";
+import {
+  BackHandler,
+  FlatList,
+  Image,
+  Text,
+  TouchableOpacity,
+  View,
+  StyleSheet,
+} from "react-native";
 import { HEIGHT, WIDTH } from "@/shared/utils/responsive";
 import { palette } from "@/theme/themes";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -10,7 +17,6 @@ import { faList } from "@fortawesome/free-solid-svg-icons";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import FormContainerAnimated from "@/shared/components/C-FormContainerAnimated/FormContainerAnimated";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
-import CCustomSwipeList from "@/shared/components/C-CustomSwipeList/CCustomSwipeList";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import Validator from "@/shared/utils/dataValidate";
 import MDeliveryOrder from "../shared/models/M-DeliveryOrder.model";
@@ -20,6 +26,16 @@ import MReponseModel from "@/shared/models/M-Reponse.model";
 import { useToast } from "@/shared/contexts/toast.context";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
+
+const scaleFont = (size) => {
+  const baseWidth = 375; // Reference width (e.g., iPhone 8)
+  const scaled = (size * WIDTH) / baseWidth;
+  return Math.max(scaled, size * 0.8); // Ensure font doesn't shrink too much
+};
+
+const scaleWidth = (percentage) => {
+  return Math.max(WIDTH * percentage, 80); // Reduced minimum width for small screens
+};
 
 const SrcDomesticReceivingDetail: React.FC = (props: any) => {
   const itemInvoice = props.route.params;
@@ -34,19 +50,17 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
   const [listProductOfInvoice, setListProductOfInvoice] = React.useState<
     MProductOrder[]
   >([]);
-
   const [showDialog, setShowDialog] = React.useState(false);
   const [messageDialog, setMessageDialog] = React.useState(null);
-
+  const [titleDialog, setTitleDialog] = React.useState("");
+  const [dialogAction, setDialogAction] = React.useState(null); // Store the action for onPressOK
   const { showToast } = useToast();
-
   const [loadingStates, setLoadingStates] = React.useState({
     GetOrderInvoiceByCode: false,
     APIUpdateInvoiceStatus: false,
   });
 
-  //#region Effect
-
+  // #region Effect
   React.useEffect(() => {
     setLoadingStates((prev) => ({
       ...prev,
@@ -61,7 +75,6 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
         GetOrderInvoiceByCode(itemInvoice.InvoiceNo);
       } else {
         setOrderInvoice(itemInvoice);
-        // const ListProductOfInvoice = [].concat(...Array(10).fill(itemInvoice.ListProduct));
         setListProductOfInvoice(itemInvoice.ListProduct);
       }
     }
@@ -70,19 +83,17 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
   React.useEffect(() => {
     const backAction = () => {
       handleBack();
-      return true; // Ngăn chặn hành vi mặc định
+      return true;
     };
-
     const backHandler = BackHandler.addEventListener(
       "hardwareBackPress",
       backAction
     );
-
     return () => backHandler.remove();
   }, []);
-  //#endregion
+  // #endregion
 
-  //#region API
+  // #region API
   const GetOrderInvoiceByCode = async (invoice: string) => {
     try {
       const result: MReponseModel = await APIGetOrderInvoiceByCode.fetchData(
@@ -91,16 +102,13 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
       if (result) {
         if (result.ObjectReturn || result.StatusCode == 0) {
           setOrderInvoice(result.ObjectReturn);
-          // const ListProductOfInvoice = [].concat(...Array(10).fill(result.ObjectReturn.ListProduct)); // push list
-
           setListProductOfInvoice(result.ObjectReturn.ListProduct);
-          // if(APIUpdateInvoiceStatus.loading == false){
-          //   showToast("Lấy thông tin hóa đơn thành công",ENumToastType.SUCCESS)
-          // }
         } else {
           if (Validator.hasValue(result.ErrorString)) {
             setShowDialog(true);
+            setTitleDialog("Lỗi");
             setMessageDialog(result.ErrorString);
+            setDialogAction(null);
           } else {
             showToast(
               "Đã xảy ra lỗi khi Lấy thông tin hóa đơn",
@@ -111,7 +119,9 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
       }
     } catch (error) {
       setShowDialog(true);
+      setTitleDialog("Lỗi");
       setMessageDialog(error instanceof Error ? error.message : String(error));
+      setDialogAction(null);
       handleBack();
     }
   };
@@ -121,14 +131,10 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
     StatusID: number
   ) => {
     try {
-      const params = {
-        ListDTO: [orderInvoice],
-        StatusID: StatusID,
-      };
+      const params = { ListDTO: [orderInvoice], StatusID };
       const result: MReponseModel = await APIUpdateInvoiceStatus.fetchData(
         params
       );
-
       if (result) {
         if (result.ObjectReturn == 0 || result.StatusCode == 0) {
           if (APIUpdateInvoiceStatus.loading == false) {
@@ -148,7 +154,9 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
         } else {
           if (Validator.hasValue(result.ErrorString)) {
             setShowDialog(true);
+            setTitleDialog("Lỗi");
             setMessageDialog(result.ErrorString);
+            setDialogAction(null);
           } else {
             showToast("Đã xảy ra lỗi khi Trả hóa đơn", ENumToastType.ERROR);
           }
@@ -156,19 +164,57 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
       }
     } catch (error) {
       setShowDialog(true);
+      setTitleDialog("Lỗi");
       setMessageDialog(error instanceof Error ? error.message : String(error));
+      setDialogAction(null);
       handleBack();
     }
   };
-  //#endregion
+  // #endregion
 
-  //#region Function
+  // #region Function
+  const handleReturnInvoice = () => {
+    setShowDialog(true);
+    setTitleDialog("Xác nhận");
+    const message = (
+      <Text style={styles.dialogText}>
+        Bạn có chắc chắn muốn trả hóa đơn{" "}
+        <Text style={[styles.dialogTextBold, { color: palette.Black }]}>
+          {orderInvoice.InvoiceNo}
+        </Text>{" "}
+        không?
+      </Text>
+    );
+    setMessageDialog(message);
+    setDialogAction(() => () => UpdateInvoiceStatus(orderInvoice, 4));
+  };
+
+  const handleCompleteReceiving = () => {
+    setShowDialog(true);
+    setTitleDialog("Xác nhận");
+    const message = (
+      <Text style={styles.dialogText}>
+        Bạn có chắc chắn muốn hoàn tất nhận hóa đơn{" "}
+        <Text style={[styles.dialogTextBold, { color: palette.Black }]}>
+          {orderInvoice.InvoiceNo}
+        </Text>{" "}
+        không?
+      </Text>
+    );
+    setMessageDialog(message);
+    setDialogAction(() => () => UpdateInvoiceStatus(orderInvoice, 6));
+  };
+
   const handleUpdateInvoiceStatus = (
     orderInvoice: MDeliveryOrder,
     status: number
   ) => {
     if (orderInvoice.Code > 0) {
-      UpdateInvoiceStatus(orderInvoice, status);
+      if (status === 4) {
+        handleReturnInvoice();
+      } else if (status === 6) {
+        handleCompleteReceiving();
+      }
     }
   };
 
@@ -177,7 +223,82 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
     zustandMMKVStorage.setItem("orderInvoice", JSON.stringify(orderInvoice));
   };
 
-  //#endregion
+  const onCloseDialog = () => {
+    setShowDialog(false);
+    setDialogAction(null);
+    if (
+      !Validator.hasValue(orderInvoice.Code) ||
+      !Validator.hasValue(orderInvoice.InvoiceNo)
+    ) {
+      props.navigation.goBack();
+      zustandMMKVStorage.setItem("orderInvoice", JSON.stringify(itemInvoice));
+    }
+  };
+  // #endregion
+
+  // #region Render Item for FlatList
+  const renderItem = ({ item, index }: { item: any; index: number }) => {
+    if (item.isHeader) {
+      return (
+        <View style={styles.headerRow}>
+          <Text style={styles.headerText}>Tên sản phẩm</Text>
+          <Text style={[styles.headerText, styles.quantityHeader]}>SL</Text>
+          <Text style={styles.headerText}>Đơn giá</Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.productRow}>
+        <View style={styles.productNameContainer}>
+          <Text
+            style={[
+              styles.productBarcode,
+              item.Quantity == item.ReceivedQuantity && {
+                color: palette.DarkGreen,
+              },
+            ]}
+          >
+            {item.Barcode}
+          </Text>
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.productName,
+              item.Quantity == item.ReceivedQuantity && {
+                color: palette.DarkGreen,
+              },
+            ]}
+          >
+            {item.VNName}
+          </Text>
+        </View>
+        <Text
+          style={[
+            styles.quantityText,
+            item.Quantity == item.ReceivedQuantity && {
+              color: palette.DarkGreen,
+            },
+          ]}
+        >
+          {Math.floor(item.Quantity).toLocaleString("en-US")}
+        </Text>
+        <Text
+          style={[
+            styles.priceText,
+            item.Quantity == item.ReceivedQuantity && {
+              color: palette.DarkGreen,
+            },
+          ]}
+        >
+          {Math.floor(item.TotalAmountWithVAT).toLocaleString("en-US")}
+        </Text>
+      </View>
+    );
+  };
+  // #endregion
+
+  // #region Render
   return (
     <View style={styles.container}>
       <CLoading
@@ -185,261 +306,129 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
       />
       <CDialog
         visible={showDialog}
-        onClose={() => setShowDialog(false)}
-        title={"Lỗi"}
+        onClose={onCloseDialog}
+        title={titleDialog}
         message={messageDialog}
+        onPressOK={dialogAction || (() => {})}
       />
       {/* body1 */}
-      <View
-        style={{
-          flexDirection: "column",
-          gap: 5,
-          borderBottomWidth: 1,
-          borderStyle: "dotted",
-        }}
-      >
-        <View style={styles.label}>
-          <Text style={styles.labelWidth}>Nhà cung cấp</Text>
-          <Text
-            numberOfLines={2}
-            style={{
-              color: palette.Black,
-              fontWeight: "bold",
-              width: WIDTH - 120,
-            }}
-          >
-            : {itemInvoice.SupplierName}
-          </Text>
+      <View style={styles.container1}>
+        <View style={styles.header}>
+          <Text style={styles.headerText}>Thông tin nhận hàng</Text>
         </View>
-        <View style={styles.label}>
-          <Text style={styles.labelWidth}>Đăng ký giao</Text>
-          <Text
-            numberOfLines={2}
-            style={{
-              color: palette.Black,
-              fontWeight: "bold",
-              width: WIDTH - 120,
-            }}
-          >
-            :{" "}
-            <Text style={{ color: palette.DarkGreen }}>
-              {orderInvoice?.InvoiceNo}
-            </Text>{" "}
-            | {Validator.formatDate(orderInvoice?.InvoiceDate, "date")}
-          </Text>
-        </View>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Text style={{ fontWeight: "bold", color: palette.Black }}>
-            Thông tin nhận hàng
-          </Text>
-        </View>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            paddingLeft: 20,
-            paddingRight: 20,
-            alignItems: "center",
-            gap: 10,
-            paddingBottom: 10,
-          }}
-        >
-          <View style={styles.infoItem}>
-            <View style={styles.infoDetail}>
-              <Text style={styles.labelInfo}>SKU</Text>
-              <Text style={{ color: palette.DarkGreen, fontWeight: "bold" }}>
-                :{" "}
-                {
-                  orderInvoice.ListProduct.filter(
-                    (product) =>
-                      product.ReceivedQuantity !== null &&
-                      product.ReceivedQuantity > 0
-                  ).length
-                }{" "}
-                / {orderInvoice.SKU}
-              </Text>
-            </View>
-            <View style={styles.infoDetail}>
-              <Text style={styles.labelInfo}>Số lượng</Text>
-              <Text style={{ color: palette.DarkGreen, fontWeight: "bold" }}>
-                :{" "}
-                <Text
-                  style={{
+        <View style={styles.infoContainer}>
+          <View style={styles.infoRow}>
+            <Text style={styles.labelWidth}>SKU</Text>
+            <Text style={styles.colon}>:</Text>
+            <Text
+              style={[
+                styles.value,
+                styles.valueBold,
+                { color: palette.DarkGreen },
+              ]}
+            >
+              {
+                orderInvoice.ListProduct.filter(
+                  (product) =>
+                    product.ReceivedQuantity !== null &&
+                    product.ReceivedQuantity > 0
+                ).length
+              }{" "}
+              / {orderInvoice.SKU}
+            </Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.labelWidth}>Số lượng</Text>
+            <Text style={styles.colon}>:</Text>
+            <Text style={styles.value}>
+              <Text
+                style={[
+                  styles.valueBold,
+                  {
                     color:
                       orderInvoice.TotalReceivedQuantity < orderInvoice.Quantity
                         ? palette.Red_600
                         : palette.DarkGreen,
-                  }}
-                >
-                  {orderInvoice.TotalReceivedQuantity
-                    ? orderInvoice.TotalReceivedQuantity
-                    : 0}
-                </Text>{" "}
-                / {orderInvoice.Quantity}
-              </Text>
-            </View>
-            <View style={styles.infoDetail}>
-              <Text style={styles.labelInfo}>Giá trị hóa đơn</Text>
-              <Text style={{ color: palette.Black, fontWeight: "bold" }}>
-                :{" "}
-                {Math.floor(orderInvoice.AmountAfterVAT).toLocaleString(
-                  "en-US"
-                )}
-              </Text>
-            </View>
+                  },
+                ]}
+              >
+                {orderInvoice.TotalReceivedQuantity
+                  ? orderInvoice.TotalReceivedQuantity
+                  : 0}
+              </Text>{" "}
+              / {orderInvoice.Quantity}
+            </Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.labelWidth}>Giá trị hóa đơn (-VAT)</Text>
+            <Text style={styles.colon}>:</Text>
+            <Text
+              style={[styles.value, styles.valueBold, { color: palette.Black }]}
+            >
+              {Math.floor(orderInvoice.AmountBeforeVAT).toLocaleString("en-US")}
+            </Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.labelWidth}>Giá trị hóa đơn (+VAT)</Text>
+            <Text style={styles.colon}>:</Text>
+            <Text
+              style={[styles.value, styles.valueBold, { color: palette.Black }]}
+            >
+              {Math.floor(orderInvoice.AmountAfterVAT).toLocaleString("en-US")}
+            </Text>
           </View>
         </View>
       </View>
-      {/* Grid */}
-      {/* <View style={{paddingTop:10,height:HEIGHT - 360,backgroundColor:'red'}}> */}
-      <CCustomSwipeList
-        height={190}
-        data={listProductOfInvoice}
-        hasSearch={false}
-        hasTitleHeader={false}
-        customTitleGrid={
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              borderBottomWidth: 1,
-              borderStyle: "solid",
-              marginTop: 10,
-            }}
-          >
-            <Text style={{ color: palette.Gray_700, fontWeight: "bold" }}>
-              Tên sản phẩm
-            </Text>
-            <Text
-              style={{
-                color: palette.Gray_700,
-                fontWeight: "bold",
-                marginLeft: 30,
-              }}
-            >
-              SL
-            </Text>
-            <Text style={{ color: palette.Gray_700, fontWeight: "bold" }}>
-              Đơn giá
-            </Text>
-          </View>
+      {/* FlatList */}
+      <FlatList
+        data={[{ isHeader: true }, ...listProductOfInvoice]}
+        renderItem={renderItem}
+        keyExtractor={(item, index) =>
+          item.isHeader ? "header" : `${item.Barcode}_${index}`
         }
-        showDeleteBtn={false}
-        showEditBtn={false}
-        customRenderItem={({ item }) => (
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              backgroundColor: "white",
-              borderBottomWidth: 1,
-              borderStyle: "dotted",
-              paddingTop: 5,
-              paddingBottom: 5,
-            }}
-          >
-            <View style={{ width: WIDTH - 200 }}>
-              <View>
-                <Text
-                  style={{
-                    color:
-                      item.Quantity == item.ReceivedQuantity
-                        ? palette.DarkGreen
-                        : palette.Gray_700,
-                    fontWeight: "bold",
-                  }}
-                >
-                  {item.Barcode}
-                </Text>
-                <Text
-                  numberOfLines={2}
-                  style={{
-                    color:
-                      item.Quantity == item.ReceivedQuantity
-                        ? palette.DarkGreen
-                        : palette.Black,
-                    fontSize: 11,
-                  }}
-                >
-                  {item.VNName}
-                </Text>
-              </View>
-            </View>
-
-            <View style={{ flexDirection: "column", justifyContent: "center" }}>
-              <Text
-                style={{
-                  color:
-                    item.Quantity == item.ReceivedQuantity
-                      ? palette.DarkGreen
-                      : palette.Black,
-                  alignItems: "center",
-                  textAlign: "center",
-                }}
-              >
-                {item.Quantity}
-              </Text>
-            </View>
-            <View
-              style={{
-                width: WIDTH - 250,
-                flexDirection: "column",
-                justifyContent: "center",
-                alignItems: "flex-end",
-              }}
-            >
-              <Text
-                style={{
-                  color:
-                    item.Quantity == item.ReceivedQuantity
-                      ? palette.DarkGreen
-                      : palette.Black,
-                }}
-              >
-                {Math.floor(item.TotalAmountWithVAT).toLocaleString("en-US")}
-              </Text>
-            </View>
-          </View>
-        )}
+        stickyHeaderIndices={[0]} // Make the header row sticky
+        showsVerticalScrollIndicator={false}
+        ListFooterComponent={<View style={styles.listFooter} />}
       />
-      {/* </View> */}
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <TouchableOpacity
-          style={[styles.btnAction, { width: "29%" }]}
-          onPress={handleBack}
-        >
-          <Text style={styles.textBtn}>QUAY LẠI</Text>
-        </TouchableOpacity>
-        {orderInvoice.StatusID !== 6 ? (
-          <>
+      {/* Buttons */}
+      <View style={styles.footer}>
+        <FormContainerAnimated show={true}>
+          <View style={styles.btnArea}>
             <TouchableOpacity
-              onPress={() => handleUpdateInvoiceStatus(orderInvoice, 4)}
-              style={[
-                styles.btnAction,
-                { width: "34%", backgroundColor: palette.Orange_500 },
-              ]}
+              style={[styles.btnAction, styles.btnBack]}
+              onPress={handleBack}
             >
-              <Text style={styles.textBtn}>TRẢ HÓA ĐƠN</Text>
+              <Text style={styles.textBtn}>QUAY LẠI</Text>
             </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => handleUpdateInvoiceStatus(orderInvoice, 6)}
-              style={[
-                styles.btnAction,
-                { width: "34%", backgroundColor: palette.DarkGreen },
-                orderInvoice.Quantity == orderInvoice.TotalReceivedQuantity
-                  ? {}
-                  : { pointerEvents: "none", opacity: 0.7 },
-              ]}
-            >
-              <Text style={styles.textBtn}>F5</Text>
-              <Text style={styles.textBtn}>HOÀN TẤT NHẬN</Text>
-            </TouchableOpacity>
-          </>
-        ) : null}
+            {orderInvoice.StatusID !== 6 ? (
+              <>
+                <TouchableOpacity
+                  style={[styles.btnAction, styles.btnReturn]}
+                  onPress={() => handleUpdateInvoiceStatus(orderInvoice, 4)}
+                >
+                  <Text style={styles.textBtn}>TRẢ HÓA ĐƠN</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.btnAction,
+                    styles.btnComplete,
+                    orderInvoice.Quantity == orderInvoice.TotalReceivedQuantity
+                      ? {}
+                      : { pointerEvents: "none", opacity: 0.7 },
+                  ]}
+                  onPress={() => handleUpdateInvoiceStatus(orderInvoice, 6)}
+                >
+                  <Text style={styles.textBtn}>F5</Text>
+                  <Text style={styles.textBtn}>HOÀN TẤT NHẬN</Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
+          </View>
+        </FormContainerAnimated>
       </View>
     </View>
   );
+  // #endregion
 };
 
 const styles = StyleSheet.create({
@@ -447,31 +436,136 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 10,
   },
-  label: {
+  container1: {
+    flexDirection: "column",
+    gap: 5,
+    borderBottomWidth: 1,
+    borderStyle: "dotted",
+    paddingBottom: HEIGHT * 0.01,
+  },
+  header: {
     flexDirection: "row",
-    fontSize: 14,
-    paddingBottom: 5,
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  headerText: {
+    fontWeight: "bold",
+    color: palette.Black,
+    fontSize: scaleFont(14),
+  },
+  infoContainer: {
+    paddingHorizontal: WIDTH * 0.03,
+    paddingVertical: HEIGHT * 0.01,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: HEIGHT * 0.008,
   },
   labelWidth: {
-    width: WIDTH - 230,
+    width: scaleWidth(0.4),
+    fontSize: scaleFont(14),
     color: palette.Black,
+  },
+  colon: {
+    fontSize: scaleFont(14),
+    color: palette.Black,
+  },
+  value: {
+    paddingLeft: 10,
+    fontSize: scaleFont(14),
+    flexShrink: 1,
+  },
+  valueBold: {
     fontWeight: "bold",
   },
-  infoItem: {},
-  infoDetail: {
-    flexDirection: "row",
+  listFooter: {
+    height: HEIGHT * 0.15, // Ensure content isn't obscured by footer
   },
-  labelInfo: {
-    width: WIDTH - 220,
+  headerRow: {
+    paddingTop: 10,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderStyle: "solid",
+    paddingBottom: 5,
+    backgroundColor: "white", // Ensure the header has a background when sticky
+  },
+  quantityHeader: {
+    marginLeft: 30,
+  },
+  productRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "white",
+    borderBottomWidth: 1,
+    borderStyle: "dotted",
+    paddingVertical: 5,
+  },
+  productNameContainer: {
+    width: WIDTH * 0.5,
+  },
+  productBarcode: {
     color: palette.Black,
+    fontWeight: "bold",
+    fontSize: scaleFont(14),
+  },
+  productName: {
+    color: palette.Black,
+    fontSize: scaleFont(11),
+  },
+  quantityText: {
+    color: palette.Black,
+    textAlign: "left",
+    fontSize: scaleFont(16),
+    width: WIDTH * 0.1,
+  },
+  priceText: {
+    color: palette.Black,
+    textAlign: "right",
+    fontSize: scaleFont(14),
+    width: WIDTH * 0.25,
+  },
+  dialogText: {
+    paddingBottom: 10,
+    color: palette.Black,
+    textAlign: "center",
+    fontSize: scaleFont(14),
+  },
+  dialogTextBold: {
+    fontWeight: "bold",
+  },
+  footer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 10,
+    backgroundColor: "white",
+  },
+  btnArea: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
   },
   btnAction: {
     backgroundColor: palette.DarkGreen,
     padding: 7,
     borderRadius: 5,
-    height: 50,
     alignItems: "center",
     justifyContent: "center",
+  },
+  btnBack: {
+    width: "29%",
+    padding: 12,
+  },
+  btnReturn: {
+    width: "34%",
+    backgroundColor: palette.Orange_500,
+  },
+  btnComplete: {
+    width: "34%",
   },
   textBtn: {
     color: "white",

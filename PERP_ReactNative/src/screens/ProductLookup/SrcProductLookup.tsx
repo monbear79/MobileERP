@@ -1,9 +1,20 @@
-import { BackHandler, Button, FlatList, Image, ScrollView, Text, TextInput, ToastAndroid, TouchableOpacity, View } from "react-native"
-import * as React from 'react';
+import {
+  BackHandler,
+  Button,
+  FlatList,
+  Image,
+  ScrollView,
+  Text,
+  TextInput,
+  ToastAndroid,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import * as React from "react";
 import styles from "./SrcProductLookupStyle";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
-import CheckBox from '@react-native-community/checkbox';
+import CheckBox from "@react-native-community/checkbox";
 import { palette } from "@/theme/themes";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
@@ -28,58 +39,70 @@ import { MRequestGetStockModel } from "./shared/models/M-RequestGetStock.model";
 import useSound from "@/shared/services/hooks/useSound";
 // import { error } from "console";
 
-
-const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) => {
+const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({
+  route,
+}) => {
   //#region Variable
-  const navigation: NavigationProp<{ [key: string]: any }> = useNavigation()
+  const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
   const { showToast } = useToast();
-  const [listWarehouseStock, setListWarehouseStock] = React.useState<MWareHouseStockModel[]>([])
-  const [currentWarehouseIDChange, setCurrentWarehouseIDChange] = React.useState()
-  const [currentWarehouseChange, setCurrentWarehouseChange] = React.useState<MWareHouseStockModel>()
-  const [barcode, setBarcode] = React.useState('')
-  const [product, setProduct] = React.useState<MProductInfoModel>()
-  const [listIDWareHouse, setListIDWareHouse] = React.useState([])
-  const [listWarehouseStockError, setListWarehouseStockError] = React.useState([])
+  const [listWarehouseStock, setListWarehouseStock] = React.useState<
+    MWareHouseStockModel[]
+  >([]);
+  const [currentWarehouseIDChange, setCurrentWarehouseIDChange] =
+    React.useState();
+  const [currentWarehouseChange, setCurrentWarehouseChange] =
+    React.useState<MWareHouseStockModel>();
+  const [barcode, setBarcode] = React.useState("");
+  const [product, setProduct] = React.useState<MProductInfoModel>();
+  const [listIDWareHouse, setListIDWareHouse] = React.useState([]);
+  const [listWarehouseStockError, setListWarehouseStockError] = React.useState(
+    []
+  );
 
-  const [requestGetStock, setRequestGetStock] = React.useState<MRequestGetStockModel>()
-  const [statusGetStock, setStatusGetStock] = React.useState(-1)
+  const [requestGetStock, setRequestGetStock] =
+    React.useState<MRequestGetStockModel>();
+  const [statusGetStock, setStatusGetStock] = React.useState(-1);
 
-  const [selectCode, setSelectCode] = React.useState(false)
-  const [requestFocusCode, setRequestFocusCode] = React.useState(false)
+  const [selectCode, setSelectCode] = React.useState(false);
+  const [requestFocusCode, setRequestFocusCode] = React.useState(false);
 
   //Loading
-  const token = zustandMMKVStorage.getItem('token');
-  const [loading, setLoading] = React.useState(false)
+  const token = zustandMMKVStorage.getItem("token");
+  const [loading, setLoading] = React.useState(false);
 
   //Dialog
-  const [showDialog, setShowDialog] = React.useState(false)
-  const [messageDialog, setMessageDialog] = React.useState('')
+  const [showDialog, setShowDialog] = React.useState(false);
+  const [messageDialog, setMessageDialog] = React.useState("");
 
   //api service
-  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PRODUCT_LOOKUP_FUNCTION);
+  const functionCache = zustandMMKVStorage.getItem(
+    ENUM_FUNCTION_NAME.PRODUCT_LOOKUP_FUNCTION
+  );
   const apiFunction = useApiFunction(functionCache);
 
   //REQUEST API
-  const [requestGetAllWarehouse, setRequestGetAllWarehouse] = React.useState(false)
+  const [requestGetAllWarehouse, setRequestGetAllWarehouse] =
+    React.useState(false);
   //API
-  const APIGetProductInf = apiFunction.GetProductInf(barcode);
-  const APIGetAllWareHouse = apiFunction.GetAllWarehouse()
+  const APIGetProductInf = apiFunction.GetProductInf();
+  const APIGetAllWareHouse = apiFunction.GetAllWarehouse();
   // const APIGetAllStockWarehouse = apiFunction.GetStockAllWarehouse(requestGetStock)
 
   //sound
   const { handleSound } = useSound();
 
-
-
   const apiService = useApiService();
 
-  const [listAPIFunction, setListAPI] = React.useState(new MFunctionModuleModel())
+  const [listAPIFunction, setListAPI] = React.useState(
+    new MFunctionModuleModel()
+  );
 
-  const getLinkAPI = async(nameAPI: string) => {
-      const API = await listAPIFunction.ListAPI.find(item => item.Variable == nameAPI)
-      return API.API
-  }
-
+  const getLinkAPI = async (nameAPI: string) => {
+    const API = await listAPIFunction.ListAPI.find(
+      (item) => item.Variable == nameAPI
+    );
+    return API.API;
+  };
 
   //#region API
   // const APIGetProductInf = async (barcode: string) => {
@@ -146,117 +169,115 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({ route }) 
   //   }
   // };
 
-//todo - config lại sau
-const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
-  const ime = zustandMMKVStorage.getItem("IMEI");
-  const printerCode = zustandMMKVStorage.getItem("PrinterCode");
-  const company = zustandMMKVStorage.getItem("Company");
-  try {
-    if(status == 0){
-      setLoading(true)
-    }
-
-    if (!barcode?.trim() || listIDWareHouse.length == 0) {
-      resetAllStockToZero();
-      return null;
-    }
-
-    const requestBody = {
-      Barcode: barcode,
-      ListOfWH: warehouse,
-    };
-
-    const urlAPI = await getLinkAPI("GetStockAllWarehouse");
-    const response = await fetch(urlAPI, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-        'Company': company ? JSON.parse(company.toString()) : 1,
-        'IME': ime ? JSON.parse(ime.toString()) : '',
-        'PrinterCode': printerCode ? JSON.parse(printerCode.toString()) : '',
-      },
-      body: JSON.stringify(requestBody)
-    });
-
-    const jsonData = await response.json();
-    
-    if (!jsonData.Message) {
-      await handleSeStockWareHouse(jsonData[0]);
+  //todo - config lại sau
+  const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
+    const ime = zustandMMKVStorage.getItem("IMEI");
+    const printerCode = zustandMMKVStorage.getItem("PrinterCode");
+    const company = zustandMMKVStorage.getItem("Company");
+    try {
       if (status == 0) {
-        showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
+        setLoading(true);
       }
-      return {
-        success: true,
-        warehouse: warehouse[0]
+
+      if (!barcode?.trim() || listIDWareHouse.length == 0) {
+        resetAllStockToZero();
+        return null;
+      }
+
+      const requestBody = {
+        Barcode: barcode,
+        ListOfWH: warehouse,
       };
-    } else {
+
+      const urlAPI = await getLinkAPI("GetStockAllWarehouse");
+      const response = await fetch(urlAPI, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          Company: company ? JSON.parse(company.toString()) : 1,
+          IME: ime ? JSON.parse(ime.toString()) : "",
+          PrinterCode: printerCode ? JSON.parse(printerCode.toString()) : "",
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const jsonData = await response.json();
+
+      if (!jsonData.Message) {
+        await handleSeStockWareHouse(jsonData[0]);
+        if (status == 0) {
+          showToast("Lấy số lượng tồn thành công", ENumToastType.SUCCESS);
+        }
+        return {
+          success: true,
+          warehouse: warehouse[0],
+        };
+      } else {
+        if (status == 0) {
+          await handleUncheckWarehouse(currentWarehouseChange);
+          setShowDialog(true);
+          setMessageDialog(jsonData.Message);
+        }
+        return {
+          success: false,
+          warehouse: warehouse[0],
+          message: jsonData.Message,
+        };
+      }
+    } catch (error) {
       if (status == 0) {
-        await handleUncheckWarehouse(currentWarehouseChange)
-        setShowDialog(true)
-        setMessageDialog(jsonData.Message)
+        setShowDialog(true);
+        setMessageDialog(error.toString());
       }
       return {
         success: false,
         warehouse: warehouse[0],
-        message: jsonData.Message
-
+        message: error.toString(),
       };
+    } finally {
+      setLoading(false);
     }
-  } catch (error) {
-    if(status == 0){
-      setShowDialog(true)
-      setMessageDialog(error.toString())
-    }
-    return {
-      success: false,
-      warehouse: warehouse[0],
-      message: error.toString() 
-    };
-  } finally{
-    setLoading(false);
-  }
-};
+  };
 
   //#region Function Logic
   /**
    * Hàm kiểm tra tên và thay đổi UI
-   * @param name 
-   * @returns 
+   * @param name
+   * @returns
    */
   const checkNameProduct = (name) => {
     if (!name) {
-      return { name: 'Tên sản phẩm', haveProduct: false }
+      return { name: "Tên sản phẩm", haveProduct: false };
     } else {
-      return { name: name, haveProduct: true }
+      return { name: name, haveProduct: true };
     }
-  }
+  };
 
   /**
    * Hàm goback navigation
    */
   const handleBack = () => {
-    navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN)
-  }
+    navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
+  };
 
   /**
    * Hàm bắt sự kiện khi checkbox thay đổi
-   * @param code 
-   * @param newValue 
+   * @param code
+   * @param newValue
    */
   const handleValueChange = (warehosue, newValue) => {
-   //reset state
-   if(newValue == false){
-    
-     listWarehouseStock.find(s => {
-       if(s.Code == warehosue.Code && s.Checked != newValue){
-         return s.Stock = 0
-       }
-     })
-   }
-    
-    setCurrentWarehouseChange(warehosue)
-    const updatedData = listWarehouseStock.map(item => {
+    //reset state
+    if (newValue == false) {
+      listWarehouseStock.find((s) => {
+        if (s.Code == warehosue.Code && s.Checked != newValue) {
+          return (s.Stock = 0);
+        }
+      });
+    }
+
+    setCurrentWarehouseChange(warehosue);
+    const updatedData = listWarehouseStock.map((item) => {
       if (item.Code === warehosue.Code) {
         return { ...item, Checked: newValue };
       }
@@ -264,20 +285,18 @@ const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
     });
 
     setListWarehouseStock(updatedData);
-    
-    handleSelectedWareHouse(warehosue.Code)
+
+    handleSelectedWareHouse(warehosue.Code);
   };
-
-
 
   //   /**
   //  * Hàm bắt sự kiện khi checkbox thay đổi
-  //  * @param code 
-  //  * @param newValue 
+  //  * @param code
+  //  * @param newValue
   //  */
   const handleUncheckWarehouse = (warehosue) => {
-    setListWarehouseStock(prevList => {
-      const updatedData = prevList.map(item => {
+    setListWarehouseStock((prevList) => {
+      const updatedData = prevList.map((item) => {
         if (item.Code === warehosue.Code) {
           return { ...item, Checked: false };
         }
@@ -288,97 +307,108 @@ const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
     handleSelectedWareHouse(warehosue.Code);
   };
 
-
   const handleUncheckWarehouseByID = (ID) => {
-    setListWarehouseStock(prevList => {
-      const updatedData = prevList.map(item => {
+    setListWarehouseStock((prevList) => {
+      const updatedData = prevList.map((item) => {
         if (item.Code === ID) {
           return { ...item, Checked: false };
         }
         return item;
       });
-     
+
       return updatedData;
     });
     handleSelectedWareHouse(ID);
   };
 
+  const GetProductInfo = async (barcode: string) => {
+    try {
+      const result = await APIGetProductInf.fetchData(barcode);
+      if (result) {
+        handleSound("success");
+        showToast("Lấy thông tin sản phẩm thành công", ENumToastType.SUCCESS);
+        setProduct(result);
+      }
+    } catch (error) {}
+  };
+
   /**
    * Hàm get barcode ở component
-   * @param data 
+   * @param data
    */
   const handleGetBarcode = (data) => {
-    setSelectCode(false)
-    setRequestFocusCode(false)
-    if(data){
-      if(barcode == data){
-        APIGetProductInf.fetchData();
-      }
-      setBarcode(data)
-    }else{
+    setSelectCode(false);
+    setRequestFocusCode(false);
+    if (data) {
+      // if (barcode == data) {
+      GetProductInfo(data);
+      // }
+      setBarcode(data);
+    } else {
       setProduct(new MProductInfoModel());
-      resetAllStockToZero()
-      showToast("Barcode không được để trống",ENumToastType.WARNING)
+      resetAllStockToZero();
+      showToast("Barcode không được để trống", ENumToastType.WARNING);
     }
-  }
+  };
 
   /**
    * Hàm add giá trị vào danh sách warehosue stock
-   * @param data 
+   * @param data
    */
   const handleSetListWarehouseStock = (data) => {
-    const dataMap = data.map(item => ({
+    const dataMap = data.map((item) => ({
       Code: item.Code,
       Stock: 0,
       WHName: item.WHName,
       ShortName: item.ShortName,
-      Checked: false
-    }))
-    setListWarehouseStock(dataMap)
-  }
+      Checked: false,
+    }));
+    setListWarehouseStock(dataMap);
+  };
 
   /**
    * Hàm thêm các thêm các warehouse vừa select
-   * @param ID 
+   * @param ID
    */
   const handleSelectedWareHouse = (ID) => {
     const index = listIDWareHouse.findIndex((item) => item == ID);
     if (index === -1) {
       setListIDWareHouse([...listIDWareHouse, ID]);
-      setCurrentWarehouseIDChange(ID)
+      setCurrentWarehouseIDChange(ID);
     } else {
       setListIDWareHouse(listIDWareHouse.filter((item) => item !== ID));
-      setCurrentWarehouseIDChange(null)
+      setCurrentWarehouseIDChange(null);
     }
   };
 
   const handleSeStockWareHouse = (stockData) => {
-    setListWarehouseStock(prevList => {
+    setListWarehouseStock((prevList) => {
       // Tạo một bản sao của listWarehouseStock để không làm thay đổi mảng gốc
       const updatedWareHouse = [...prevList];
-      const index = updatedWareHouse.findIndex(item => item.Code == stockData?.Warehouse);
+      const index = updatedWareHouse.findIndex(
+        (item) => item.Code == stockData?.Warehouse
+      );
       if (index !== -1) {
         // Cập nhật giá trị Stock mới
         updatedWareHouse[index] = {
           ...updatedWareHouse[index], // Giữ lại các thuộc tính khác
-          Stock: stockData.Stock // Cập nhật giá trị Stock mới từ stockData
+          Stock: stockData.Stock, // Cập nhật giá trị Stock mới từ stockData
         };
       }
       return updatedWareHouse;
     });
   };
 
-
   const resetAllStockToZero = () => {
     // Tạo một bản sao của listWarehouseStock và set Stock của tất cả các item về 0
-    const updatedWareHouse = listWarehouseStock.map(item => ({
+    const updatedWareHouse = listWarehouseStock.map((item) => ({
       ...item, // Giữ lại các thuộc tính khác của item
-      Stock: 0 // Set giá trị Stock về 0
+      Stock: 0, // Set giá trị Stock về 0
     }));
 
     // Cập nhật listWarehouseStock với giá trị mới
     setListWarehouseStock(updatedWareHouse);
-    setProduct(new MProductInfoModel())
+    setProduct(new MProductInfoModel());
   };
 
   const handleCloseDialog = () => {
@@ -386,27 +416,22 @@ const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
   };
 
   React.useEffect(() => {
-    const fetch = async() => {
-      if(functionCache){
-        const data = await JSON.parse(functionCache.toString()) 
-        await setListAPI(data)
-
+    const fetch = async () => {
+      if (functionCache) {
+        const data = await JSON.parse(functionCache.toString());
+        await setListAPI(data);
       }
-    }
-     fetch()
-
-}, [])
-
+    };
+    fetch();
+  }, []);
 
   //#region Hook Effect
   React.useEffect(() => {
     if (listAPIFunction.ModuleID) {
-      APIGetAllWareHouse.fetchData()
-      setRequestGetAllWarehouse(true)
+      APIGetAllWareHouse.fetchData();
+      setRequestGetAllWarehouse(true);
     }
-
-
-  }, [listAPIFunction])
+  }, [listAPIFunction]);
   // const [param, setParam] = React.useState(null);
   // var api = apiFunction.GetStockAllWarehouse(param);
   // React.useEffect(() => {
@@ -417,89 +442,88 @@ const APIGetAllStockWarehouse = async (barcode, warehouse, status) => {
   //   }
 
   // }, [])
- 
 
-  React.useEffect(() => {
-    if(barcode){
-      APIGetProductInf.fetchData()
-    }
-  }, [barcode])
+  // React.useEffect(() => {
+  //   if (barcode) {
+  //     APIGetProductInf.fetchData();
+  //   }
+  // }, [barcode]);
 
   React.useEffect(() => {
     if (product?.Barcode && currentWarehouseIDChange) {
       let req: MRequestGetStockModel = {
         Barcode: barcode,
-        ListOfWH: [currentWarehouseIDChange]
-      }
-      setStatusGetStock(0)
-      setRequestGetStock(req)
-      APIGetAllStockWarehouse(barcode, [currentWarehouseIDChange], 0)
-      
-      console.log('fetch từng item')
-    }
-  }, [currentWarehouseIDChange])
+        ListOfWH: [currentWarehouseIDChange],
+      };
+      setStatusGetStock(0);
+      setRequestGetStock(req);
+      APIGetAllStockWarehouse(barcode, [currentWarehouseIDChange], 0);
 
+      console.log("fetch từng item");
+    }
+  }, [currentWarehouseIDChange]);
 
   // Thêm state để theo dõi tiến trình
-const [isLoadingWareHouses, setIsLoadingWareHouses] = React.useState(false);
+  const [isLoadingWareHouses, setIsLoadingWareHouses] = React.useState(false);
 
+  React.useEffect(() => {
+    const fetchData = async () => {
+      if (product?.Barcode) {
+        try {
+          setIsLoadingWareHouses(true);
+          let completedWarehouses = 0;
 
-React.useEffect(() => {
-  const fetchData = async () => {
-    if (product?.Barcode) {
-      try {
-        setIsLoadingWareHouses(true);
-        let completedWarehouses = 0;
-
-        // Tạo mảng promises với callback để cập nhật tiến trình
-        const fetchPromises = listIDWareHouse.map(warehouseId => {
-          return APIGetAllStockWarehouse(barcode, [warehouseId], 1)
-            .then(result => {
-              completedWarehouses++;
-              setIsLoadingWareHouses(warehouseId);
-              return result;
-            });
-        });
-
-        // Thực thi tất cả promises song song - đa luồng
-        const results = await Promise.all(fetchPromises);
-        
-        // Xử lý kết quả
-        const errors = results.filter(result => !result.success);
-        const successes = results.filter(result => result.success);
-
-        // Xử lý thành công
-        if (successes.length > 0) {
-          showToast('Lấy số lượng tồn thành công', ENumToastType.SUCCESS);
-        }
-
-        // Xử lý lỗi
-        if (errors.length > 0) {
-          errors.forEach(error => {
-            handleUncheckWarehouseByID(error.warehouse);
+          // Tạo mảng promises với callback để cập nhật tiến trình
+          const fetchPromises = listIDWareHouse.map((warehouseId) => {
+            return APIGetAllStockWarehouse(barcode, [warehouseId], 1).then(
+              (result) => {
+                completedWarehouses++;
+                setIsLoadingWareHouses(warehouseId);
+                return result;
+              }
+            );
           });
 
-          const errorMessages = errors.map(error => error.message).join('\n');
+          // Thực thi tất cả promises song song - đa luồng
+          const results = await Promise.all(fetchPromises);
+
+          // Xử lý kết quả
+          const errors = results.filter((result) => !result.success);
+          const successes = results.filter((result) => result.success);
+
+          // Xử lý thành công
+          if (successes.length > 0) {
+            showToast("Lấy số lượng tồn thành công", ENumToastType.SUCCESS);
+          }
+
+          // Xử lý lỗi
+          if (errors.length > 0) {
+            errors.forEach((error) => {
+              handleUncheckWarehouseByID(error.warehouse);
+            });
+
+            const errorMessages = errors
+              .map((error) => error.message)
+              .join("\n");
+            setShowDialog(true);
+            setMessageDialog(errorMessages);
+          }
+        } catch (error) {
+          console.log("Có lỗi xảy ra:", error);
           setShowDialog(true);
-          setMessageDialog(errorMessages);
+          setMessageDialog(error.toString());
+        } finally {
+          setIsLoadingWareHouses(false);
         }
-
-      } catch (error) {
-        console.log("Có lỗi xảy ra:", error);
-        setShowDialog(true);
-        setMessageDialog(error.toString());
-      } finally {
-        setIsLoadingWareHouses(false);
       }
-    }
-  };
+    };
 
-  fetchData();
-}, [product]);
+    fetchData();
+  }, [product]);
 
   React.useEffect(() => {
     const backAction = () => {
-      handleBack()
+      handleBack();
       return true; // Ngăn chặn hành vi mặc định
     };
 
@@ -513,35 +537,38 @@ React.useEffect(() => {
 
   //API RETURN
   React.useEffect(() => {
-    if(APIGetProductInf.error){
-        resetAllStockToZero()
-        showToast('Không tìm thấy sản phẩm', ENumToastType.WARNING);
-        setSelectCode(true)
-        setRequestFocusCode(true)
-        handleSound('error')
-        return
+    if (APIGetProductInf.error) {
+      resetAllStockToZero();
+      showToast("Không tìm thấy sản phẩm", ENumToastType.WARNING);
+      setSelectCode(true);
+      setRequestFocusCode(true);
+      handleSound("error");
+      return;
     }
 
-    if(APIGetAllWareHouse.error){
-      showToast('Lỗi khi tìm kho', ENumToastType.WARNING);
+    if (APIGetAllWareHouse.error) {
+      showToast("Lỗi khi tìm kho", ENumToastType.WARNING);
       // handleSound('error')
-      return
-  }
-
-    if(APIGetProductInf.data){
-      showToast('Lấy thông tin sản phẩm thành công', ENumToastType.SUCCESS);
-      handleSound('success')
-      setProduct(APIGetProductInf.data)
+      return;
     }
 
-    if(APIGetAllWareHouse.data && requestGetAllWarehouse){
-      handleSetListWarehouseStock(APIGetAllWareHouse.data)
-      setRequestGetAllWarehouse(false)
+    // if (APIGetProductInf.data) {
+    //   showToast("Lấy thông tin sản phẩm thành công", ENumToastType.SUCCESS);
+    //   handleSound("success");
+    //   setProduct(APIGetProductInf.data);
+    // }
+
+    if (APIGetAllWareHouse.data && requestGetAllWarehouse) {
+      handleSetListWarehouseStock(APIGetAllWareHouse.data);
+      setRequestGetAllWarehouse(false);
       // handleSound('success')
     }
-
-  }, [APIGetProductInf.data, APIGetAllWareHouse.data,APIGetProductInf.error, APIGetAllWareHouse.error])
-
+  }, [
+    // APIGetProductInf.data,
+    APIGetAllWareHouse.data,
+    APIGetProductInf.error,
+    APIGetAllWareHouse.error,
+  ]);
 
   //#region  loading
   React.useEffect(() => {
@@ -550,46 +577,68 @@ React.useEffect(() => {
       APIGetAllWareHouse.loading,
     ];
 
-    setLoading(loadingStates.some(loading => loading));
+    setLoading(loadingStates.some((loading) => loading));
   }, [APIGetProductInf.loading, APIGetAllWareHouse.loading]);
 
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('vi-VN', {
-        style: 'currency',
-        currency: 'VND',
+    return new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: "VND",
     }).format(amount);
-};
-
+  };
 
   //#region Render UI
   return (
     <View>
       <CLoading loading={loading} />
-     {!loading && <CLoading loading={isLoadingWareHouses} />}
-      <CDialog visible={showDialog} onClose={handleCloseDialog} title={'Lỗi Server'} message={messageDialog} />
+      {!loading && <CLoading loading={isLoadingWareHouses} />}
+      <CDialog
+        visible={showDialog}
+        onClose={handleCloseDialog}
+        title={"Lỗi Server"}
+        message={messageDialog}
+      />
       <ScrollView>
-
         <View style={styles.container}>
           {/* Barcode */}
-          <View style={[styles.area, styles.area1]} >
+          <View style={[styles.area, styles.area1]}>
             <View style={styles.barcodeArea}>
-              <CCustomInput  showSoftInputOnFocus={false} isFocus={true} selectTextOnFocus={true} focusable={selectCode}  requestFocus={requestFocusCode}   onBlurValue={handleGetBarcode} label="Barcode" showScanButton={true} />
+              <CCustomInput
+                showSoftInputOnFocus={false}
+                isFocus={true}
+                selectTextOnFocus={true}
+                focusable={selectCode}
+                requestFocus={requestFocusCode}
+                onBlurValue={handleGetBarcode}
+                value={barcode}
+                label="Barcode"
+                showScanButton={true}
+              />
               <View style={styles.area}>
-                <Text style={checkNameProduct(product?.VNName).haveProduct ? styles.nameProduct : styles.noName}>{checkNameProduct(product?.VNName).name}</Text>
+                <Text
+                  style={
+                    checkNameProduct(product?.VNName).haveProduct
+                      ? styles.nameProduct
+                      : styles.noName
+                  }
+                >
+                  {checkNameProduct(product?.VNName).name}
+                </Text>
               </View>
             </View>
 
             <View>
               <Image
                 resizeMode="contain"
-                source={product?.ImageSetting ? { uri: product.ImageSetting } : require('../../assets/images/no-product.png')}
+                source={
+                  product?.ImageSetting
+                    ? { uri: product.ImageSetting }
+                    : require("../../assets/images/no-product.png")
+                }
                 style={styles.imageProduct}
               />
-
             </View>
-          </View >
-
-
+          </View>
 
           <View style={styles.area}>
             <Text style={styles.title}>Xuất xứ</Text>
@@ -599,7 +648,11 @@ React.useEffect(() => {
           <View style={styles.area}>
             <Text style={styles.title}>Giá bán</Text>
 
-            <Text style={[styles.price]}>{ product?.UnitPrice ? formatCurrency(product?.UnitPrice) : formatCurrency(0)}</Text>
+            <Text style={[styles.price]}>
+              {product?.UnitPrice
+                ? formatCurrency(product?.UnitPrice)
+                : formatCurrency(0)}
+            </Text>
 
             {product?.BasePrice != product?.UnitPrice && (
               <Text style={[styles.price, styles.priceRed]}>
@@ -613,8 +666,6 @@ React.useEffect(() => {
               </Text>
             )}
           </View>
-
-
 
           <View style={styles.area}>
             <View style={styles.headList}>
@@ -630,16 +681,23 @@ React.useEffect(() => {
                 keyExtractor={(item, index) => index.toString()}
                 showsVerticalScrollIndicator={false}
                 scrollEnabled={false}
-                renderItem={({ item }) =>
-                  <TouchableOpacity onPress={() => handleValueChange(item, !item.Checked)} >
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    onPress={() => handleValueChange(item, !item.Checked)}
+                  >
                     <View style={styles.itemWareHouse}>
                       <View style={styles.infoWareHouse}>
                         <View style={styles.checkboxWareHouse}>
                           <CheckBox
-                            tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
+                            tintColors={{
+                              true: palette.DarkGreen,
+                              false: palette.DarkGreen,
+                            }}
                             disabled={false}
                             value={item.Checked}
-                            onValueChange={(newValue) => handleValueChange(item, newValue)}
+                            onValueChange={(newValue) =>
+                              handleValueChange(item, newValue)
+                            }
                           />
                         </View>
                         <Text style={styles.nameWareHouse}>{item.WHName}</Text>
@@ -650,21 +708,25 @@ React.useEffect(() => {
                       </View>
                     </View>
                   </TouchableOpacity>
-                }
+                )}
               />
             </View>
           </View>
 
           <View style={styles.btnArea}>
-            <TouchableOpacity onPress={() => handleBack()} style={[styles.btnBack, styles.btnAction]}>
-              <Text numberOfLines={1} style={styles.textBtn}>QUAY VỀ</Text>
+            <TouchableOpacity
+              onPress={() => handleBack()}
+              style={[styles.btnBack, styles.btnAction]}
+            >
+              <Text numberOfLines={1} style={styles.textBtn}>
+                QUAY VỀ
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
       </ScrollView>
     </View>
+  );
+};
 
-  )
-}
-
-export default SrcProductLookup
+export default SrcProductLookup;
