@@ -32,7 +32,8 @@ const SrcDomesticReceivingOrder: React.FC = (props: any) => {
   const [requestFocusPrintCode, setRequestFocusPrintCode] =
     React.useState(false);
   const code = zustandMMKVStorage.getItem("PrinterCode");
-  const initialFocus = !code;
+
+  const [preventBlur, setPreventBlur] = useState(false);
 
   //#region  Effect
   React.useEffect(() => {
@@ -160,6 +161,7 @@ const SrcDomesticReceivingOrder: React.FC = (props: any) => {
           value={order && order.OrderNo ? order.OrderNo : ""}
           height={70}
           onBlurValue={handleValueInput}
+          preventBlur={preventBlur} // Truyền trạng thái preventBlur
         />
         <CCustomInput
           label="Mã máy in"

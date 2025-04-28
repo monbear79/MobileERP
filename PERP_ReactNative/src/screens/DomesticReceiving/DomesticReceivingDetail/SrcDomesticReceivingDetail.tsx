@@ -74,6 +74,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
   const [dialogAction, setDialogAction] = React.useState(null); // Store the action for onPressOK
   const { handleSound } = useSound();
   const [shownBtnClose, setShowBtnClose] = React.useState(true);
+  const [preventBlur, setPreventBlur] = React.useState(false);
 
   // #region Effect
   React.useEffect(() => {
@@ -206,6 +207,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
               showToast("Hoàn tất nhận hàng thành công", ENumToastType.SUCCESS);
             }
             handleBack();
+            handleSound("success");
           }
         } else {
           if (Validator.hasValue(result.ErrorString)) {
@@ -216,9 +218,11 @@ const SrcReceivingDetail: React.FC = (props: any) => {
           } else {
             showToast("Đã xảy ra lỗi khi Trả hóa đơn", ENumToastType.ERROR);
           }
+          handleSound("error");
         }
       }
     } catch (error) {
+      handleSound("error");
       setTitleDialog("Lỗi");
       setShowDialog(true);
       setMessageDialog(error instanceof Error ? error.message : String(error));
@@ -233,43 +237,46 @@ const SrcReceivingDetail: React.FC = (props: any) => {
         await APIUpdateReceivedQuantityProduct.fetchData(product);
       if (result && result.StatusCode == 0) {
         if (result.ObjectReturn) {
+          if (
+            result.ObjectReturn.Quantity ===
+            result.ObjectReturn.TotalReceivedQuantity
+          ) {
+            // setShowDialog(true);
+            // const message = (
+            //   <View>
+            //     <Text style={{ textAlign: "center", marginBottom: 20 }}>
+            //       {" "}
+            //       Hóa đơn
+            //       <Text style={{ color: palette.Black, fontWeight: "bold" }}>
+            //         {" "}
+            //         {result.ObjectReturn.InvoiceNo}{" "}
+            //       </Text>
+            //       Đã nhận đủ sản phẩm nên
+            //       <Text
+            //         style={{ color: palette.Orange_500, fontWeight: "bold" }}
+            //       >
+            //         {" "}
+            //         HOÀN TẤT NHẬN HÀNG{" "}
+            //       </Text>
+            //     </Text>
+            //   </View>
+            // );
+            // setShowBtnClose(true);
+            // setMessageDialog(message);
+            // setDialogAction(() => () => {
+            //   handleUpdateInvoiceStatus(orderInvoice, 6);
+            //   // setRequestFocusCode(true);
+            // });
+            GetOrderInvoiceByCode(itemInvoice.InvoiceNo);
+          } else {
+            setRequestFocusCode(true);
+          }
+
           setOrderInvoice(result.ObjectReturn);
           setListProductOfInvoice(result.ObjectReturn.ListProduct);
           setProduct(new MProductOrder());
           handleSound("success");
           showToast("Nhận sản phẩm thành công", ENumToastType.SUCCESS);
-
-          if (
-            result.ObjectReturn.Quantity ===
-            result.ObjectReturn.TotalReceivedQuantity
-          ) {
-            setShowDialog(true);
-            const message = (
-              <View>
-                <Text style={{ textAlign: "center", marginBottom: 20 }}>
-                  {" "}
-                  Hóa đơn
-                  <Text style={{ color: palette.Black, fontWeight: "bold" }}>
-                    {" "}
-                    {result.ObjectReturn.InvoiceNo}{" "}
-                  </Text>
-                  Đã nhận đủ sản phẩm nên
-                  <Text
-                    style={{ color: palette.Orange_500, fontWeight: "bold" }}
-                  >
-                    {" "}
-                    HOÀN TẤT NHẬN HÀNG{" "}
-                  </Text>
-                </Text>
-              </View>
-            );
-            setShowBtnClose(true);
-            setMessageDialog(message);
-            setDialogAction(() => () => {
-              handleUpdateInvoiceStatus(orderInvoice, 6);
-              // setRequestFocusCode(true);
-            });
-          }
         }
       } else {
         handleSound("error");
@@ -324,7 +331,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
               </Text>
             );
             setMessageDialog(message);
-            setDialogAction(null);
+            setDialogAction(() => () => setRequestFocusCode(true));
           } else if (foundProduct.ReceivedQuantity < foundProduct.Quantity) {
             handleSound("success");
             setProduct(foundProduct);
@@ -349,11 +356,14 @@ const SrcReceivingDetail: React.FC = (props: any) => {
               tồn tại trong hóa đơn
             </Text>
           );
+
+          setShowBtnClose(false);
           setMessageDialog(message);
           setLoadingSearch(false);
           setSelectCode(true);
           setRequestFocusCode(true);
           handleSound("error");
+          setProduct(new MProductOrder());
         }
       }, 100);
     } else {
@@ -376,12 +386,16 @@ const SrcReceivingDetail: React.FC = (props: any) => {
       );
       setMessageDialog(message);
       setDialogAction(() => () => UpdateReceivedQuantityProduct(product));
+      // setRequestFocusCode(true)
     } else {
       showToast("Vui lòng quét để nhận sản phẩm");
     }
   };
 
   const handleReturnInvoice = () => {
+    setPreventBlur(true); // Ngăn blur khi nhấn button
+
+    // Thực hiện hành động của button
     setShowDialog(true);
     setTitleDialog("Xác nhận");
     setShowBtnClose(true);
@@ -396,20 +410,28 @@ const SrcReceivingDetail: React.FC = (props: any) => {
     );
     setMessageDialog(message);
     setDialogAction(() => () => UpdateInvoiceStatus(orderInvoice, 4));
+
+    setTimeout(() => setPreventBlur(false), 100); // Đặt lại trạng thái
   };
 
   const handleUpdateInvoiceStatus = (
     orderInvoice: MDeliveryOrder,
     status: number
   ) => {
+    setPreventBlur(true); // Ngăn blur khi nhấn button
+    // Thực hiện hành động của button
     if (orderInvoice.Code > 0) {
       UpdateInvoiceStatus(orderInvoice, status);
     }
+    setTimeout(() => setPreventBlur(false), 100); // Đặt lại trạng thái
   };
 
   const handleBack = () => {
+    setPreventBlur(true); // Ngăn blur khi nhấn button
     props.navigation.goBack();
     zustandMMKVStorage.setItem("orderInvoice", JSON.stringify(orderInvoice));
+    // Thực hiện hành động của button
+    setTimeout(() => setPreventBlur(false), 100); // Đặt lại trạng thái
   };
 
   const onCloseDialog = () => {
@@ -422,6 +444,14 @@ const SrcReceivingDetail: React.FC = (props: any) => {
       props.navigation.goBack();
       zustandMMKVStorage.setItem("orderInvoice", JSON.stringify(itemInvoice));
     }
+  };
+
+  const handleNavigateDetail = () => {
+    setPreventBlur(true); // Ngăn blur khi nhấn button
+    props.navigation.navigate(ENUM_SCREEN_NAME.RECEIVING_DETAIL_SCREEN, {
+      ...orderInvoice,
+    });
+    setTimeout(() => setPreventBlur(false), 100); // Đặt lại trạng thái
   };
   // #endregion
 
@@ -449,14 +479,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
             <Text style={styles.headerText}>Thông tin nhận hàng</Text>
             <TouchableOpacity
               style={styles.buttonKH}
-              onPress={() =>
-                props.navigation.navigate(
-                  ENUM_SCREEN_NAME.RECEIVING_DETAIL_SCREEN,
-                  {
-                    ...orderInvoice,
-                  }
-                )
-              }
+              onPress={handleNavigateDetail}
             >
               <FontAwesomeIcon
                 size={18}
@@ -552,6 +575,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
             requestFocus={requestFocusCode}
             showScanButton={true}
             onBlurValue={handleSearchProduct}
+            preventBlur={preventBlur}
           />
           {product && product.Code > 0 && (
             <View>
@@ -565,7 +589,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                   }
                   style={styles.imageProduct}
                 />
-                <View>
+                <View style={styles.productNameContainer}>
                   <Text style={styles.productText}>
                     {product.Barcode} | {product.VNName}
                   </Text>
@@ -712,23 +736,27 @@ const styles = StyleSheet.create({
   body2Container: {
     marginTop: 10,
   },
+
   productItem: {
     flexDirection: "row",
     justifyContent: "flex-start",
     alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
+    gap: WIDTH * 0.03, // Scaled gap (originally 10)
+    paddingVertical: HEIGHT * 0.015, // Scaled padding (originally 10)
   },
   imageProduct: {
-    width: 50,
-    height: 50,
+    width: WIDTH * 0.15, // Scaled image width (originally 50)
+    height: WIDTH * 0.15, // Scaled image height (originally 50)
+  },
+  productNameContainer: {
+    flex: 1, // Allow the name to take remaining space
   },
   productText: {
     color: palette.Black,
-    fontSize: scaleFont(14),
+    fontSize: scaleFont(14), // Already using scaleFont
   },
   productDetails: {
-    paddingHorizontal: 30,
+    paddingHorizontal: WIDTH * 0.08, // Scaled padding (originally 30)
   },
   quantityPriceRow: {
     flexDirection: "row",
@@ -737,9 +765,11 @@ const styles = StyleSheet.create({
   },
   quantityContainer: {
     alignItems: "center",
+    width: scaleWidth(0.35), // Scaled width for quantity (adjusted to fit)
   },
   priceContainer: {
     alignItems: "flex-end",
+    width: scaleWidth(0.35), // Scaled width for price (adjusted to fit)
   },
   dateRow: {
     flexDirection: "row",
@@ -748,10 +778,10 @@ const styles = StyleSheet.create({
   },
   labelText: {
     color: palette.Black,
-    fontSize: scaleFont(14),
+    fontSize: scaleFont(14), // Scaled font size (originally 14)
   },
   valueText: {
-    fontSize: scaleFont(25),
+    fontSize: scaleFont(25), // Scaled font size (originally 25)
     fontWeight: "bold",
   },
   dialogText: {

@@ -1,5 +1,19 @@
-import { Dimensions, Keyboard, KeyboardTypeOptions, Modal, NativeSyntheticEvent, Platform, StyleSheet, Text, TextInput, TextInputKeyPressEventData, TextInputProps, TouchableOpacity, View } from "react-native";
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import {
+  Dimensions,
+  Keyboard,
+  KeyboardTypeOptions,
+  Modal,
+  NativeSyntheticEvent,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputKeyPressEventData,
+  TextInputProps,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { palette } from "@/theme/themes";
 
 import CheckBox from "@react-native-community/checkbox";
@@ -8,65 +22,67 @@ import CheckBox from "@react-native-community/checkbox";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CScreenScanner from "../C-CustomScanner/CustomScanner";
-import { debounce } from 'lodash';
-
+import { debounce } from "lodash";
 
 class CCustomInputProps {
-    label: string;
-    showScanButton?: boolean;
-    height?: number;
-    editable?: boolean;
-    showLockChecked?: boolean;
-    titleLockChecked?: string;
-    typeInput?: string;
-    placeholder?:string;
-    value?: string | number; 
-    onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
-    onBlurValue?: (text: string) => void;
-    secureTextEntry?: boolean;
-    showSoftInputOnFocus?:boolean;
-    isNumber?:boolean;
-    isFocus?: boolean;
-    selectTextOnFocus?:boolean;
-    focusable?: boolean;
-    requestFocus?:boolean;
-    colorText?:string;
-    colorLabel?:string;
-    keyboardType?:KeyboardTypeOptions
+  label: string;
+  showScanButton?: boolean;
+  height?: number;
+  editable?: boolean;
+  showLockChecked?: boolean;
+  titleLockChecked?: string;
+  typeInput?: string;
+  placeholder?: string;
+  value?: string | number;
+  onChangeValue?: (text: string) => void; // Hàm để truyền giá trị về component cha
+  onBlurValue?: (text: string) => void;
+  secureTextEntry?: boolean;
+  showSoftInputOnFocus?: boolean;
+  isNumber?: boolean;
+  isFocus?: boolean;
+  selectTextOnFocus?: boolean;
+  focusable?: boolean;
+  requestFocus?: boolean;
+  colorText?: string;
+  colorLabel?: string;
+  keyboardType?: KeyboardTypeOptions;
+  preventBlur?: boolean; // Thêm prop để ngăn blur từ bên ngoài
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
-    titleLockChecked = '',
-    label,
-    showScanButton = false,
-    height = 35,
-    editable = true,
-    showLockChecked = false,
-    placeholder = '',
-    value = '', // Nhận giá trị từ props
-    onChangeValue, // Hàm truyền từ cha
-    onBlurValue,
-    typeInput = '',
-    keyboardType = 'default',
-    secureTextEntry = false,
-    isNumber = false,
-    isFocus = false,
-    selectTextOnFocus = false,
-    focusable = false,
-    requestFocus = false,
-    showSoftInputOnFocus = true,
-    colorText = '',
-    colorLabel = palette.DarkGreen,
+  titleLockChecked = "",
+  label,
+  showScanButton = false,
+  height = 35,
+  editable = true,
+  showLockChecked = false,
+  placeholder = "",
+  value = "", // Nhận giá trị từ props
+  onChangeValue, // Hàm truyền từ cha
+  onBlurValue,
+  typeInput = "",
+  keyboardType = "default",
+  secureTextEntry = false,
+  isNumber = false,
+  isFocus = false,
+  selectTextOnFocus = false,
+  focusable = false,
+  requestFocus = false,
+  showSoftInputOnFocus = true,
+  colorText = "",
+  colorLabel = palette.DarkGreen,
+  preventBlur = false, // Mặc định không ngăn blur
 }) => {
-    const [isFocusInput, setIsFocusInput] = useState(false);
-    const [lockChecked, setLockChecked] = useState(true);
-    const [valueInput, setValueInput] = useState(null);
-    const inputRef = useRef<TextInput>(null);
-    const [showScanner, setShowScanner] = useState(false);
-    const [showPassword, setShowPassword] = useState(false);
-    const [editableRequest, setEditableRequest] = useState(editable)
+  const [isFocusInput, setIsFocusInput] = useState(false);
+  const [lockChecked, setLockChecked] = useState(true);
+  const [valueInput, setValueInput] = useState(null);
+  const inputRef = useRef<TextInput>(null);
+  const [showScanner, setShowScanner] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [editableRequest, setEditableRequest] = useState(editable);
 
-   // Sử dụng useCallback và debounce để tối ưu performance
+  //#region Function
+  // Sử dụng useCallback và debounce để tối ưu performance
   const debouncedChangeValue = useCallback(
     debounce((text: string) => {
       onChangeValue?.(text);
@@ -74,272 +90,299 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     [onChangeValue]
   );
 
-    const formatNumber = useCallback((num: string) => {
-        const cleanNum = num.replace(/,/g, '');
-        return cleanNum.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    }, []);
+  const formatNumber = useCallback((num: string) => {
+    const cleanNum = num.replace(/,/g, "");
+    return cleanNum.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }, []);
 
-    // Xử lý thay đổi text hiệu quả
-  const handleChangeText = useCallback((text: string) => {
-    let processedText = text;
+  // Xử lý thay đổi text hiệu quả
+  const handleChangeText = useCallback(
+    (text: string) => {
+      let processedText = text;
 
-    if (isNumber) {
-      // Loại bỏ các ký tự không phải số
-      processedText = text.replace(/[^0-9]/g, '');
-      
-      // Giới hạn độ dài
-      if (processedText.length > 10) {
-        processedText = processedText.slice(0, 10);
+      if (isNumber) {
+        // Loại bỏ các ký tự không phải số
+        processedText = text.replace(/[^0-9]/g, "");
+
+        // Giới hạn độ dài
+        if (processedText.length > 10) {
+          processedText = processedText.slice(0, 10);
+        }
+
+        // Format số
+        const formattedText = formatNumber(processedText);
+        setValueInput(formattedText);
+
+        // Gọi debounced change value
+        debouncedChangeValue(processedText);
+      } else {
+        setValueInput(text);
+        debouncedChangeValue(text);
       }
+    },
+    [isNumber, formatNumber, debouncedChangeValue]
+  );
 
-      // Format số
-      const formattedText = formatNumber(processedText);
-      setValueInput(formattedText);
-      
-      // Gọi debounced change value
-      debouncedChangeValue(processedText);
-    } else {
-      setValueInput(text);
-      debouncedChangeValue(text);
-    }
-  }, [isNumber, formatNumber, debouncedChangeValue]);
-
-
-  const handleScanComplete = useCallback((value: string) => {
-    if (value) {
+  const handleScanComplete = useCallback(
+    (value: string) => {
+      if (value) {
         setValueInput(value);
         setShowScanner(false);
-        
-        requestAnimationFrame(() => {
-            setIsFocusInput(false);
-            onBlurValue?.(value);
-        });
-    }
-}, [onBlurValue]);
-    
 
-    const callBackFocus = () => {
-        
-        setTimeout(() => {
-            inputRef.current?.blur();
-            inputRef.current?.focus();
-          }, 100);
+        requestAnimationFrame(() => {
+          setIsFocusInput(false);
+          onBlurValue?.(value);
+        });
+      }
+    },
+    [onBlurValue]
+  );
+
+  const callBackFocus = () => {
+    setTimeout(() => {
+      inputRef.current?.blur();
+      inputRef.current?.focus();
+    }, 100);
+  };
+
+  const handleInputBlur = useCallback(() => {
+    if (preventBlur) {
+      // Ngăn blur khi button bên ngoài được nhấn
+      inputRef.current?.focus(); // Giữ focus
+    } else {
+      setIsFocusInput(false);
+      if (onBlurValue && valueInput !== null) {
+        onBlurValue(valueInput);
+      }
     }
-    
-    // Cleanup debounce khi component unmount
+  }, [preventBlur, onBlurValue, valueInput]);
+
+  const handleButtonPress = useCallback((action: () => void) => {
+    Keyboard.dismiss(); // Ẩn bàn phím nếu cần
+    action();
+  }, []);
+
+  //#endregion
+
+  //#region effect
+
+  // Cleanup debounce khi component unmount
   useEffect(() => {
     return () => {
       debouncedChangeValue.cancel();
     };
   }, [debouncedChangeValue]);
 
-    useEffect(() => {
-        if (showLockChecked) {
-            setLockChecked(true);
-            
-        } else {
-  
-            setLockChecked(false);
-        }
-    }, [showLockChecked]);
+  useEffect(() => {
+    if (showLockChecked) {
+      setLockChecked(true);
+    } else {
+      setLockChecked(false);
+    }
+  }, [showLockChecked]);
 
-    useEffect(() => {
-        setValueInput(value)
-    }, [value])
+  useEffect(() => {
+    setValueInput(value);
+  }, [value]);
 
-    
-    useEffect(() => {
-        setEditableRequest(editable)
-    },[editable])
+  useEffect(() => {
+    setEditableRequest(editable);
+  }, [editable]);
 
-    useEffect(() => {
-        if(showLockChecked){
-            if(lockChecked){
-                setEditableRequest(false)
-            }else if(!lockChecked){
-                setEditableRequest(true)
-     
-            }   
-        }
-    
-    }, [lockChecked])
+  useEffect(() => {
+    if (showLockChecked) {
+      if (lockChecked) {
+        setEditableRequest(false);
+      } else if (!lockChecked) {
+        setEditableRequest(true);
+      }
+    }
+  }, [lockChecked]);
 
+  // useEffect(() => {
+  //     const fetchShowKeyboard = async() => {
+  //         if(isFocus){
+  //             await setShowSoftInputOnFocus(false)
+  //         }
+  //         setShowSoftInputOnFocus(true)
+  //     }
 
-    // useEffect(() => {
-    //     const fetchShowKeyboard = async() => {
-    //         if(isFocus){
-    //             await setShowSoftInputOnFocus(false)
-    //         }
-    //         setShowSoftInputOnFocus(true)
-    //     } 
+  //     fetchShowKeyboard()
+  // }, [1])
 
-    //     fetchShowKeyboard()
-    // }, [1])
+  useEffect(() => {
+    if (requestFocus) {
+      callBackFocus();
+    }
+  }, [requestFocus]);
 
-    useEffect(() => {
-        if(requestFocus){
-            callBackFocus()
-        }
-    }, [requestFocus])
+  useEffect(() => {
+    if (isFocus && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isFocus]);
 
-    useEffect(() => {
-        if (isFocus && inputRef.current) {
-            inputRef.current.focus();
-        }
-    }, [isFocus]);
-    
+  //#endregion
 
-    return (
-        
-        <View style={styles.container}>
-            <View style={styles.area}>
-                <View style={styles.titleArea}>
-                    {label && <Text style={[styles.title, {color:colorLabel}]}>{label}</Text>}
-                    {showLockChecked && (
-                        <TouchableOpacity onPress={() => setLockChecked(!lockChecked)}>
-                            <View style={styles.checkboxArea}>
-                                <CheckBox
-                                    tintColors={{ true: palette.DarkGreen, false: palette.DarkGreen }}
-                                    disabled={false}
-                                    value={lockChecked}
-                                    onValueChange={(newValue) => setLockChecked(newValue)}
-                                />
-                                <Text style={styles.textCheckbox}>{titleLockChecked}</Text>
-                            </View>
-                        </TouchableOpacity>
-                    )}
-                </View>
-
-                <View style={[styles.orderArea, { height: height }]}>
-                    <TextInput
-                        ref={inputRef}
-                        secureTextEntry={typeInput === 'password' && !showPassword || secureTextEntry}
-                        selectTextOnFocus={selectTextOnFocus}
-                        focusable={focusable}
-                        keyboardType={keyboardType}
-                        showSoftInputOnFocus={showSoftInputOnFocus}
-                        // editable={editable}
-                       
-                        style={[
-                            colorText && {color: colorText },
-                            showScanButton ? styles.inputBarcode : styles.inputOrder,
-                            editableRequest === false || lockChecked ? styles.disableInput : null,
-                            isFocusInput && styles.focusedInput,
-                            isNumber ? {textAlign: 'right'} : {}
-                        ]}
-                        value={typeof valueInput === 'number' ? valueInput.toString() : valueInput} // Gán giá trị từ props
-                        autoFocus={isFocus}
-                        // Sử dụng native driver để tăng performance
-                        underlineColorAndroid="transparent"
-                        // Tắt auto correct để giảm overhead
-                        // Sử dụng native performance
-                        autoCorrect={false}
-                        {...(Platform.OS === 'android' && { 
-                            textAlignVertical: 'center' 
-                        })}
-                        editable={editableRequest}
-                        placeholder={placeholder}
-                        onFocus={() => setIsFocusInput(true)}
-                        onBlur={() => {
-                        setIsFocusInput(false);
-                        if (onBlurValue) {
-                                onBlurValue(valueInput);
-                        }
-                        }}
-                        onChangeText={handleChangeText} // Xử lý thay đổi giá trị
-                    />
-                   
-                   
-     
-                    {(showScanButton && !showScanner)  && (<TouchableOpacity
-                    style={[styles.iconOrderArea, {height: height, width: height}]}
-                    onPress={() => setShowScanner(true)} // Cập nhật state để hiển thị scanner khi bấm vào nút
-                    >
-                    <FontAwesomeIcon icon={faQrcode} size={height - 10} color="white" />
-                    </TouchableOpacity>
-                    )}
-       
-                </View>
-            </View>
-
-            {showScanner && (
-                <View style={StyleSheet.absoluteFill}>
-                     <CScreenScanner
-                        visible={showScanner}
-                        onClose={() => setShowScanner(false)}
-                        onScanComplete={handleScanComplete}
-            />
-                </View>
-        )}
+  return (
+    <View style={styles.container}>
+      <View style={styles.area}>
+        <View style={styles.titleArea}>
+          {label && (
+            <Text style={[styles.title, { color: colorLabel }]}>{label}</Text>
+          )}
+          {showLockChecked && (
+            <TouchableOpacity onPress={() => setLockChecked(!lockChecked)}>
+              <View style={styles.checkboxArea}>
+                <CheckBox
+                  tintColors={{
+                    true: palette.DarkGreen,
+                    false: palette.DarkGreen,
+                  }}
+                  disabled={false}
+                  value={lockChecked}
+                  onValueChange={(newValue) => setLockChecked(newValue)}
+                />
+                <Text style={styles.textCheckbox}>{titleLockChecked}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
         </View>
-       
-    );
-}
+
+        <View style={[styles.orderArea, { height: height }]}>
+          <TextInput
+            ref={inputRef}
+            secureTextEntry={
+              (typeInput === "password" && !showPassword) || secureTextEntry
+            }
+            selectTextOnFocus={selectTextOnFocus}
+            focusable={focusable}
+            keyboardType={keyboardType}
+            showSoftInputOnFocus={showSoftInputOnFocus}
+            // editable={editable}
+
+            style={[
+              colorText && { color: colorText },
+              showScanButton ? styles.inputBarcode : styles.inputOrder,
+              editableRequest === false || lockChecked
+                ? styles.disableInput
+                : null,
+              isFocusInput && styles.focusedInput,
+              isNumber ? { textAlign: "right" } : {},
+            ]}
+            value={
+              typeof valueInput === "number"
+                ? valueInput.toString()
+                : valueInput
+            } // Gán giá trị từ props
+            autoFocus={isFocus}
+            // Sử dụng native driver để tăng performance
+            underlineColorAndroid="transparent"
+            // Tắt auto correct để giảm overhead
+            // Sử dụng native performance
+            autoCorrect={false}
+            {...(Platform.OS === "android" && {
+              textAlignVertical: "center",
+            })}
+            editable={editableRequest}
+            placeholder={placeholder}
+            onFocus={() => setIsFocusInput(true)}
+            onBlur={handleInputBlur}
+            onChangeText={handleChangeText} // Xử lý thay đổi giá trị
+          />
+
+          {showScanButton && !showScanner && (
+            <TouchableOpacity
+              style={[styles.iconOrderArea, { height: height, width: height }]}
+              onPressIn={() => handleButtonPress(() => setShowScanner(true))} // Cập nhật state để hiển thị scanner khi bấm vào nút
+            >
+              <FontAwesomeIcon
+                icon={faQrcode}
+                size={height - 10}
+                color="white"
+              />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      {showScanner && (
+        <View style={StyleSheet.absoluteFill}>
+          <CScreenScanner
+            visible={showScanner}
+            onClose={() => setShowScanner(false)}
+            onScanComplete={handleScanComplete}
+          />
+        </View>
+      )}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
-    container: {},
-    area: {},
-    title: {
-        color: palette.DarkGreen,
-        fontSize: 14,
-        marginBottom: 2,
-        fontWeight: 'bold',
-    },
-    orderArea: {
-        flexDirection: "row",
-        justifyContent: 'space-between',
-        gap: 3
-    },
-    iconOrderArea: {
-        height: 35,
-        width: 35,
-        backgroundColor: palette.DarkGreen,
-        borderRadius: 3,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center'
-    },
-    inputOrder: {
-        flex: 1,
-        borderWidth: 0.5,
-        borderRadius: 3,
-        borderColor: palette.Gray_500,
-        paddingLeft: 10,
-        paddingRight: 10,
-        paddingTop: 0,
-        paddingBottom: 0
-    },
-    inputBarcode: {
-        flex: 1,
-        borderWidth: 0.5,
-        borderRadius: 3,
-        borderColor: palette.Gray_500,
-        paddingLeft: 10,
-        paddingRight: 10,
-        paddingTop: 0,
-        paddingBottom: 0
-    },
-    focusedInput: {
-        borderColor: palette.DarkGreen,
-        borderWidth: 1
-    },
-    disableInput: {
-        borderColor: palette.Gray_500,
-        backgroundColor: palette.Gray_300,
-        borderWidth: 1
-    },
-    checkboxArea: {
-        flexDirection: 'row',
-        alignItems: 'center'
-    },
-    textCheckbox: {
-        fontSize: 14
-    },
-    titleArea: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    }
+  container: {},
+  area: {},
+  title: {
+    color: palette.DarkGreen,
+    fontSize: 14,
+    marginBottom: 2,
+    fontWeight: "bold",
+  },
+  orderArea: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 3,
+  },
+  iconOrderArea: {
+    height: 35,
+    width: 35,
+    backgroundColor: palette.DarkGreen,
+    borderRadius: 3,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inputOrder: {
+    flex: 1,
+    borderWidth: 0.5,
+    borderRadius: 3,
+    borderColor: palette.Gray_500,
+    paddingLeft: 10,
+    paddingRight: 10,
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
+  inputBarcode: {
+    flex: 1,
+    borderWidth: 0.5,
+    borderRadius: 3,
+    borderColor: palette.Gray_500,
+    paddingLeft: 10,
+    paddingRight: 10,
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
+  focusedInput: {
+    borderColor: palette.DarkGreen,
+    borderWidth: 1,
+  },
+  disableInput: {
+    borderColor: palette.Gray_500,
+    backgroundColor: palette.Gray_300,
+    borderWidth: 1,
+  },
+  checkboxArea: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  textCheckbox: {
+    fontSize: 14,
+  },
+  titleArea: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
 });
 
 export default React.memo(CCustomInput);
