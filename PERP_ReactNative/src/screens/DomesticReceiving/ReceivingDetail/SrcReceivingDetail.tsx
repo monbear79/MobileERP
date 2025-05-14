@@ -268,6 +268,7 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
               item.Quantity == item.ReceivedQuantity && {
                 color: palette.DarkGreen,
               },
+              { fontSize: 14 },
             ]}
           >
             {item.VNName}
@@ -356,7 +357,10 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
                   ? orderInvoice.TotalReceivedQuantity
                   : 0}
               </Text>{" "}
-              / {orderInvoice.Quantity}
+              /{" "}
+              <Text style={{ fontWeight: "bold" }}>
+                {orderInvoice.Quantity}
+              </Text>
             </Text>
           </View>
           <View style={styles.infoRow}>

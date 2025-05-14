@@ -4,6 +4,7 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import android.view.KeyEvent
 
 class MainActivity : ReactActivity() {
 
@@ -19,4 +20,13 @@ class MainActivity : ReactActivity() {
    */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+
+ override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+    // Gửi về React Native
+    FnKeyModule.sendKeyEvent(keyCode)
+
+    // Trả về true để CHẶN Android xử lý key mặc định
+    return true
+}
+
 }

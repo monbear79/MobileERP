@@ -47,6 +47,11 @@ class CCustomInputProps {
   colorLabel?: string;
   keyboardType?: KeyboardTypeOptions;
   preventBlur?: boolean; // Thêm prop để ngăn blur từ bên ngoài
+  onScanButtonPress?: () => {
+    canProceed: boolean;
+    showScanner?: boolean;
+    editable?: boolean;
+  }; // Updated prop
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -72,6 +77,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
   colorText = "",
   colorLabel = palette.DarkGreen,
   preventBlur = false, // Mặc định không ngăn blur
+  onScanButtonPress, // New prop
 }) => {
   const [isFocusInput, setIsFocusInput] = useState(false);
   const [lockChecked, setLockChecked] = useState(true);
@@ -161,6 +167,26 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     Keyboard.dismiss(); // Ẩn bàn phím nếu cần
     action();
   }, []);
+
+  const handleScanButton = useCallback(() => {
+    if (onScanButtonPress) {
+      const result = onScanButtonPress();
+      if (result.canProceed) {
+        if (result.showScanner) {
+          setShowScanner(true);
+        }
+        if (result.editable !== undefined) {
+          setEditableRequest(result.editable);
+          if (result.editable) {
+            inputRef.current?.focus();
+          }
+        }
+      }
+    } else {
+      // Default behavior if no onScanButtonPress is provided
+      setShowScanner(true);
+    }
+  }, [onScanButtonPress]);
 
   //#endregion
 
@@ -294,7 +320,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
           {showScanButton && !showScanner && (
             <TouchableOpacity
               style={[styles.iconOrderArea, { height: height, width: height }]}
-              onPressIn={() => handleButtonPress(() => setShowScanner(true))} // Cập nhật state để hiển thị scanner khi bấm vào nút
+              onPressIn={() => handleButtonPress(handleScanButton)} // Updated to use new handler // Cập nhật state để hiển thị scanner khi bấm vào nút
             >
               <FontAwesomeIcon
                 icon={faQrcode}

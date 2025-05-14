@@ -9,6 +9,11 @@ import {
   TouchableOpacity,
   View,
   StyleSheet,
+  TextInput,
+  Alert,
+  Platform,
+  DeviceEventEmitter,
+  EmitterSubscription,
 } from "react-native";
 import { HEIGHT, WIDTH } from "@/shared/utils/responsive";
 import { palette } from "@/theme/themes";
@@ -28,6 +33,7 @@ import MReponseModel from "@/shared/models/M-Reponse.model";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ScrollView } from "react-native-gesture-handler";
 import useSound from "@/shared/services/hooks/useSound";
+import { useEffect, useRef } from "react";
 
 const scaleFont = (size) => {
   const baseWidth = 375; // Reference width (e.g., iPhone 8)
@@ -122,6 +128,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
     );
     return () => backHandler.remove();
   }, []);
+
   // #endregion
 
   // #region API
@@ -235,6 +242,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
     try {
       const result: MReponseModel =
         await APIUpdateReceivedQuantityProduct.fetchData(product);
+      // console.log(result);
       if (result && result.StatusCode == 0) {
         if (result.ObjectReturn) {
           if (
@@ -530,7 +538,10 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                     ? orderInvoice.TotalReceivedQuantity
                     : 0}
                 </Text>{" "}
-                / {orderInvoice.Quantity}
+                /{" "}
+                <Text style={{ fontWeight: "bold" }}>
+                  {orderInvoice.Quantity}
+                </Text>
               </Text>
             </View>
             <View style={styles.infoRow}>
@@ -570,6 +581,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
           <CCustomInput
             label="Quét sản phẩm nhận hàng"
             isFocus={true}
+            showSoftInputOnFocus={false}
             selectTextOnFocus={true}
             focusable={selectCode}
             requestFocus={requestFocusCode}
@@ -635,6 +647,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
             >
               <Text style={styles.textBtn}>QUAY LẠI</Text>
             </TouchableOpacity>
+
             <TouchableOpacity
               style={[styles.btnAction, styles.btnReturn]}
               onPress={handleReturnInvoice}

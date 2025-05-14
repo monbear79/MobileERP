@@ -70,6 +70,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
   const APIGetOrder = apiFunction.GetOrder2(cartNo);
   const APIFinishPacking = apiFunction.FinishPacking(order);
   const APIPrintLabelAgain = apiFunction.PrintLabelAgain();
+  const data = 0;
 
   //#region hooks
 
@@ -129,7 +130,24 @@ const SrcPackageCompletion: React.FC = (props: any) => {
   React.useEffect(() => {
     if (APIGetOrder.data) {
       if (APIGetOrder.data.ObjectReturn) {
+        setIsFinish(false);
         if (APIGetOrder.data.StatusCode == 0) {
+          showToast(
+            "Quét và hoàn tất đơn hàng thành công",
+            ENumToastType.SUCCESS
+          );
+          setIsEditInput(false);
+          setRequestFocusCode(true);
+          setIsFinish(true);
+        } else if (APIGetOrder.data.StatusCode == 1) {
+          setOrder(APIGetOrder.data.ObjectReturn);
+          setMessageDialog("Đơn hàng đã hoàn tất");
+          setShowDialog(true);
+          setTitleDialog("Hoàn tất");
+          // setRequestFocusCode(true);
+          // setSelectCode(true)
+          setIsEditInput(false);
+        } else if (APIGetOrder.data.StatusCode == 2) {
           setIsFinish(false);
           const setNoOfPackage = APIGetOrder.data.ObjectReturn.NoOfPackage;
           const setWeightReal = APIGetOrder.data.ObjectReturn.WeightReal;
@@ -139,16 +157,8 @@ const SrcPackageCompletion: React.FC = (props: any) => {
               setNoOfPackage && setNoOfPackage > 0 ? setNoOfPackage : 1,
             WeightReal: setWeightReal && setWeightReal > 0 ? setWeightReal : 2,
           });
-          showToast("Tìm đơn hàng thành công", ENumToastType.SUCCESS);
+          showToast("Quét đơn hàng thành công", ENumToastType.SUCCESS);
           setIsEditInput(true);
-        } else if (APIGetOrder.data.StatusCode == 1) {
-          setOrder(APIGetOrder.data.ObjectReturn);
-          setMessageDialog("Đơn hàng đã hoàn tất");
-          setShowDialog(true);
-          setTitleDialog("Hoàn tất");
-          // setRequestFocusCode(true);
-          // setSelectCode(true)
-          setIsEditInput(false);
         }
         handleSound("success");
         setStatusCode(APIGetOrder.data.StatusCode);
@@ -158,7 +168,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
         setShowDialog(true);
         setTitleDialog("Lỗi Server");
         setMessageDialog(
-          `không tìm thấy đơn hàng: ${APIGetOrder.data.ErrorString}`
+          `Đã xảy ra lỗi khi quét đơn: ${APIGetOrder.data.ErrorString}`
         );
         handleSound("error");
         setOrder({ ...defaultOrder, CartNo: cartNo });
@@ -314,7 +324,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
     if (data) {
       zustandMMKVStorage.setItem("PrinterCode", JSON.stringify(data));
       setCodePrinter(data);
-      showToast("Lấy Mã máy in thành công", 1);
+      showToast("Lấy Mã máy in thành công", ENumToastType.SUCCESS);
     } else {
       if (codePrinter) {
         setCodePrinter(data);
@@ -343,7 +353,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
       );
       return;
     }
-    if (codePrinter) {
+    if (!codePrinter) {
       setShowDialog(true);
       setMessageDialog("Mã máy in không được để trống");
       return;
@@ -351,15 +361,24 @@ const SrcPackageCompletion: React.FC = (props: any) => {
 
     try {
       const param = [order.Code];
-      const result = await APIPrintLabelAgain.fetchData(param);
-      if (result == 0) {
-        // if (result.ObjectReturn == 0) {
-        showToast("In lại vận đơn thành công ", ENumToastType.SUCCESS);
-        handleSound("success");
-      } else if (result?.ObjectReturn && result?.ObjectReturn == 0) {
-        showToast("In lại vận đơn thành công ", ENumToastType.SUCCESS);
-        handleSound("success");
-      } else if (result?.StatusCode != 0) {
+      const result: MReponseModel = await APIPrintLabelAgain.fetchData(param);
+      if (result && result.StatusCode == 0) {
+        if (result.ObjectReturn == 0) {
+          showToast("In lại vận đơn thành công ", ENumToastType.SUCCESS);
+          handleSound("success");
+        } else {
+          handleSound("error");
+          setShowDialogUpdate(true);
+          setTitleDialog("Lỗi Server");
+          if (Validator.hasValue(result?.ErrorString)) {
+            setMessageDialog(
+              `Đã xảy ra lỗi khi In lại Vận Đơn: ${result?.ErrorString}`
+            );
+          } else {
+            setMessageDialog(`Đã xảy ra lỗi khi In lại Vận Đơn`);
+          }
+        }
+      } else {
         handleSound("error");
         setShowDialogUpdate(true);
         setTitleDialog("Lỗi Server");
@@ -375,6 +394,10 @@ const SrcPackageCompletion: React.FC = (props: any) => {
       // setShowDialogUpdate(true);
       // setMessageDialog(`Đã xảy ra lỗi khi IN VẬN ĐƠN : ${error}`);
     }
+  };
+
+  const handlePressScanButton = () => {
+    return true;
   };
 
   // React.useEffect(() => {
@@ -577,7 +600,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
                 styles.btnAction,
                 styles.btnComplete,
                 styles.btnPrinter,
-                statusCode == 0 && isFinish == false
+                statusCode == 2 && isFinish == false
                   ? { pointerEvents: "none", opacity: 0.7 }
                   : {},
               ]}
@@ -598,7 +621,7 @@ const SrcPackageCompletion: React.FC = (props: any) => {
             style={[
               styles.btnAction,
               styles.btnNext,
-              statusCode == 0 && handleCheckInfo()
+              statusCode == 2 && handleCheckInfo()
                 ? {}
                 : { pointerEvents: "none", opacity: 0.7 },
             ]}

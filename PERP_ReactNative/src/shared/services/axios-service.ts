@@ -133,7 +133,7 @@ export const useApiHook = <T>({
         PrinterCode: printerCode ? JSON.parse(printerCode.toString()) : "",
       };
 
-      //   console.log("Headers:", JSON.stringify(headerConfig, null, 2));
+      console.log("Headers:", JSON.stringify(headerConfig, null, 2));
 
       return { headers: headerConfig, timeout: 10000 };
     },
