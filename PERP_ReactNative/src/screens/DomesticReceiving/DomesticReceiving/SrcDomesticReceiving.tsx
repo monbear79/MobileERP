@@ -63,22 +63,7 @@ const SrcDomesticReceiving: React.FC = (props: any) => {
   const { showToast } = useToast();
   const { handleSound } = useSound();
 
-  const { KeyEventModule } = NativeModules;
-
   const printerCode = zustandMMKVStorage.getItem("PrinterCode");
-
-  const fnKeyMap: Record<number, string> = {
-    131: "Fn + 1",
-    132: "Fn + 2",
-    133: "Fn + 3",
-    134: "Fn + 4",
-    135: "Fn + 5",
-    136: "Fn + 6",
-    137: "Fn + 7",
-    138: "Fn + 8",
-    139: "Fn + 9",
-    140: "Fn + 0",
-  };
 
   // #region Effect
   React.useEffect(() => {
@@ -104,31 +89,6 @@ const SrcDomesticReceiving: React.FC = (props: any) => {
       setOrder(JSON.parse(cacheOrder.toString()));
       GetListOrderInvoice(JSON.parse(cacheOrder.toString()));
     }
-  }, []);
-
-  let isAlertShown = false;
-
-  useEffect(() => {
-    const eventEmitter = new NativeEventEmitter(KeyEventModule);
-    const subscription = eventEmitter.addListener("onKeyEvent", (event) => {
-      console.log("Key pressed:", event.keyCode);
-      const keyLabel = fnKeyMap[event.keyCode] || `KeyCode: ${event.keyCode}`;
-      if (!isAlertShown) {
-        isAlertShown = true;
-        Alert.alert("Thông báo", `Phím được nhấn: ${keyLabel}`, [
-          {
-            text: "OK",
-            onPress: () => {
-              isAlertShown = false;
-            },
-          },
-        ]);
-      }
-    });
-
-    return () => {
-      subscription.remove();
-    };
   }, []);
 
   // #endregion

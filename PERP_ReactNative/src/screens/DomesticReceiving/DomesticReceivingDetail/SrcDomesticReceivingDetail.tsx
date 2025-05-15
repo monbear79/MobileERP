@@ -14,6 +14,8 @@ import {
   Platform,
   DeviceEventEmitter,
   EmitterSubscription,
+  NativeEventEmitter,
+  NativeModules,
 } from "react-native";
 import { HEIGHT, WIDTH } from "@/shared/utils/responsive";
 import { palette } from "@/theme/themes";
@@ -33,7 +35,9 @@ import MReponseModel from "@/shared/models/M-Reponse.model";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { ScrollView } from "react-native-gesture-handler";
 import useSound from "@/shared/services/hooks/useSound";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { number } from "zod";
+import { ENUM_FN_KEY } from "@/shared/enum/fnkey.enum";
 
 const scaleFont = (size) => {
   const baseWidth = 375; // Reference width (e.g., iPhone 8)
@@ -82,6 +86,9 @@ const SrcReceivingDetail: React.FC = (props: any) => {
   const [shownBtnClose, setShowBtnClose] = React.useState(true);
   const [preventBlur, setPreventBlur] = React.useState(false);
 
+  const { KeyEventModule } = NativeModules;
+  const [fnKey, setFnKey] = useState(0);
+
   // #region Effect
   React.useEffect(() => {
     const keyboardShowListener = Keyboard.addListener("keyboardDidShow", () =>
@@ -128,6 +135,33 @@ const SrcReceivingDetail: React.FC = (props: any) => {
     );
     return () => backHandler.remove();
   }, []);
+
+  useEffect(() => {
+    const eventEmitter = new NativeEventEmitter(KeyEventModule);
+    const subscription = eventEmitter.addListener("onKeyEvent", (event) => {
+      console.log("Key pressed:", event.keyCode);
+      setFnKey(event.keyCode);
+      if (event.keyCode === ENUM_FN_KEY.F5) {
+        handleReceivedProduct(product);
+        if (showDialog) {
+          UpdateReceivedQuantityProduct(product);
+        }
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  // useEffect(() => {
+  //   if (fnKey == ENUM_FN_KEY.F5) {
+  //     handleReceivedProduct(product);
+  //     if (showDialog == true) {
+  //       UpdateReceivedQuantityProduct(product);
+  //     }
+  //   }
+  // }, [fnKey]);
 
   // #endregion
 
