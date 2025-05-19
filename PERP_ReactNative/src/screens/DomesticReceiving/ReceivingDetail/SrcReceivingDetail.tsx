@@ -256,6 +256,7 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
               styles.productBarcode,
               item.Quantity == item.ReceivedQuantity && {
                 color: palette.DarkGreen,
+                fontWeight: "bold",
               },
             ]}
           >
@@ -267,8 +268,9 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
               styles.productName,
               item.Quantity == item.ReceivedQuantity && {
                 color: palette.DarkGreen,
+                fontWeight: "bold",
               },
-              { fontSize: 14 },
+              { fontSize: 12 },
             ]}
           >
             {item.VNName}
@@ -279,6 +281,7 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
             styles.quantityText,
             item.Quantity == item.ReceivedQuantity && {
               color: palette.DarkGreen,
+              fontWeight: "bold",
             },
           ]}
         >
@@ -289,10 +292,11 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
             styles.priceText,
             item.Quantity == item.ReceivedQuantity && {
               color: palette.DarkGreen,
+              fontWeight: "bold",
             },
           ]}
         >
-          {Math.floor(item.TotalAmountWithVAT).toLocaleString("en-US")}
+          {Math.floor(item.Price).toLocaleString("en-US")}
         </Text>
       </View>
     );
@@ -423,7 +427,7 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
                   onPress={() => handleUpdateInvoiceStatus(orderInvoice, 6)}
                 >
                   <Text style={styles.textBtn}>F5</Text>
-                  <Text style={styles.textBtn}>HOÀN TẤT NHẬN</Text>
+                  <Text style={styles.textBtn}>HOÀN TẤT</Text>
                 </TouchableOpacity>
               </>
             ) : null}

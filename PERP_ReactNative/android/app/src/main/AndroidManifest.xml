@@ -8,6 +8,7 @@
         tools:ignore="ProtectedPermissions"/> -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.INPUT_METHOD" />
     
     <application
       android:name=".MainApplication"

@@ -21,12 +21,12 @@ class MainActivity : ReactActivity() {
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
 
- override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-    // Gửi về React Native
-    FnKeyModule.sendKeyEvent(keyCode)
-
-    // Trả về true để CHẶN Android xử lý key mặc định
-    return true
+ override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    if (event.action == KeyEvent.ACTION_DOWN) {
+        FnKeyModule.sendKeyEvent(event.keyCode)
+    }
+    return super.dispatchKeyEvent(event)
 }
+
 
 }

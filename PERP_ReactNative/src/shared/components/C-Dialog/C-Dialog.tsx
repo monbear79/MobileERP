@@ -9,6 +9,8 @@ import {
   TouchableWithoutFeedback,
   Platform,
   AccessibilityInfo,
+  DeviceEventEmitter,
+  Alert,
 } from "react-native";
 import { palette } from "@/theme/themes";
 
@@ -119,6 +121,29 @@ const CDialog: React.FC<CDialogProps> = memo(
           );
       }
     }, [visible, title]);
+
+    // React.useEffect(() => {
+    //   const subscription = DeviceEventEmitter.addListener(
+    //     "onKeyEvent",
+    //     (event) => {
+    //       const { keyCode } = event;
+
+    //       console.log("🟨 Received keyCode:", keyCode);
+
+    //       if (visible) {
+    //         if (keyCode === 66 || keyCode === 160 || keyCode === 23) {
+    //           Alert.alert("✅ Enter pressed", `Key code: ${keyCode}`);
+    //           // handleOKPress();
+    //         } else {
+    //           Alert.alert("⚠️ Key pressed", `Unhandled keyCode: ${keyCode}`);
+    //         }
+    //       }
+    //     }
+    //   );
+    //   return () => {
+    //     subscription.remove();
+    //   };
+    // }, [visible]);
 
     return (
       <Modal

@@ -122,10 +122,10 @@ const SrcDomesticReceiving: React.FC = (props: any) => {
   };
 
   const PrintDomesticOrder = async (order: MDomesticOrder) => {
-    if (!(printerCode && Validator.hasValue(printerCode.toString()))) {
-      showToast("Vui lòng nhập vào mã máy in", ENumToastType.WARNING);
-      return;
-    }
+    // if (!(printerCode && Validator.hasValue(printerCode.toString()))) {
+    //   showToast("Vui lòng nhập vào mã máy in", ENumToastType.WARNING);
+    //   return;
+    // }
     try {
       const result: MReponseModel = await APIPrintDomesticOrder.fetchData(
         order
@@ -360,12 +360,16 @@ const SrcDomesticReceiving: React.FC = (props: any) => {
               >
                 <Text style={{ color: palette.Black }}>SL:</Text>
                 <Text style={{ color: palette.Black }}>
-                  {item.TotalReceivedQuantity ? item.TotalReceivedQuantity : 0}/
-                  {Math.floor(item.Quantity).toLocaleString("en-US")}
+                  {item.TotalReceivedQuantity
+                    ? Math.floor(item.TotalReceivedQuantity).toLocaleString(
+                        "en-US"
+                      )
+                    : 0}
+                  /{Math.floor(item.Quantity).toLocaleString("en-US")}
                 </Text>
               </View>
             </View>
-            <View style={{ width: scaleWidth(0.3), alignItems: "center" }}>
+            <View style={{ width: scaleWidth(0.27), alignItems: "center" }}>
               <Text
                 style={{
                   color: getStatusColor.getStatusDomesticOrderColor(
@@ -413,7 +417,7 @@ const SrcDomesticReceiving: React.FC = (props: any) => {
                 style={[styles.btnAction]}
                 onPress={() => PrintDomesticOrder(order)}
               >
-                <Text style={[styles.textBtn]}>IN PHIẾU</Text>
+                <Text style={[styles.textBtn]}>IN PHIẾU CHIA HÀNG</Text>
               </TouchableOpacity>
             )}
           </View>

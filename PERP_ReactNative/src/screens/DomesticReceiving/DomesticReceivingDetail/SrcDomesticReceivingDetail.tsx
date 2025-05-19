@@ -143,16 +143,13 @@ const SrcReceivingDetail: React.FC = (props: any) => {
       setFnKey(event.keyCode);
       if (event.keyCode === ENUM_FN_KEY.F5) {
         handleReceivedProduct(product);
-        if (showDialog) {
-          UpdateReceivedQuantityProduct(product);
-        }
       }
     });
 
     return () => {
       subscription.remove();
     };
-  }, []);
+  }, [product]);
 
   // useEffect(() => {
   //   if (fnKey == ENUM_FN_KEY.F5) {
@@ -352,11 +349,24 @@ const SrcReceivingDetail: React.FC = (props: any) => {
       setLoadingSearch(true);
       const searchBarcode = barcode.trim();
       setTimeout(() => {
-        const foundProduct = listProductOfInvoice.find(
+        // Tìm tất cả sản phẩm có Barcode khớp
+        const matchedProducts = listProductOfInvoice.filter(
           (product) => product.Barcode === searchBarcode
         );
-        if (Validator.hasValue(foundProduct)) {
-          if (foundProduct.Quantity == foundProduct.ReceivedQuantity) {
+
+        if (matchedProducts.length > 0) {
+          // Tìm sản phẩm chưa nhận đủ số lượng
+          const availableProduct = matchedProducts.find(
+            (product) => product.ReceivedQuantity < product.Quantity
+          );
+
+          if (availableProduct) {
+            // Trường hợp tìm thấy sản phẩm chưa nhận đủ
+            handleSound("success");
+            setProduct(availableProduct);
+            showToast("Quét sản phẩm thành công", ENumToastType.SUCCESS);
+          } else {
+            // Tất cả sản phẩm với Barcode này đã nhận đủ
             handleSound("success");
             setShowDialog(true);
             setTitleDialog("Thông báo");
@@ -367,20 +377,16 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                 <Text
                   style={[styles.dialogTextBold, { color: palette.DarkGreen }]}
                 >
-                  {foundProduct.Barcode}
+                  {searchBarcode}
                 </Text>{" "}
                 đã nhận đủ số lượng
               </Text>
             );
             setMessageDialog(message);
             setDialogAction(() => () => setRequestFocusCode(true));
-          } else if (foundProduct.ReceivedQuantity < foundProduct.Quantity) {
-            handleSound("success");
-            setProduct(foundProduct);
-            showToast("Quét sản phẩm thành công", ENumToastType.SUCCESS);
           }
-          setLoadingSearch(false);
         } else {
+          // Không tìm thấy sản phẩm với Barcode này
           setShowDialog(true);
           const message = (
             <Text style={styles.dialogText}>
@@ -407,6 +413,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
           handleSound("error");
           setProduct(new MProductOrder());
         }
+        setLoadingSearch(false);
       }, 100);
     } else {
       showToast("Vui lòng quét sản phẩm nhận hàng");
@@ -654,18 +661,38 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                   <View style={styles.priceContainer}>
                     <Text style={styles.labelText}>Đơn giá</Text>
                     <Text style={[styles.valueText, { color: palette.Black }]}>
-                      {Math.floor(product.TotalAmountWithVAT).toLocaleString(
-                        "en-US"
-                      )}
+                      {Math.floor(product.Price).toLocaleString("en-US")}
                     </Text>
                   </View>
                 </View>
-                <View style={styles.dateRow}>
-                  <Text style={styles.labelText}>Yêu cầu date tối thiếu</Text>
-                  <Text style={[styles.valueText, { color: palette.Red_600 }]}>
-                    {Validator.formatDate(product.DateMin, "date")}
-                  </Text>
-                </View>
+                {product.DateMin && (
+                  <View style={styles.dateRow}>
+                    <Text style={styles.labelText}>Yêu cầu date tối thiếu</Text>
+                    <Text
+                      style={[styles.valueText, { color: palette.Red_600 }]}
+                    >
+                      {Validator.formatDate(product.DateMin, "date")}
+                    </Text>
+                  </View>
+                )}
+                {product.RemarkWarehouse && (
+                  <View
+                    style={[
+                      styles.dateRow,
+                      {
+                        backgroundColor: "yellow",
+                        alignItems: "center",
+                        padding: 7,
+                        borderRadius: 5,
+                        width: "auto",
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.labelText, { fontWeight: "bold" }]}>
+                      {product.RemarkWarehouse}
+                    </Text>
+                  </View>
+                )}
               </View>
             </View>
           )}
@@ -782,6 +809,7 @@ const styles = StyleSheet.create({
   },
   body2Container: {
     marginTop: 10,
+    paddingBottom: 20,
   },
 
   productItem: {
@@ -819,6 +847,7 @@ const styles = StyleSheet.create({
     width: scaleWidth(0.35), // Scaled width for price (adjusted to fit)
   },
   dateRow: {
+    marginTop: 10,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
