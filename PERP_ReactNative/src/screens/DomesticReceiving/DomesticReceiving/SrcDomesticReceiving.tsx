@@ -417,9 +417,15 @@ const SrcDomesticReceiving: React.FC = (props: any) => {
                 style={[styles.btnAction]}
                 onPress={() => PrintDomesticOrder(order)}
               >
-                <Text style={[styles.textBtn]}>IN PHIẾU CHIA HÀNG</Text>
+                <Text style={[styles.textBtn]}>IN CHIA HÀNG</Text>
               </TouchableOpacity>
             )}
+            <TouchableOpacity
+              style={[styles.btnAction]}
+              onPress={() => GetListOrderInvoice(order)}
+            >
+              <Text style={[styles.textBtn]}>LÀM MỚI</Text>
+            </TouchableOpacity>
           </View>
         </FormContainerAnimated>
       </View>
@@ -483,11 +489,11 @@ const styles = StyleSheet.create({
   btnArea: {
     flexDirection: "row",
     width: "100%",
-    gap: 20,
+    gap: 10,
   },
   btnAction: {
     backgroundColor: palette.DarkGreen,
-    padding: 15,
+    padding: 12,
     borderRadius: 5,
     alignItems: "center",
     justifyContent: "center",

@@ -9,4 +9,5 @@ export enum ENUM_FN_KEY {
   F7 = 137,
   F8 = 138,
   F9 = 139,
+  ENTER = 66,
 }

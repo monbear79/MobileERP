@@ -22,11 +22,13 @@ class MainActivity : ReactActivity() {
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
 
  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-    if (event.action == KeyEvent.ACTION_DOWN) {
-        FnKeyModule.sendKeyEvent(event.keyCode)
+    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+        val keyCode = event.keyCode
+        FnKeyModule.sendKeyEvent(keyCode)
     }
     return super.dispatchKeyEvent(event)
 }
+
 
 
 }

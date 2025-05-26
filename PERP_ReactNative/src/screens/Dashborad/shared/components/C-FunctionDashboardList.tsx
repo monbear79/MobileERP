@@ -138,7 +138,7 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
       return [];
     }
 
-    data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
+    // data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
     // Duyệt qua từng màn hình trong data.ObjectReturn và tìm tương ứng trong screenList
     const dashboardScreen = data.ObjectReturn.map(
       (screen: MFunctionModuleModel) => {

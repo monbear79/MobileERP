@@ -136,29 +136,46 @@ const SrcReceivingDetail: React.FC = (props: any) => {
     return () => backHandler.remove();
   }, []);
 
+  // F5 key listener để mở dialog
   useEffect(() => {
     const eventEmitter = new NativeEventEmitter(KeyEventModule);
+
     const subscription = eventEmitter.addListener("onKeyEvent", (event) => {
-      console.log("Key pressed:", event.keyCode);
-      setFnKey(event.keyCode);
-      if (event.keyCode === ENUM_FN_KEY.F5) {
+      const keyCode = event?.keyCode;
+      console.log("🟨 Main Key Event:", keyCode, "Dialog visible:", showDialog);
+
+      // F5 để mở dialog confirm nhận sản phẩm
+      if (keyCode === ENUM_FN_KEY.F5 && !showDialog) {
         handleReceivedProduct(product);
       }
     });
 
-    return () => {
-      subscription.remove();
-    };
-  }, [product]);
+    return () => subscription.remove();
+  }, [product, showDialog]);
+
+  // let isAlertShown = false;
 
   // useEffect(() => {
-  //   if (fnKey == ENUM_FN_KEY.F5) {
-  //     handleReceivedProduct(product);
-  //     if (showDialog == true) {
-  //       UpdateReceivedQuantityProduct(product);
+  //   const eventEmitter = new NativeEventEmitter(KeyEventModule);
+  //   const subscription = eventEmitter.addListener("onKeyEvent", (event) => {
+  //     console.log("Key pressed:", event.keyCode);
+  //     const keyLabel = `KeyCode: ${event.keyCode}`;
+  //     if (!isAlertShown) {
+  //       isAlertShown = true;
+  //       Alert.alert("Thông báo", `Phím được nhấn: ${keyLabel}`, [
+  //         {
+  //           text: "OK",
+  //           onPress: () => {
+  //             isAlertShown = false;
+  //           },
+  //         },
+  //       ]);
   //     }
-  //   }
-  // }, [fnKey]);
+  //   });
+  //   return () => {
+  //     subscription.remove();
+  //   };
+  // }, []);
 
   // #endregion
 
@@ -424,6 +441,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
     if (product && product.Code > 0) {
       setShowDialog(true);
       setTitleDialog("Xác nhận");
+      setShowBtnClose(true);
       const message = (
         <Text style={styles.dialogText}>
           Bạn có chắc chắn muốn nhận sản phẩm{" "}
@@ -502,6 +520,22 @@ const SrcReceivingDetail: React.FC = (props: any) => {
     });
     setTimeout(() => setPreventBlur(false), 100); // Đặt lại trạng thái
   };
+
+  // Scroll to bottom when product list changes or new product is selected
+  useEffect(() => {
+    if (listProductOfInvoice.length > 0 || product.Code > 0) {
+      setTimeout(scrollToBottom, 100);
+    }
+  }, [listProductOfInvoice, product]);
+
+  // Function to scroll to the bottom of body2Container
+  const body2ContainerRef = useRef(null);
+  const scrollToBottom = () => {
+    if (body2ContainerRef.current) {
+      body2ContainerRef.current.scrollToEnd({ animated: true });
+    }
+  };
+  // #endregion
   // #endregion
 
   // #region Render
@@ -517,10 +551,12 @@ const SrcReceivingDetail: React.FC = (props: any) => {
         title={titleDialog}
         message={messageDialog}
         onPressOK={dialogAction}
+        enableKeyboardShortcut={true} // Enable Enter key shortcut
       />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollViewContent}
+        ref={body2ContainerRef}
       >
         {/* body1 */}
         <View style={styles.container1}>
