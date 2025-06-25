@@ -50,52 +50,35 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
   const ReceivingData = {
     Code: 252,
     ModuleID: 19,
-    Vietnamese: "Nhận hàng nội địa",
-    English: "Nhận hàng nội địa",
-    Japanese: "Nhận hàng nội địa",
-    Chinese: "Nhận hàng nội địa",
+    Vietnamese: "Quet Soan Hang",
+    English: "Quet Soan Hang",
+    Japanese: "Quet Soan Hang",
+    Chinese: "Quet Soan Hang",
     OrderBy: 10,
     ImageSetting:
       "https://turacksaigon.com/uploads/tin-tuc/tu-rack-sai-gon-tuyen-dung-nhan-vien-giao-hangpng.png",
     ActivityID: 10,
-    DLLPackage: "DomesticReceiving",
+    DLLPackage: "QuetSoanHang",
     ListAPI: [
       {
         Code: 50,
-        Name: "Lấy thông tin chi tiết đơn hàng",
-        Variable: "GetDomesticOrderByCode",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/GetDomesticOrderByCode",
+        Name: "Lấy thông tin nhân sự theo mã nhân viên",
+        Variable: "GetStaff",
+        API: "http://10.10.30.121:24/api/mob/GetStaff",
       },
       {
         Code: 51,
-        Name: "Lấy danh sách hóa đơn phát hành",
-        Variable: "GetListOrderInvoice",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/GetListOrderInvoice",
+        Name: "Lấy danh sách đơn đã soạn theo mã nhân viên",
+        Variable: "GetListCartPickingByStaff",
+        API: "http://10.10.30.121:24/api/mob/GetListCartPickingByStaff",
       },
       {
         Code: 51,
-        Name: "Lấy chi tiết hóa đơn phát hành",
-        Variable: "GetOrderInvoiceByCode",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/GetOrderInvoiceByCode",
+        Name: "Lấy đơn in soạn hàng theo mã đơn",
+        Variable: "GetCartPicking",
+        API: "http://10.10.30.121:24/api/mob/GetCartPicking",
       },
-      {
-        Code: 52,
-        Name: "Cập nhật tình trạng đơn hàng",
-        Variable: "UpdateInvoiceStatus",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/UpdateInvoiceStatus",
-      },
-      {
-        Code: 52,
-        Name: "Cập nhật số lượng sản phẩm nhận trong đơn hàng",
-        Variable: "UpdateReceivedQuantityProduct",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/UpdateReceivedQuantityProduct",
-      },
-      {
-        Code: 53,
-        Name: "In phiếu xuất kho",
-        Variable: "PrintDomesticOrder",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/PrintDomesticOrder",
-      },
+      
     ],
   };
 
@@ -138,7 +121,7 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
       return [];
     }
 
-    // data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
+    data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
     // Duyệt qua từng màn hình trong data.ObjectReturn và tìm tương ứng trong screenList
     const dashboardScreen = data.ObjectReturn.map(
       (screen: MFunctionModuleModel) => {

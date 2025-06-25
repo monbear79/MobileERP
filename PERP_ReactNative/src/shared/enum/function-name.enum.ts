@@ -8,5 +8,6 @@ export enum ENUM_FUNCTION_NAME {
     PRODUCT_LIST_CREATOR_FUNCTION  = 'LapDanhSachSanPham.DanhsachLapDanhSachSanPhamActivity',   
     ONLINE_MARKETPLACE_FUNCTION = 'BanHangTrenEDA.MoCaBanHangActivity',
     MARKETPLACE_RETURNS_FUNCTION = 'TraHangPOS.TraHangPOSActivity',
-    DOMESTIC_RECEIVING__FUNCTION = 'DomesticReceiving'
+    DOMESTIC_RECEIVING__FUNCTION = 'DomesticReceiving',
+    CART_REPARING_FUNCTION = 'QuetSoanHang',
 }

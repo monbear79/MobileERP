@@ -45,6 +45,7 @@ import {
   DomesticReceivingScreen,
   ReceivingDetailScreen,
 } from "@/screens/DomesticReceiving";
+import { CartRepairingScreen } from "@/screens/CartRepairing";
 
 export const ScreenList: MScreenModel[] = [
   //#region ĐĂNG NHẬP
@@ -299,4 +300,14 @@ export const ScreenList: MScreenModel[] = [
     nameDescription: "HACHI HACHI ERP-MOBILE",
     subTitle: "Chi tiết nhận hàng",
   },
+
+  //#region Quét soạn hàng
+    {
+    name: ENUM_SCREEN_NAME.CART_REPARING_SCREEN,
+    component: CartRepairingScreen,
+    children: [],
+    nameDescription: "HACHI HACHI ERP-MOBILE",
+    subTitle: "Quét soạn hàng",
+  },
+  //#endregion
 ];
