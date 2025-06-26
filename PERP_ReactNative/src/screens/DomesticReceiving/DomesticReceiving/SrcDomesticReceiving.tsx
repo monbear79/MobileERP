@@ -122,10 +122,10 @@ const SrcDomesticReceiving: React.FC = (props: any) => {
   };
 
   const PrintDomesticOrder = async (order: MDomesticOrder) => {
-    // if (!(printerCode && Validator.hasValue(printerCode.toString()))) {
-    //   showToast("Vui lòng nhập vào mã máy in", ENumToastType.WARNING);
-    //   return;
-    // }
+    if (!(printerCode && Validator.hasValue(printerCode.toString()))) {
+      showToast("Vui lòng nhập vào mã máy in", ENumToastType.WARNING);
+      return;
+    }
     try {
       const result: MReponseModel = await APIPrintDomesticOrder.fetchData(
         order

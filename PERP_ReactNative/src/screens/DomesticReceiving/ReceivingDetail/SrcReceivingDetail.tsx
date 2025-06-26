@@ -296,7 +296,10 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
             },
           ]}
         >
-          {Math.floor(item.Price).toLocaleString("en-US")}
+          {item.Price?.toLocaleString("en-US", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 1,
+          })}
         </Text>
       </View>
     );
@@ -358,12 +361,14 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
                 ]}
               >
                 {orderInvoice.TotalReceivedQuantity
-                  ? orderInvoice.TotalReceivedQuantity
+                  ? Math.floor(
+                      orderInvoice.TotalReceivedQuantity
+                    ).toLocaleString("en-US")
                   : 0}
               </Text>{" "}
               /{" "}
               <Text style={{ fontWeight: "bold" }}>
-                {orderInvoice.Quantity}
+                {Math.floor(orderInvoice.Quantity).toLocaleString("en-US")}
               </Text>
             </Text>
           </View>
@@ -373,7 +378,10 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
             <Text
               style={[styles.value, styles.valueBold, { color: palette.Black }]}
             >
-              {Math.floor(orderInvoice.AmountBeforeVAT).toLocaleString("en-US")}
+              {orderInvoice.AmountBeforeVAT?.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 1,
+              })}
             </Text>
           </View>
           <View style={styles.infoRow}>
@@ -382,7 +390,10 @@ const SrcDomesticReceivingDetail: React.FC = (props: any) => {
             <Text
               style={[styles.value, styles.valueBold, { color: palette.Black }]}
             >
-              {Math.floor(orderInvoice.AmountAfterVAT).toLocaleString("en-US")}
+              {orderInvoice.AmountAfterVAT?.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 1,
+              })}
             </Text>
           </View>
         </View>
@@ -527,7 +538,7 @@ const styles = StyleSheet.create({
     color: palette.Black,
     textAlign: "left",
     fontSize: scaleFont(16),
-    width: WIDTH * 0.1,
+    width: WIDTH * 0.13,
   },
   priceText: {
     color: palette.Black,

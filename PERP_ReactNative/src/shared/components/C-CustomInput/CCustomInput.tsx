@@ -20,13 +20,14 @@ import CheckBox from "@react-native-community/checkbox";
 
 // import { CScanner } from "../C-CustomScanner/CustomScanner";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { faQrcode } from "@fortawesome/free-solid-svg-icons";
+import { faQrcode, faTimes } from "@fortawesome/free-solid-svg-icons";
 import CScreenScanner from "../C-CustomScanner/CustomScanner";
 import { debounce } from "lodash";
 
 class CCustomInputProps {
   label: string;
   showScanButton?: boolean;
+  showClearButton?: boolean; // Thêm prop để hiển thị nút clear
   height?: number;
   editable?: boolean;
   showLockChecked?: boolean;
@@ -58,6 +59,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
   titleLockChecked = "",
   label,
   showScanButton = false,
+  showClearButton = false, // Mặc định không hiển thị nút clear
   height = 35,
   editable = true,
   showLockChecked = false,
@@ -128,6 +130,13 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     },
     [isNumber, formatNumber, debouncedChangeValue]
   );
+
+  // Hàm xử lý clear text
+  const handleClearText = useCallback(() => {
+    setValueInput("");
+    onChangeValue?.("");
+    inputRef.current?.focus(); // Giữ focus sau khi clear
+  }, [onChangeValue]);
 
   const handleScanComplete = useCallback(
     (value: string) => {
@@ -250,6 +259,13 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
 
   //#endregion
 
+  // Kiểm tra có nên hiển thị nút clear hay không
+  const shouldShowClearButton =
+    showClearButton &&
+    valueInput &&
+    String(valueInput).length > 0 &&
+    editableRequest;
+
   return (
     <View style={styles.container}>
       <View style={styles.area}>
@@ -289,12 +305,18 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
 
             style={[
               colorText && { color: colorText },
-              showScanButton ? styles.inputBarcode : styles.inputOrder,
+              showScanButton || shouldShowClearButton
+                ? styles.inputBarcode
+                : styles.inputOrder,
               editableRequest === false || lockChecked
                 ? styles.disableInput
                 : null,
               isFocusInput && styles.focusedInput,
               isNumber ? { textAlign: "right" } : {},
+              // Thêm padding right khi có nút clear để text không bị che
+              shouldShowClearButton && !showScanButton
+                ? { paddingRight: height + 5 }
+                : {},
             ]}
             value={
               typeof valueInput === "number"
@@ -316,6 +338,23 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             onBlur={handleInputBlur}
             onChangeText={handleChangeText} // Xử lý thay đổi giá trị
           />
+
+          {/* Nút Clear */}
+          {shouldShowClearButton && !showScanButton && (
+            <TouchableOpacity
+              style={[
+                styles.clearButtonArea,
+                { height: height - 4, width: height - 4 },
+              ]}
+              onPress={handleClearText}
+            >
+              <FontAwesomeIcon
+                icon={faTimes}
+                size={(height - 4) / 2}
+                color={palette.Gray_500}
+              />
+            </TouchableOpacity>
+          )}
 
           {showScanButton && !showScanner && (
             <TouchableOpacity
@@ -367,6 +406,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+  },
+  clearButtonArea: {
+    position: "absolute",
+    right: 5,
+    top: 2,
+    backgroundColor: "transparent",
+    borderRadius: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
   },
   inputOrder: {
     flex: 1,
