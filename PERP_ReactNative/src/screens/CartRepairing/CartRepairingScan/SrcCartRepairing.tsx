@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, Alert } from 'react-native';
 import styles from './SrcCartRepairingStyles';
 import CCustomInput from '@/shared/components/C-CustomInput/CCustomInput';
@@ -31,44 +31,68 @@ const SrcCartRepairing: React.FC = () => {
     message: '',
   });
   const { showToast } = useToast();
-const [focusStaffTrigger, setFocusStaffTrigger] = useState(0);
-const [confirmDialogVisible, setConfirmDialogVisible] = useState(false);
-const [countdown, setCountdown] = useState(10);
-const countdownRef = useRef<NodeJS.Timeout | null>(null);
-const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-const handleAutoClear = () => {
-  setListCart([]);
-  setCartNo('');
-  setStaffCode('');
-  setStaffId(null);
-  setStaffInputDisabled(false);
-  setFocusOrderInput(false);
-  setConfirmDialogVisible(false);
-  setFocusStaffTrigger(prev => prev + 1); // nếu cần refocus input
+  const [confirmDialogVisible, setConfirmDialogVisible] = useState(false);
+  const [countdown, setCountdown] = useState(10);
+  const countdownRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Clear timeout
-  if (countdownRef.current) clearInterval(countdownRef.current);
-  if (timeoutRef.current) clearTimeout(timeoutRef.current);
-};
-const handleUserCancelAutoClear = () => {
-  setConfirmDialogVisible(false);
+  const handleAutoClear = () => {
+    setListCart([]);
+    setCartNo('');
+    setStaffCode('');
+    setStaffId(null);
+    setStaffInputDisabled(false);
+    setFocusOrderInput(false);
+    setConfirmDialogVisible(false);
 
-  // Người dùng nhấn -> không xoá
-  if (countdownRef.current) clearInterval(countdownRef.current);
-  if (timeoutRef.current) clearTimeout(timeoutRef.current);
-};
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  };
 
-const handleUserConfirm = () => {
-  setConfirmDialogVisible(false);
-  if (countdownRef.current) clearInterval(countdownRef.current);
-};
+  const handleUserCancelAutoClear = () => {
+    setConfirmDialogVisible(false);
+
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  };
+
+  const handleUserConfirm = () => {
+    setConfirmDialogVisible(false);
+
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    triggerAutoClearDialogIfEligible(); // tiếp tục chạy lại nếu đủ điều kiện
+  };
+
+  const triggerAutoClearDialogIfEligible = () => {
+    const eligible = staffInputDisabled && staffCode.trim() !== '' && listCart.length > 0;
+    if (!eligible) return;
+
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    if (countdownRef.current) clearInterval(countdownRef.current);
+
+    timeoutRef.current = setTimeout(() => {
+      setCountdown(10);
+      setConfirmDialogVisible(true);
+
+      countdownRef.current = setInterval(() => {
+        setCountdown(prev => {
+          if (prev <= 1) {
+            clearInterval(countdownRef.current!);
+            handleAutoClear();
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }, 5000);
+  };
 
   const APIGetCartByStaff = async (code: string) => {
     if (!code) return;
 
     try {
       const resStaff = await APIGetStaff.fetchData(code);
-      console.log('resStaff', resStaff);
 
       if (resStaff && resStaff.StatusCode === 0 && typeof resStaff.ObjectReturn === 'number') {
         const id = resStaff.ObjectReturn;
@@ -76,7 +100,7 @@ const handleUserConfirm = () => {
         await handleGetListCartPickingByStaff(id);
       } else {
         setListCart([]);
- setDialogState({
+        setDialogState({
           show: true,
           title: 'Thông báo',
           message: 'Không có nhân viên trong hệ thống.',
@@ -86,6 +110,7 @@ const handleUserConfirm = () => {
       Alert.alert('Lỗi hệ thống', error instanceof Error ? error.message : String(error));
     }
   };
+
   const handleGetListCartPickingByStaff = async (staffId: number) => {
     try {
       const resCart = await APIGetListCartPickingByStaff.fetchData(staffId);
@@ -95,23 +120,9 @@ const handleUserConfirm = () => {
         setStaffInputDisabled(true);
         setTimeout(() => setFocusOrderInput(true), 300);
         showToast("Lấy thành công đơn hàng ", ENumToastType.SUCCESS);
-        if (timeoutRef.current) clearTimeout(timeoutRef.current);
-timeoutRef.current = setTimeout(() => {
-  setConfirmDialogVisible(true);
-  setCountdown(10); // bắt đầu từ 10s
 
-  // Đếm ngược mỗi giây
-  countdownRef.current = setInterval(() => {
-    setCountdown(prev => {
-      if (prev <= 1) {
-        clearInterval(countdownRef.current!);
-        handleAutoClear(); // không bấm -> xoá
-      }
-      return prev - 1;
-    });
-  }, 1000);
-
-},  5000);
+        // Gọi dialog hẹn tự động
+        triggerAutoClearDialogIfEligible();
       } else {
         setListCart([]);
         setDialogState({
@@ -137,7 +148,6 @@ timeoutRef.current = setTimeout(() => {
       if (res && res.StatusCode === 0 && res.ObjectReturn) {
         setListCart(prev => [...prev, ...res.ObjectReturn]);
         showToast("Lấy thành công đơn hàng ", ENumToastType.SUCCESS);
-
         setCartNo('');
       } else {
         setDialogState({
@@ -145,42 +155,29 @@ timeoutRef.current = setTimeout(() => {
           title: 'Lỗi',
           message: res?.ErrorString || 'Không tìm thấy đơn hàng.',
         });
-
       }
     } catch (error) {
       Alert.alert('Lỗi hệ thống', error instanceof Error ? error.message : String(error));
     }
   };
 
+  useEffect(() => {
+    triggerAutoClearDialogIfEligible();
+  }, [listCart, staffInputDisabled, staffCode]);
+
   const loadingStates = React.useMemo(() => ({
     GetStaff: APIGetStaff.loading,
     GetListCartPickingByStaff: APIGetListCartPickingByStaff.loading,
     GetCartPicking: APIGetCartPicking.loading,
+  }), [APIGetStaff.loading, APIGetListCartPickingByStaff.loading, APIGetCartPicking.loading]);
 
-  }), [
-    APIGetStaff.loading,
-    APIGetListCartPickingByStaff.loading,
-    APIGetCartPicking.loading,
-
-  ]);
   const isLoading = React.useMemo(() =>
     Object.values(loadingStates).some(loading => loading),
     [loadingStates]);
 
-  const renderListCart = React.useMemo(() => {
-    return <CartList data={listCart} />;
-  }, [listCart]);
-
-  const renderLoading = React.useMemo(() => {
-    return (
-      <>
-        <CLoading loading={isLoading} />
-      </>
-    );
-  }, [isLoading]);
   return (
     <View style={styles.container}>
-      {renderLoading}
+      <CLoading loading={isLoading} />
 
       <View style={styles.area}>
         <CCustomInput
@@ -208,15 +205,16 @@ timeoutRef.current = setTimeout(() => {
           editable={staffInputDisabled}
           selectTextOnFocus={true}
           requestFocus={true}
-
-
         />
       </View>
-      <View style={styles.area}>
-        <Text style={styles.title}>Danh sách đơn hàng cần soạn hàng:  <Text>{listCart.length > 0 ? listCart.length : 0}</Text></Text>
-        {renderListCart}
 
+      <View style={styles.area}>
+        <Text style={styles.title}>
+          Danh sách đơn hàng cần soạn hàng: <Text>{listCart.length}</Text>
+        </Text>
+        <CartList data={listCart} />
       </View>
+
       <CDialog
         visible={dialogState.show}
         onClose={() => setDialogState(prev => ({ ...prev, show: false }))}
@@ -224,15 +222,12 @@ timeoutRef.current = setTimeout(() => {
         message={dialogState.message}
       />
 
-<CDialog
-  visible={confirmDialogVisible}
-  onClose={handleUserCancelAutoClear}
-  title="Xác nhận"
-  message={`Bạn có muốn giữ lại dữ liệu? Tự động xóa sau ${countdown}s\nNhấn "Đồng ý" để giữ lại.`}
-/>
-
-
-
+      <CDialog
+        visible={confirmDialogVisible}
+        onClose={handleUserConfirm}
+        title="Xác nhận"
+        message={`Bạn có muốn giữ lại dữ liệu? Tự động xóa sau ${countdown}s\nNhấn "Đồng ý" để giữ lại.`}
+      />
     </View>
   );
 };
