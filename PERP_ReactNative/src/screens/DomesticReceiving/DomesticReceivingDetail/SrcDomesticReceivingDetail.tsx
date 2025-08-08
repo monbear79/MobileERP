@@ -183,8 +183,13 @@ const SrcReceivingDetail: React.FC = (props: any) => {
   const GetOrderInvoiceByCode = async (invoice: string) => {
     try {
       const result: MReponseModel = await APIGetOrderInvoiceByCode.fetchData(
-        invoice
+        {
+          InvoiceNo: invoice,
+          OrderMaster: itemInvoice.OrderMaster,
+        }
       );
+
+      
       if (result) {
         if (result.ObjectReturn || result.StatusCode == 0) {
           setOrderInvoice(result.ObjectReturn);
