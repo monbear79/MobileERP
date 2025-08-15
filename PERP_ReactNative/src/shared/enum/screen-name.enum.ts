@@ -54,4 +54,8 @@ export enum ENUM_SCREEN_NAME {
   DOMESTIC_RECEIVING_SCREEN = "DomesticReceivingInvoice",
   DOMESTIC_RECEIVING_DETAIL_SCREEN = "DomesticReceivingDetailScreen",
   RECEIVING_DETAIL_SCREEN = "ReceivingDetailScreen",
+  //Picking
+  PICKING_SCREEN = "Picking",
+  PICKING_MAP_SCREEN = "PickingMap"
 }
+

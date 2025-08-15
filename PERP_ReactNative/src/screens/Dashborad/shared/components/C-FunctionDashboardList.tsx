@@ -50,15 +50,15 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
   const ReceivingData = {
     Code: 252,
     ModuleID: 19,
-    Vietnamese: "Nhận hàng nội địa",
-    English: "Nhận hàng nội địa",
-    Japanese: "Nhận hàng nội địa",
-    Chinese: "Nhận hàng nội địa",
+    Vietnamese: "Picking đơn hàng",
+    English: "Picking đơn hàng",
+    Japanese: "Picking đơn hàng",
+    Chinese: "Picking đơn hàng",
     OrderBy: 10,
     ImageSetting:
-      "https://turacksaigon.com/uploads/tin-tuc/tu-rack-sai-gon-tuyen-dung-nhan-vien-giao-hangpng.png",
+      "https://cdn-icons-png.freepik.com/512/2630/2630927.png",
     ActivityID: 10,
-    DLLPackage: "DomesticReceiving",
+    DLLPackage: "Picking",
     ListAPI: [
       {
         Code: 50,
@@ -138,7 +138,7 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
       return [];
     }
 
-    // data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
+    data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
     // Duyệt qua từng màn hình trong data.ObjectReturn và tìm tương ứng trong screenList
     const dashboardScreen = data.ObjectReturn.map(
       (screen: MFunctionModuleModel) => {
