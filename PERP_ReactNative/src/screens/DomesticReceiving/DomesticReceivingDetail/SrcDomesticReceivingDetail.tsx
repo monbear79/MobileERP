@@ -87,8 +87,6 @@ const SrcReceivingDetail: React.FC = (props: any) => {
   const [preventBlur, setPreventBlur] = React.useState(false);
 
   const { KeyEventModule } = NativeModules;
-  const [fnKey, setFnKey] = useState(0);
-
   // #region Effect
   React.useEffect(() => {
     const keyboardShowListener = Keyboard.addListener("keyboardDidShow", () =>
@@ -617,12 +615,14 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                   ]}
                 >
                   {orderInvoice.TotalReceivedQuantity
-                    ? orderInvoice.TotalReceivedQuantity
+                    ? Math.floor(
+                        orderInvoice.TotalReceivedQuantity
+                      ).toLocaleString("en-US")
                     : 0}
                 </Text>{" "}
                 /{" "}
                 <Text style={{ fontWeight: "bold" }}>
-                  {orderInvoice.Quantity}
+                  {Math.floor(orderInvoice.Quantity).toLocaleString("en-US")}
                 </Text>
               </Text>
             </View>
@@ -636,9 +636,10 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                   { color: palette.Black },
                 ]}
               >
-                {Math.floor(orderInvoice.AmountBeforeVAT).toLocaleString(
-                  "en-US"
-                )}
+                {orderInvoice.AmountBeforeVAT?.toLocaleString("en-US", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 1,
+                })}
               </Text>
             </View>
             <View style={styles.infoRow}>
@@ -651,9 +652,10 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                   { color: palette.Black },
                 ]}
               >
-                {Math.floor(orderInvoice.AmountAfterVAT).toLocaleString(
-                  "en-US"
-                )}
+                {orderInvoice.AmountAfterVAT?.toLocaleString("en-US", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 1,
+                })}
               </Text>
             </View>
           </View>
@@ -670,6 +672,7 @@ const SrcReceivingDetail: React.FC = (props: any) => {
             showScanButton={true}
             onBlurValue={handleSearchProduct}
             preventBlur={preventBlur}
+            showClearButton={true}
           />
           {product && product.Code > 0 && (
             <View>
@@ -702,7 +705,10 @@ const SrcReceivingDetail: React.FC = (props: any) => {
                   <View style={styles.priceContainer}>
                     <Text style={styles.labelText}>Đơn giá</Text>
                     <Text style={[styles.valueText, { color: palette.Black }]}>
-                      {Math.floor(product.Price).toLocaleString("en-US")}
+                      {product.Price?.toLocaleString("en-US", {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 1,
+                      })}
                     </Text>
                   </View>
                 </View>
