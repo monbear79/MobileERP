@@ -12,10 +12,10 @@ import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 type Order = {
   code: string;
-  date: string;         // dd/MM/yyyy
+  date: string;         
   store: string;
-  startAt?: string;     // '10/12/2025 11:12'
-  staff?: string;       // 'Nguyễn Văn A | Nguyễn Thị B'
+  startAt?: string;    
+  staff?: string;      
   isMaster?: boolean;
 };
 
