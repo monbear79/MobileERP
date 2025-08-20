@@ -2,7 +2,9 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { Dropdown } from "react-native-element-dropdown";
+import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import { useNavigation } from "@react-navigation/native";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 
 type OrderBrief = {
   code: string;
@@ -14,7 +16,7 @@ type OrderBrief = {
 
 type Bin = {
   id: string;          // A.1.1
-  arrow?: "left" | "right";
+  arrow?: "left" | "right" | "up";
   disabled?: boolean;  // xám
   danger?: boolean;    // đỏ
 };
@@ -91,17 +93,34 @@ const floors: Option[] = [
   { label: "Tầng 1", value: "1" },
   { label: "Tầng 2", value: "2" },
 ];
-
+const goNext = () => {
+  navigation.navigate(ENUM_SCREEN_NAME.PICKING_LOCATION_SCREEN, {
+    order: mockOrder,
+    selectedBin: selected,
+    filters: { warehouse: wh, zone, floor },
+    mode: modeAuto ? "auto" : "manual",
+  });
+};
 const [wh, setWh] = useState<Option>(warehouses[0]);
 const [zone, setZone] = useState<Option>(zones[1]);
 const [floor, setFloor] = useState<Option>(floors[0]);
 const navigation = useNavigation<any>();
+const [isFocusLocation, setIsFocusLocation] = useState(false);
+const [isFocusShelfPosition, setIsFocusShelfPosition] = useState(false);
+const [locationCode, setLocationCode] = useState<string>("");
 
+const handleGetLoctionCodeInfo = (value: string) => {
+  // TODO: gọi API lấy info vị trí
+  setLocationCode(value?.trim());
+};
   return (
     <View style={styles.wrap}>
 
       <View contentContainerStyle={{ paddingBottom: 20 }}>
         {/* Section 1: Thông tin đơn hàng */}
+
+        <View>
+
         <View style={styles.section}>
           <View style={styles.appHeader}>
               <Text style={styles.sectionTitle}>1. THÔNG TIN ĐƠN HÀNG</Text>
@@ -220,6 +239,28 @@ const navigation = useNavigation<any>();
             <Text style={styles.noPosCount}>03</Text>
             <Text style={styles.noPosText}> SẢN PHẨM KHÔNG CÓ VỊ TRÍ</Text>
           </View>
+
+                  </View>
+              
+          {!modeAuto && (
+  <View style={styles.manualRow}>
+    <View style={{ flex: 1 }}>
+      <CCustomInput
+        showSoftInputOnFocus={false}
+        selectTextOnFocus={true}
+        requestFocus={isFocusLocation}
+        isFocus={isFocusShelfPosition}
+        value={locationCode}
+        onBlurValue={(value: string) => handleGetLoctionCodeInfo(value)}
+        height={44}
+        label="Nhập hoặc quét mã VỊ TRÍ"
+        showScanButton={true}
+      />
+    </View>
+
+   
+  </View>
+)}
         </View>
 
         {/* Footer buttons */}
@@ -230,7 +271,7 @@ const navigation = useNavigation<any>();
 >
   <Text style={[styles.btnText, styles.btnTextOutline]}>QUAY VỀ</Text>
 </TouchableOpacity>
-          <TouchableOpacity style={[styles.btn, styles.btnPrimary]}>
+          <TouchableOpacity style={[styles.btn, styles.btnPrimary]}  onPress={goNext}  >
             <Text style={[styles.btnText, { color: "#fff" }]}>TIẾP TỤC PICK HÀNG</Text>
           </TouchableOpacity>
         </View>
@@ -288,6 +329,28 @@ const LabeledDropdown = ({
 
 const styles = StyleSheet.create({
   wrap: { flex:1,margin: 0,padding:0, backgroundColor: "#fff" },
+manualRow: {
+  flexDirection: "row",
+  alignItems: "flex-end",
+  gap: 10,
+  marginHorizontal: 10,
+  marginTop: 10,
+},
+
+cameraBtn: {
+  width: 60,
+  height: 60,
+  borderRadius: 8,
+  backgroundColor: GREEN,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+cameraIcon: {
+  fontSize: 22,
+  color: "#fff",
+  fontWeight: "700",
+},
 
   // ===== Header App =====
   appHeader: {

@@ -56,6 +56,7 @@ export enum ENUM_SCREEN_NAME {
   RECEIVING_DETAIL_SCREEN = "ReceivingDetailScreen",
   //Picking
   PICKING_SCREEN = "Picking",
-  PICKING_MAP_SCREEN = "PickingMap"
+  PICKING_MAP_SCREEN = "PickingMap",
+  PICKING_LOCATION_SCREEN = "PickingLocation"
 }
 

@@ -1,5 +1,7 @@
 // SrcPicking.tsx
 import React, { useMemo, useState } from "react";
+import type { StyleProp, TextStyle } from "react-native";
+
 import {
   View,
   Text,
@@ -83,6 +85,7 @@ const SrcPicking = () => {
           expanded={expandOthers}
           onToggle={() => setExpandOthers(v => !v)}
           headerColor={GREEN}
+          
         >
           {othersDraft.map((o, idx) => (
       <OrderRow key={`other-${idx}`} order={o} onPress={goToMap} showDashed />
@@ -101,14 +104,18 @@ const Accordion = ({
   onToggle,
   headerColor = "#4a4a4a",
   children,
+  titleStyle,
+  rightTextStyle,
 }: {
   icon: string;
   title: string;
   rightText?: string;
   expanded: boolean;
   onToggle: () => void;
-  headerColor?: string; // màu chữ/icon của tiêu đề (xanh lá theo ảnh)
+  headerColor?: string; 
   children?: React.ReactNode;
+    titleStyle?: StyleProp<TextStyle>;        
+  rightTextStyle?: StyleProp<TextStyle>; 
 }) => {
   return (
     <View style={styles.accordionWrapper}>
@@ -172,7 +179,8 @@ const styles = StyleSheet.create({
 
   accordionWrapper: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#e6e6e6",
+    borderBottomColor: "#F0F3F5",
+    paddingTop:10
   },
   header: {
     paddingVertical: 10,

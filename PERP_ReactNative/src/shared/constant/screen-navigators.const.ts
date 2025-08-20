@@ -45,7 +45,7 @@ import {
   DomesticReceivingScreen,
   ReceivingDetailScreen,
 } from "@/screens/DomesticReceiving";
-import { PickingMap, PickingScreen } from "@/screens/Picking";
+import { PickingLocation, PickingMap, PickingScreen } from "@/screens/Picking";
 
 
 export const ScreenList: MScreenModel[] = [
@@ -307,15 +307,22 @@ export const ScreenList: MScreenModel[] = [
   component: PickingScreen,
   children: [],
   nameDescription: "HACHI HACHI ERP-MOBILE",
-  subTitle: "Picking",
+  subTitle: "Picking đơn hàng",
 },
 {
   name: ENUM_SCREEN_NAME.PICKING_MAP_SCREEN,
   component: PickingMap,
   children: [],
   nameDescription: "HACHI HACHI ERP-MOBILE",
-  subTitle: "Picking",
-}
+  subTitle: "Chiến lược picking",
+},
+{
+  name: ENUM_SCREEN_NAME.PICKING_LOCATION_SCREEN,
+  component: PickingLocation,
+  children: [],
+  nameDescription: "HACHI HACHI ERP-MOBILE",
+  subTitle: "Picking vị trí",
+},
 //#endregion
 ];
 
