@@ -54,7 +54,9 @@ export enum ENUM_SCREEN_NAME {
   DOMESTIC_RECEIVING_SCREEN = "DomesticReceivingInvoice",
   DOMESTIC_RECEIVING_DETAIL_SCREEN = "DomesticReceivingDetailScreen",
   RECEIVING_DETAIL_SCREEN = "ReceivingDetailScreen",
-
-  // Quét soạn hàng
-  CART_REPARING_SCREEN = "QuetSoanHang",
+  //Picking
+  PICKING_SCREEN = "Picking",
+  PICKING_MAP_SCREEN = "PickingMap",
+  PICKING_LOCATION_SCREEN = "PickingLocation"
 }
+

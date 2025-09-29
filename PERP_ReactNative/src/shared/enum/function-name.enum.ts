@@ -9,5 +9,5 @@ export enum ENUM_FUNCTION_NAME {
     ONLINE_MARKETPLACE_FUNCTION = 'BanHangTrenEDA.MoCaBanHangActivity',
     MARKETPLACE_RETURNS_FUNCTION = 'TraHangPOS.TraHangPOSActivity',
     DOMESTIC_RECEIVING__FUNCTION = 'DomesticReceiving',
-    CART_REPARING_FUNCTION = 'QuetSoanHang',
+    PICKING_FUNCTION = 'Picking',
 }
