@@ -45,7 +45,9 @@ import {
   DomesticReceivingScreen,
   ReceivingDetailScreen,
 } from "@/screens/DomesticReceiving";
-import { PickingLocation, PickingMap, PickingScreen } from "@/screens/Picking";
+import { PickingLocation, PickingMap, PickingOrder, PickingScreen } from "@/screens/Picking";
+import { SplitDetails, SplitMaster, SplitPackage } from "@/screens/SplitMaster";
+import { CartRepairingScreen } from "@/screens/CartRepairing";
 
 
 export const ScreenList: MScreenModel[] = [
@@ -301,6 +303,16 @@ export const ScreenList: MScreenModel[] = [
     nameDescription: "HACHI HACHI ERP-MOBILE",
     subTitle: "Chi tiết nhận hàng",
   },
+  
+  //#region Quét soạn hàng
+    {
+    name: ENUM_SCREEN_NAME.CART_REPAIRING_SCREEN,
+    component: CartRepairingScreen,
+    children: [],
+    nameDescription: "HACHI HACHI ERP-MOBILE",
+    subTitle: "Quét soạn hàng",
+  },
+  //end Quét soạn hàng
   //#region Picking
 {
   name: ENUM_SCREEN_NAME.PICKING_SCREEN,
@@ -323,6 +335,36 @@ export const ScreenList: MScreenModel[] = [
   nameDescription: "HACHI HACHI ERP-MOBILE",
   subTitle: "Picking vị trí",
 },
+{
+  name: ENUM_SCREEN_NAME.PICKING_ORDER_SCREEN,
+  component: PickingOrder,
+  children: [],
+  nameDescription: "HACHI HACHI ERP-MOBILE",
+  subTitle: "Picking vị trí",
+},
 //#endregion
+ 
+  //#region SplitMaster
+  {
+  name: ENUM_SCREEN_NAME.SPLIT_MASTER_SCREEN,
+  component: SplitMaster ,
+  children: [],
+  nameDescription: "HACHI HACHI ERP-MOBILE",
+  subTitle: "Danh sách đơn Master",
+},
+ {
+  name: ENUM_SCREEN_NAME.SPLIT_MASTER_DETAIL_SCREEN,
+  component: SplitDetails,
+  children: [],
+  nameDescription: "HACHI HACHI ERP-MOBILE",
+  subTitle: "Chia tiết đơn Master",
+},
+ {
+  name: ENUM_SCREEN_NAME.SPLIT_PACKAGE_SCREEN,
+  component: SplitPackage,
+  children: [],
+  nameDescription: "HACHI HACHI ERP-MOBILE",
+  subTitle: "Chia tiết đơn Master",
+},
 ];
 

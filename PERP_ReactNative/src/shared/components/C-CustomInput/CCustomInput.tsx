@@ -12,6 +12,8 @@ import {
   TextInputProps,
   TouchableOpacity,
   View,
+  ReturnKeyTypeOptions,
+  TextInputSubmitEditingEventData,
 } from "react-native";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { palette } from "@/theme/themes";
@@ -52,7 +54,13 @@ class CCustomInputProps {
     canProceed: boolean;
     showScanner?: boolean;
     editable?: boolean;
+
   }; // Updated prop
+  textAlign?: 'left' | 'center' | 'right'; // Add this line
+   returnKeyType?: ReturnKeyTypeOptions;
+  blurOnSubmit?: boolean;
+  onSubmitEditing?: (e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => void;
+  onKeyPress?: (e: NativeSyntheticEvent<TextInputKeyPressEventData>) => void;
 }
 
 const CCustomInput: React.FC<CCustomInputProps> = ({
@@ -80,6 +88,12 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
   colorLabel = palette.DarkGreen,
   preventBlur = false, // Mặc định không ngăn blur
   onScanButtonPress, // New prop
+  textAlign,
+  returnKeyType,
+  blurOnSubmit,
+  onSubmitEditing,
+  onKeyPress,
+
 }) => {
   const [isFocusInput, setIsFocusInput] = useState(false);
   const [lockChecked, setLockChecked] = useState(true);
@@ -312,7 +326,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                 ? styles.disableInput
                 : null,
               isFocusInput && styles.focusedInput,
-              isNumber ? { textAlign: "right" } : {},
+              { textAlign: (textAlign ?? (isNumber ? "right" : "left")) as any },
               // Thêm padding right khi có nút clear để text không bị che
               shouldShowClearButton && !showScanButton
                 ? { paddingRight: height + 5 }
@@ -337,6 +351,10 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             onFocus={() => setIsFocusInput(true)}
             onBlur={handleInputBlur}
             onChangeText={handleChangeText} // Xử lý thay đổi giá trị
+            returnKeyType={returnKeyType}
+            blurOnSubmit={blurOnSubmit}
+            onSubmitEditing={onSubmitEditing}
+            onKeyPress={onKeyPress}
           />
 
           {/* Nút Clear */}

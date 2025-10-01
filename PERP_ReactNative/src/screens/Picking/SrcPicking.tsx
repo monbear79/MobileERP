@@ -1,57 +1,207 @@
 // SrcPicking.tsx
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import type { StyleProp, TextStyle } from "react-native";
-
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-} from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, BackHandler, RefreshControl } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
+import useApiFunction from "@/shared/services/hooks/useApiFunction";
+import { zustandMMKVStorage } from "@/shared/utils/storage";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import st from "./SrcPickingStyle";
+
 type Order = {
+  id?: number;
   code: string;
-  date: string;         
+  date: string;
   store: string;
-  startAt?: string;    
-  staff?: string;      
+  startAt?: string;
+  staff?: string;
   isMaster?: boolean;
+  confirmedQuantity?: number;
+  sku?: number;
+  statusId?: number;
 };
 
-const myDraft: Order[] = [
-  { code: "DH00001", date: "12/12/2025", store: "Family Mart", startAt: "10/12/2025 11:12", staff: "Nguyễn Văn A | Nguyễn Thị B" },
-];
+const GREEN = "#1d7a44";
+const ORDER_CACHE_KEY = "PICKING.CURRENT_ORDER";
+const ORDER_CODE_CACHE_KEY = "PICKING.CURRENT_CODE";
+const FIXED_FILTER = "StatusID~eq~1~or~StatusID~eq~2"; // 👈 filter cố định
 
-const waitingDraftCount = 9;
-const othersDraft: Order[] = [
-  { code: "DH00001", date: "12/12/2025", store: "Family Mart", startAt: "10/12/2025 11:12", staff: "Nguyễn Văn A" },
-  { code: "DH00001", date: "12/12/2025", store: "Family Mart", startAt: "10/12/2025 11:12", staff: "Nguyễn Văn A | Nguyễn Thị B" },
-  { code: "MT00001", date: "12/12/2025", store: "Đơn hàng Master", startAt: "10/12/2025 11:12", staff: "Nguyễn Văn A | Nguyễn Thị B", isMaster: true },
-];
+const saveCurrentOrderToCache = (o: Order) => {
+  try {
+    zustandMMKVStorage.setItem(ORDER_CACHE_KEY, JSON.stringify(o));
+    const code = o?.id != null ? String(o.id) : (o?.code != null ? String(o.code) : "");
+    if (code) zustandMMKVStorage.setItem(ORDER_CODE_CACHE_KEY, code);
+  } catch {}
+};
 
-const GREEN = "#1d7a44";      // xanh tiêu đề
-const RED = "#c0423d";
-const GRAY = "#666";
+function fmtDate(d?: string | null) {
+  if (!d) return "";
+  const date = new Date(d);
+  if (isNaN(date.getTime())) return "";
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function fmtDateTime(d?: string | null) {
+  if (!d) return "";
+  const date = new Date(d);
+  if (isNaN(date.getTime())) return "";
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  const HH = String(date.getHours()).padStart(2, "0");
+  const MM = String(date.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm}/${yyyy} ${HH}:${MM}`;
+}
 
 const SrcPicking = () => {
+  const [mine, setMine] = useState<Order[]>([]);
+  const [waiting, setWaiting] = useState<Order[]>([]);
+  const [others, setOthers] = useState<Order[]>([]);
   const [expandMine, setExpandMine] = useState(true);
   const [expandWaiting, setExpandWaiting] = useState(false);
   const [expandOthers, setExpandOthers] = useState(true);
-
-  const waitingLabel = useMemo(() => `| ${String(waitingDraftCount).padStart(2, "0")} ĐƠN`, []);
-  const othersLabel = useMemo(() => `| ${String(othersDraft.length).padStart(2, "0")} ĐƠN`, []);
+  const [refreshing, setRefreshing] = useState(false);
+  const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PICKING_FUNCTION);
+  const apiFunction = useApiFunction(functionCache);
   const navigation = useNavigation<any>();
+  const APIGetListOrderMaster = apiFunction.GetListOrderMaster();
 
- const goToMap = (order: Order) => {
-  navigation.navigate(ENUM_SCREEN_NAME.PICKING_MAP_SCREEN, { order });
+  // 🔒 Ghìm tham chiếu API để fetch không đổi deps mỗi render
+  const apiRef = useRef(APIGetListOrderMaster);
+  useEffect(() => { apiRef.current = APIGetListOrderMaster; }, [APIGetListOrderMaster]);
+
+  const handleBack = useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate(ENUM_SCREEN_NAME.PICKING_SCREEN);
+  }, [navigation]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      handleBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [handleBack]);
+const formatStaffLine = (names: string[]) => {
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} | ${names[1]}`;
+  return `${names[0]} | + ${String(names.length - 1).padStart(2,"0")} nhân sự`;
 };
+
+  // mapper từ item API -> Order
+  const mapItemToOrder = (it: any): Order => {
+    const isMaster = Number(it?.Typedata) === 2;
+    const staffNames: string[] = Array.isArray(it?.ListStaff)
+      ? it.ListStaff
+          .map((s: any) => s?.Name ?? s?.FullName ?? s?.StaffName ?? (typeof s === "string" ? s : ""))
+          .filter(Boolean)
+      : [];
+    let staff = "";
+    if (staffNames.length > 0) {
+      const remain = Math.max(0, staffNames.length - 1);
+      const remainText = remain > 0 ? ` | + ${String(remain).padStart(2, "0")} nhân sự` : "";
+      staff = formatStaffLine(staffNames);    
+}
+    return {
+      id: it?.Code ?? undefined,
+      code: it?.SO ?? "",
+      date: fmtDate(it?.DeliveryDate),
+      store: isMaster ? (it?.TypedataName ?? "Đơn hàng Master") : (it?.ClientName ?? ""),
+      startAt: fmtDateTime(it?.StartDate),
+      staff,
+      isMaster,
+      confirmedQuantity: it?.ConfirmedQuantity ?? 0,
+      sku: it?.SKU ?? 0,
+      statusId: Number(it?.StatusID),
+    };
+  };
+const fetchOrders = useCallback(async () => {
+  try {
+    const res: any = await apiRef.current.fetchData({ filter: FIXED_FILTER });
+    if (res?.StatusCode === 0 && Array.isArray(res?.ObjectReturn)) {
+      const mineArr: Order[] = [];
+      const waitingArr: Order[] = [];
+      const othersArr: Order[] = [];
+
+      for (const it of res.ObjectReturn) {
+        const ord = mapItemToOrder(it);
+        const statusId = Number(it?.StatusID);
+        const isMine = it?.IsMine === true;
+        const isOthers = it?.IsMine === false;
+
+        if (statusId === 1) {
+          // ĐƠN HÀNG CHỜ SOẠN
+          waitingArr.push(ord);
+        } else if (statusId === 2 && isMine) {
+          // TÔI ĐANG SOẠN
+          mineArr.push(ord);
+        } else if (statusId === 2 && isOthers) {
+          // NHÂN SỰ KHÁC
+          othersArr.push(ord);
+        }
+        // các trạng thái khác (nếu có) bỏ qua
+      }
+
+      setMine(mineArr);
+      setWaiting(waitingArr);
+      setOthers(othersArr);
+
+      setExpandMine(mineArr.length > 0);
+      setExpandWaiting(waitingArr.length > 0);
+      setExpandOthers(othersArr.length > 0);
+    } else {
+      setMine([]); setWaiting([]); setOthers([]);
+      console.warn("APIGetListOrderMaster: unexpected response", res);
+    }
+  } catch (e) {
+    console.error("APIGetListOrderMaster error:", e);
+    setMine([]); setWaiting([]); setOthers([]);
+  }
+}, []);
+
+
+  // Lần đầu vào màn hình → tải dữ liệu
+  useEffect(() => { fetchOrders(); }, [fetchOrders]);
+
+  // Pull-to-refresh
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchOrders();
+    setRefreshing(false);
+  }, [fetchOrders]);
+
+  const waitingLabel = useMemo(
+    () => (waiting.length ? `| ${String(waiting.length).padStart(2, "0")} ĐƠN` : undefined),
+    [waiting.length]
+  );
+  const othersLabel = useMemo(
+    () => (others.length ? `| ${String(others.length).padStart(2, "0")} ĐƠN` : undefined),
+    [others.length]
+  );
+
+  const goToMap = (order: Order) => {
+    saveCurrentOrderToCache(order);
+    navigation.navigate(ENUM_SCREEN_NAME.PICKING_MAP_SCREEN, {
+      orderCode: order.id,
+      order,
+    });
+  };
+
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        {/* Mục: ĐƠN HÀNG TÔI ĐANG SOẠN (giữ như trước) */}
+    <View style={st.container}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 24 }}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
         <Accordion
           icon="person-circle-outline"
           title="ĐƠN HÀNG TÔI ĐANG SOẠN"
@@ -59,37 +209,47 @@ const SrcPicking = () => {
           onToggle={() => setExpandMine(v => !v)}
           headerColor="#f26b6b"
         >
-          {myDraft.map((o, idx) => (
-            <OrderRow key={`mine-${idx}`} order={o} showDashed={false} />
-          ))}
+          {mine.length === 0 ? (
+            <Text style={st.hint}>Không có đơn.</Text>
+          ) : (
+            mine.map((o, idx) => (
+              <OrderRow key={`mine-${idx}`} order={o} section="mine" onPress={goToMap} showDashed />
+            ))
+          )}
         </Accordion>
 
-        {/* Mục: ĐƠN HÀNG CHỜ SOẠN - header xanh lá như ảnh */}
         <Accordion
           icon="time-outline"
           title="ĐƠN HÀNG CHỜ SOẠN"
           rightText={waitingLabel}
           expanded={expandWaiting}
           onToggle={() => setExpandWaiting(v => !v)}
-          headerColor={GREEN}
+          headerColor={"#26282E99"}
         >
-          {/* Demo: bạn có thể map danh sách thật vào đây */}
-          <Text style={styles.hint}>Có {waitingDraftCount} đơn đang chờ.</Text>
+          {waiting.length === 0 ? (
+            <Text style={st.hint}>Không có đơn.</Text>
+          ) : (
+            waiting.map((o, idx) => (
+              <OrderRow key={`wait-${idx}`} order={o} section="waiting" onPress={goToMap} showDashed />
+            ))
+          )}
         </Accordion>
 
-        {/* Mục: ĐƠN HÀNG ĐANG SOẠN BỞI NHÂN SỰ KHÁC - đúng mẫu ảnh */}
         <Accordion
           icon="people-outline"
-          title="ĐƠN HÀNG ĐANG SOẠN BỞI NHÂN SỰ KHÁC"
+          title="ĐH SOẠN BỞI NHÂN SỰ KHÁC"
           rightText={othersLabel}
           expanded={expandOthers}
           onToggle={() => setExpandOthers(v => !v)}
           headerColor={GREEN}
-          
         >
-          {othersDraft.map((o, idx) => (
-      <OrderRow key={`other-${idx}`} order={o} onPress={goToMap} showDashed />
-          ))}
+          {others.length === 0 ? (
+            <Text style={st.hint}>Không có đơn.</Text>
+          ) : (
+            others.map((o, idx) => (
+              <OrderRow key={`other-${idx}`} order={o} section="others" onPress={goToMap} showDashed />
+            ))
+          )}
         </Accordion>
       </ScrollView>
     </View>
@@ -112,121 +272,70 @@ const Accordion = ({
   rightText?: string;
   expanded: boolean;
   onToggle: () => void;
-  headerColor?: string; 
+  headerColor?: string;
   children?: React.ReactNode;
-    titleStyle?: StyleProp<TextStyle>;        
-  rightTextStyle?: StyleProp<TextStyle>; 
+  titleStyle?: StyleProp<TextStyle>;
+  rightTextStyle?: StyleProp<TextStyle>;
 }) => {
   return (
-    <View style={styles.accordionWrapper}>
-      <TouchableOpacity
-        activeOpacity={0.7}
-        onPress={onToggle}
-        style={styles.header}
-      >
-        <View style={styles.headerLeft}>
-          <Text style={[styles.headerTitle, { color: headerColor }]} numberOfLines={1}>
+    <View style={st.accordionWrapper}>
+      <TouchableOpacity activeOpacity={0.7} onPress={onToggle} style={st.header}>
+        <View style={st.headerLeft}>
+          <Text style={[st.headerTitle, { color: headerColor }]} numberOfLines={1}>
             {title}
           </Text>
         </View>
-
-        <View style={styles.headerRight}>
-          {!!rightText && <Text style={styles.headerCount}>{rightText}</Text>}
-        
+        <View style={st.headerRight}>
+          {!!rightText && <Text style={[st.headerCount, rightTextStyle]}>{rightText}</Text>}
+          <FontAwesomeIcon
+            icon={faChevronDown}
+            size={14}
+            color={headerColor}
+            style={[st.chevron, expanded && st.chevronExpanded]}
+          />
         </View>
       </TouchableOpacity>
-
-      {expanded && <View style={styles.sectionBody}>{children}</View>}
+      {expanded && <View style={st.sectionBody}>{children}</View>}
     </View>
   );
 };
 
 const OrderRow = ({
-  order, showDashed, onPress,
-}: { order: Order; showDashed?: boolean; onPress?: (o: Order) => void }) => {
+  order,
+  section,
+  showDashed,
+  onPress,
+}: {
+  order: Order;
+  section: "mine" | "waiting" | "others";
+  showDashed?: boolean;
+  onPress?: (o: Order) => void;
+}) => {
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={() => onPress?.(order)}
-      style={[styles.row, showDashed && styles.rowDashed]}
-    >
-      {/* Cột trái */}
-      <View style={styles.leftCol}>
-        <Text style={styles.code}>
-          {order.code} <Text style={styles.date}>| {order.date}</Text>
+    <TouchableOpacity activeOpacity={0.7} onPress={() => onPress?.(order)} style={[st.row, showDashed && st.rowDashed]}>
+      <View style={st.leftCol}>
+        <Text style={st.topLine} numberOfLines={1} ellipsizeMode="tail">
+          <Text style={[st.codeBold, section === "mine" && { color: "#31ADFF" }]}>{order.code}</Text>
+          {"\u00A0|\u00A0"}
+          <Text style={st.spValue}>{" "}{order.sku ?? 0}/{order.confirmedQuantity ?? 0}</Text>
         </Text>
-        <Text style={[styles.store, order.isMaster && styles.masterText]} numberOfLines={1}>
-          {order.store}
+        <Text style={[st.store, order.isMaster && st.storeMaster, section === "mine" && { color: "#31ADFF" }]} numberOfLines={1}>
+          {order.store || "—"}
         </Text>
       </View>
-
-      {/* Cột phải */}
-      <View style={styles.rightCol}>
+      <View style={st.rightCol}>
         {!!order.startAt && (
-          <Text style={styles.rightText}>
+          <Text style={[st.rightText, section === "mine" && { color: "#31ADFF" }]}>
             <Text style={{ fontStyle: "italic" }}>Bắt đầu: </Text>
             {order.startAt}
           </Text>
         )}
-        {!!order.staff && <Text style={styles.rightText}>{order.staff}</Text>}
+        {!!order.staff && (
+          <Text style={[st.rightText, section === "mine" && { color: "#31ADFF" }]}>{order.staff}</Text>
+        )}
       </View>
     </TouchableOpacity>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-
-  accordionWrapper: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#F0F3F5",
-    paddingTop:10
-  },
-  header: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: "#f0f3f4", 
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
-  headerTitle: { fontWeight: "700", fontSize: 14 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  headerCount: { color: RED, fontWeight: "700", fontSize: 12 },
-
-  sectionBody: { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: "#fff" },
-
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingVertical: 10,
-  },
-
-  rowDashed: {
-    borderBottomWidth: 1,
-    borderStyle: "dashed",
-    borderColor: "#9b9b9b",
-  },
-
-  leftCol: { flexShrink: 1, flexGrow: 1 },
-  rightCol: { alignItems: "flex-end", justifyContent: "flex-start" },
-
-  code: { fontWeight: "700", color: "#1d1d1f", fontSize: 14 },
-  date: { fontWeight: "400", color: "#666", fontSize: 14 },
-
-  store: { color: "#1d1d1f", marginTop: 4, fontSize: 14 },
-  masterText: { color: RED },
-
-  rightText: {
-    textAlign: "right",
-    color: GRAY,
-    fontSize: 13,
-    marginTop: 0, // sát phía trên
-  },
-
-  hint: { color: "#666", paddingVertical: 10, fontStyle: "italic" },
-});
 
 export default SrcPicking;

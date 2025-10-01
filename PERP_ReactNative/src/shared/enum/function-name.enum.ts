@@ -10,4 +10,6 @@ export enum ENUM_FUNCTION_NAME {
     MARKETPLACE_RETURNS_FUNCTION = 'TraHangPOS.TraHangPOSActivity',
     DOMESTIC_RECEIVING__FUNCTION = 'DomesticReceiving',
     PICKING_FUNCTION = 'Picking',
+    SPLIT_MASTER_FUNCTION = 'SplitMaster',
+    CART_REPAIRING_FUNCTION = 'QuetSoanHang', 
 }

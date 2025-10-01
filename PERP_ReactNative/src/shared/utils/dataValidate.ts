@@ -1,6 +1,8 @@
 //type
 type ValidatableInput = string | number | object;
-
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const isMidnight = (d: Date) =>
+  d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0;
 //Export một đối tượng chứa tất cả các hàm kiểm tra
 const Validator = {
 // Định nghĩa các hàm kiểm tra

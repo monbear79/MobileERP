@@ -54,9 +54,16 @@ export enum ENUM_SCREEN_NAME {
   DOMESTIC_RECEIVING_SCREEN = "DomesticReceivingInvoice",
   DOMESTIC_RECEIVING_DETAIL_SCREEN = "DomesticReceivingDetailScreen",
   RECEIVING_DETAIL_SCREEN = "ReceivingDetailScreen",
-  //Picking
+  //Quet soan hang
+  CART_REPAIRING_SCREEN = "QuetSoanHang",
+    //Picking
   PICKING_SCREEN = "Picking",
   PICKING_MAP_SCREEN = "PickingMap",
-  PICKING_LOCATION_SCREEN = "PickingLocation"
+  PICKING_LOCATION_SCREEN = "PickingLocation",
+  PICKING_ORDER_SCREEN = "PickingOrder"
+  //SplitMaster
+  ,SPLIT_MASTER_SCREEN = "SplitMaster",
+  SPLIT_MASTER_DETAIL_SCREEN = "SplitMasterDetail",
+  SPLIT_PACKAGE_SCREEN = "SPLIT_PACKAGE_SCREEN",
 }
 

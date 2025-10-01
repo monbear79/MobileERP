@@ -63,41 +63,60 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
       {
         Code: 50,
         Name: "Lấy thông tin chi tiết đơn hàng",
-        Variable: "GetDomesticOrderByCode",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/GetDomesticOrderByCode",
+        Variable: "GetListPickStrategy",
+        API: "http://10.10.30.121:75/qc/api/pickingorder/GetListPickStrategy",
       },
       {
         Code: 51,
         Name: "Lấy danh sách hóa đơn phát hành",
-        Variable: "GetListOrderInvoice",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/GetListOrderInvoice",
+        Variable: "GetListOrderPicking",
+        API: "http://10.10.30.121:75/qc/api/pickingorder/GetListOrderPicking",
       },
       {
-        Code: 51,
+        Code: 52,
         Name: "Lấy chi tiết hóa đơn phát hành",
-        Variable: "GetOrderInvoiceByCode",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/GetOrderInvoiceByCode",
-      },
-      {
-        Code: 52,
-        Name: "Cập nhật tình trạng đơn hàng",
-        Variable: "UpdateInvoiceStatus",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/UpdateInvoiceStatus",
-      },
-      {
-        Code: 52,
-        Name: "Cập nhật số lượng sản phẩm nhận trong đơn hàng",
-        Variable: "UpdateReceivedQuantityProduct",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/UpdateReceivedQuantityProduct",
+        Variable: "GetAllWarehouse",
+        API: "http://172.16.10.86:71/conf/api/coadmin/GetAllWarehouse",
       },
       {
         Code: 53,
-        Name: "In phiếu xuất kho",
-        Variable: "PrintDomesticOrder",
-        API: "http://10.10.30.121:75/qc/api/domesticorder/PrintDomesticOrder",
+        Name: "Cập nhật tình trạng đơn hàng",
+        Variable: "GetListZone",
+        API: "http://10.10.30.121:75/qc/api/whlocation/GetListZone",
+      },
+      {
+        Code: 54,
+        Name: "Cập nhật số lượng sản phẩm nhận trong đơn hàng",
+        Variable: "UpdatePickStrategyStatus",
+        API: "http://10.10.30.121:75/qc/api/pickingorder/UpdatePickStrategyStatus",
+      },
+      {
+        Code: 55,
+        Name: "Cập nhật số lượng picking",
+        Variable: "UpdateOrderPicking",
+        API: "http://10.10.30.121:75/qc/api/pickingorder/UpdateOrderPicking",
+      },
+       {
+        Code: 56,
+        Name: "Lấy danh sách đơn hàng",
+        Variable: "GetListOrderMaster",
+        API: "http://10.10.30.121:75/qc/api/pickingorder/GetListOrderMaster",
+      },
+         {
+        Code: 57,
+        Name: "Lấy danh sách đơn hàng chi tiết",
+        Variable: "GetListOrderDetail",
+        API: "http://10.10.30.121:75/qc/api/pickingorder/GetListOrderDetail",
+      },
+      {
+        Code: 58,
+        Name: "Cập nhật vị trí chiến lược",
+        Variable: "UpdatePickStrategy",
+        API: "http://10.10.30.121:75/qc/api/pickingorder/UpdatePickStrategy",
       },
     ],
   };
+ 
 
   //#region api
 
@@ -138,7 +157,7 @@ const CFunctionDashboardList = ({ isDrawer, isReload }) => {
       return [];
     }
 
-    data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
+    // data.ObjectReturn = [...data.ObjectReturn, ReceivingData];
     // Duyệt qua từng màn hình trong data.ObjectReturn và tìm tương ứng trong screenList
     const dashboardScreen = data.ObjectReturn.map(
       (screen: MFunctionModuleModel) => {

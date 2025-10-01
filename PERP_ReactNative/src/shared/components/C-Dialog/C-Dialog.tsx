@@ -33,7 +33,14 @@ interface CDialogProps {
   showButtonClose?: boolean;
   showClose?: boolean;
   disableBackdropPress?: boolean;
-  enableKeyboardShortcut?: boolean; // New prop to enable/disable keyboard shortcut
+  enableKeyboardShortcut?: boolean;
+
+  /** NEW: bật style V2 (header bar + footer full-width 2 nút) */
+  useV2Style?: boolean;
+  /** NEW: màu tùy biến cho V2 (không bắt buộc) */
+  titleBarColor?: string;
+  okButtonColor?: string;
+  cancelButtonColor?: string;
 }
 
 const CDialog: React.FC<CDialogProps> = memo(
@@ -49,7 +56,13 @@ const CDialog: React.FC<CDialogProps> = memo(
     disableBackdropPress = true,
     closeText = "Không",
     showButtonClose = true,
-    enableKeyboardShortcut = true, // Default enabled
+    enableKeyboardShortcut = true,
+
+    // NEW props
+    useV2Style = false,
+    titleBarColor = palette.DarkGreen,
+    okButtonColor = palette.DarkGreen,
+    cancelButtonColor = "#EDEFF2",
   }) => {
     const [isOKPressed, setIsOKPressed] = useState(false);
     const [inputFocused, setInputFocused] = useState(false);
@@ -60,22 +73,11 @@ const CDialog: React.FC<CDialogProps> = memo(
 
     // Handle OK button press
     const handleOKPress = useCallback(async () => {
-      if (isOKPressed) {
-        console.log("⚠️ OK button already pressed, ignoring");
-        return;
-      }
-
-      console.log("✅ OK button pressed");
+      if (isOKPressed) return;
       setIsOKPressed(true);
-
       try {
-        if (onPressOK) {
-          await onPressOK();
-        }
-
-        if (closeOnOKPress) {
-          onClose();
-        }
+        if (onPressOK) await onPressOK();
+        if (closeOnOKPress) onClose();
       } catch (error) {
         console.error("❌ Error in handleOKPress:", error);
       } finally {
@@ -85,10 +87,7 @@ const CDialog: React.FC<CDialogProps> = memo(
 
     // Handle backdrop press
     const handleBackdropPress = useCallback(() => {
-      if (!disableBackdropPress && !isOKPressed) {
-        console.log("🖱️ Backdrop pressed, closing dialog");
-        onClose();
-      }
+      if (!disableBackdropPress && !isOKPressed) onClose();
     }, [disableBackdropPress, onClose, isOKPressed]);
 
     // Setup keyboard shortcut when modal shows
@@ -98,34 +97,17 @@ const CDialog: React.FC<CDialogProps> = memo(
         return;
       }
 
-      console.log("🎯 Setting up keyboard shortcut for dialog");
-
-      // Focus hidden input
       const focusTimer = setTimeout(() => {
-        if (hiddenInputRef.current) {
-          hiddenInputRef.current.focus();
-          console.log("🎯 Hidden input focused");
-        }
+        hiddenInputRef.current?.focus();
       }, 200);
 
-      // Setup key event listener
       if (KeyEventModule) {
         const eventEmitter = new NativeEventEmitter(KeyEventModule);
         keyEventSubscription.current = eventEmitter.addListener(
           "onKeyEvent",
           (event) => {
             const keyCode = event?.keyCode;
-            console.log("🔑 Dialog Key Event:", {
-              keyCode,
-              visible,
-              inputFocused,
-              isEnter: keyCode === ENUM_FN_KEY.ENTER,
-              isOKPressed,
-            });
-
-            // Enter key to confirm (only if not already processing)
             if (keyCode === ENUM_FN_KEY.ENTER && visible && !isOKPressed) {
-              console.log("⌨️ Enter key pressed, confirming dialog");
               handleOKPress();
             }
           }
@@ -142,34 +124,23 @@ const CDialog: React.FC<CDialogProps> = memo(
       };
     }, [visible, enableKeyboardShortcut, handleOKPress, isOKPressed]);
 
-    // Handle input focus/blur
-    const handleInputFocus = useCallback(() => {
-      console.log("🎯 Hidden input got focus");
-      setInputFocused(true);
-    }, []);
-
+    // input focus handlers
+    const handleInputFocus = useCallback(() => setInputFocused(true), []);
     const handleInputBlur = useCallback(() => {
-      console.log("😴 Hidden input lost focus");
       setInputFocused(false);
-
-      // Refocus if modal still visible and keyboard shortcut enabled
       if (visible && enableKeyboardShortcut) {
-        setTimeout(() => {
-          if (hiddenInputRef.current && visible) {
-            hiddenInputRef.current.focus();
-          }
-        }, 100);
+        setTimeout(() => hiddenInputRef.current?.focus(), 100);
       }
     }, [visible, enableKeyboardShortcut]);
 
-    // Render content helper
+    // Render helpers
     const renderContent = useCallback((content: string | React.ReactNode) => {
       if (typeof content === "string") {
         return (
           <Text
             numberOfLines={10}
             style={styles.modalText}
-            accessible={true}
+            accessible
             accessibilityRole="text"
             accessibilityLabel={content}
           >
@@ -180,14 +151,13 @@ const CDialog: React.FC<CDialogProps> = memo(
       return content;
     }, []);
 
-    // Render title helper
     const renderTitle = useCallback(
       (titleContent: string | React.ReactNode) => {
         if (typeof titleContent === "string") {
           return (
             <Text
               style={styles.modalTitle}
-              accessible={true}
+              accessible
               accessibilityRole="header"
               accessibilityLabel={titleContent}
             >
@@ -215,43 +185,30 @@ const CDialog: React.FC<CDialogProps> = memo(
     return (
       <Modal
         animationType="fade"
-        transparent={true}
+        transparent
         visible={visible}
         onRequestClose={onClose}
-        hardwareAccelerated={true}
-        statusBarTranslucent={true}
+        hardwareAccelerated
+        statusBarTranslucent
         supportedOrientations={["portrait", "landscape"]}
-        onShow={() => {
-          console.log("📱 Dialog modal showed");
-        }}
       >
         <TouchableWithoutFeedback onPress={handleBackdropPress}>
           <View style={styles.centeredView}>
             <TouchableWithoutFeedback>
               <View
-                style={styles.modalView}
-                accessible={true}
-                accessibilityViewIsModal={true}
+ style={[
+    styles.modalView,
+    useV2Style && { paddingBottom: 0,borderRadius:0},
+  ]}                accessible
+                accessibilityViewIsModal
                 accessibilityRole="alert"
               >
-                {/* Close button */}
-                {showClose && (
-                  <TouchableOpacity
-                    style={styles.closeButton}
-                    onPress={onClose}
-                    accessibilityLabel="Close dialog"
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.closeButtonText}>×</Text>
-                  </TouchableOpacity>
-                )}
-
                 {/* Hidden input for keyboard shortcuts */}
                 {enableKeyboardShortcut && (
                   <TextInput
                     ref={hiddenInputRef}
                     style={styles.hiddenInput}
-                    autoFocus={true}
+                    autoFocus
                     showSoftInputOnFocus={false}
                     onFocus={handleInputFocus}
                     onBlur={handleInputBlur}
@@ -261,59 +218,123 @@ const CDialog: React.FC<CDialogProps> = memo(
                   />
                 )}
 
-                {/* Dialog content */}
-                {renderTitle(title)}
-                {renderContent(message)}
+                {/* === V2 HEADER BAR (nếu bật) === */}
+                {useV2Style ? (
+                  <View
+                    style={[
+                      v2.headerBar,
+                      { backgroundColor: titleBarColor },
+                    ]}
+                  >
+                    <Text style={v2.headerTitle}>
+                      {typeof title === "string" ? title.toUpperCase() : title}
+                    </Text>
+                  </View>
+                ) : (
+                  <>
+                    {/* Nút đóng dấu X (tuỳ chọn) */}
+                    {showClose && (
+                      <TouchableOpacity
+                        style={styles.closeButton}
+                        onPress={onClose}
+                        accessibilityLabel="Close dialog"
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.closeButtonText}>×</Text>
+                      </TouchableOpacity>
+                    )}
+                    {/* Title cũ */}
+                    {renderTitle(title)}
+                  </>
+                )}
 
-                {/* Action buttons */}
-                <View style={styles.buttonContainer}>
-                  {showButtonClose && (
+                {/* Body */}
+
+{useV2Style ? (
+  <View style={v2.body}>{renderContent(message)}</View>
+) : (
+  renderContent(message)
+)}
+
+                {/* Footer */}
+                {useV2Style ? (
+                  <View style={v2.footerRow}>
+                    {showButtonClose && (
+                      <TouchableOpacity
+                        style={[
+                          v2.footerBtn,
+                          { backgroundColor: cancelButtonColor },
+                        ]}
+                        onPress={onClose}
+                        disabled={isOKPressed}
+                        accessibilityLabel={closeText}
+                        accessibilityRole="button"
+                      >
+                        <Text style={[v2.footerBtnText, { color: "#6B7280" }]}>
+                          {(closeText || "ĐÓNG").toUpperCase()}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+
                     <TouchableOpacity
-                      style={[styles.button, styles.cancelButton]}
-                      onPress={onClose}
-                      accessibilityLabel={closeText}
+                      style={[
+                        v2.footerBtn,
+                        { backgroundColor: okButtonColor },
+                        enableKeyboardShortcut &&
+                          inputFocused &&
+                          styles.keyboardActiveButton,
+                        isOKPressed && styles.buttonDisabled,
+                      ]}
+                      onPress={handleOKPress}
+                      accessibilityLabel={okText}
                       accessibilityRole="button"
                       disabled={isOKPressed}
                     >
-                      <Text
-                        style={[styles.buttonText, styles.cancelButtonText]}
-                      >
-                        {closeText}
+                      <Text style={[v2.footerBtnText, { color: "#fff" }]}>
+                        {(okText || "Đồng ý").toUpperCase()}
+                        {enableKeyboardShortcut && inputFocused ? " (ENTER)" : ""}
                       </Text>
                     </TouchableOpacity>
-                  )}
-
-                  <TouchableOpacity
-                    style={[
-                      styles.button,
-                      styles.confirmButton,
-                      // Visual feedback when keyboard shortcut is active
-                      enableKeyboardShortcut &&
-                        inputFocused &&
-                        styles.keyboardActiveButton,
-                      isOKPressed && styles.buttonDisabled,
-                    ]}
-                    onPress={handleOKPress}
-                    accessibilityLabel={okText}
-                    accessibilityRole="button"
-                    disabled={isOKPressed}
-                  >
-                    <Text style={styles.buttonText}>
-                      {okText}
-                      {enableKeyboardShortcut && inputFocused && " (Enter)"}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Debug info - only in development */}
-                {/* {__DEV__ && enableKeyboardShortcut && (
-                  <View style={styles.debugInfo}>
-                    <Text style={styles.debugText}>
-                      🎯 Focus: {inputFocused ? "✅" : "❌"} | Processing:{" "}
-                      {isOKPressed ? "⏳" : "✅"}
-                    </Text>
                   </View>
-                )} */}
+                ) : (
+                  <View style={styles.buttonContainer}>
+                    {showButtonClose && (
+                      <TouchableOpacity
+                        style={[styles.button, styles.cancelButton]}
+                        onPress={onClose}
+                        accessibilityLabel={closeText}
+                        accessibilityRole="button"
+                        disabled={isOKPressed}
+                      >
+                        <Text
+                          style={[styles.buttonText, styles.cancelButtonText]}
+                        >
+                          {closeText}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+
+                    <TouchableOpacity
+                      style={[
+                        styles.button,
+                        styles.confirmButton,
+                        enableKeyboardShortcut &&
+                          inputFocused &&
+                          styles.keyboardActiveButton,
+                        isOKPressed && styles.buttonDisabled,
+                      ]}
+                      onPress={handleOKPress}
+                      accessibilityLabel={okText}
+                      accessibilityRole="button"
+                      disabled={isOKPressed}
+                    >
+                      <Text style={styles.buttonText}>
+                        {okText}
+                        {enableKeyboardShortcut && inputFocused && " (Enter)"}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             </TouchableWithoutFeedback>
           </View>
@@ -322,7 +343,6 @@ const CDialog: React.FC<CDialogProps> = memo(
     );
   }
 );
-
 const styles = StyleSheet.create({
   centeredView: {
     flex: 1,
@@ -335,6 +355,7 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderRadius: 20,
     padding: MODAL_PADDING,
+    
     alignItems: "center",
     ...Platform.select({
       ios: {
@@ -438,6 +459,67 @@ const styles = StyleSheet.create({
   },
 });
 
-CDialog.displayName = "CDialog";
+const v2 = StyleSheet.create({
+  headerBar: {
+    alignSelf: "stretch",
+    marginHorizontal: -MODAL_PADDING,
+    marginTop: -MODAL_PADDING,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+   
+  },
+  headerTitle: {
+    color: "#fff",
+    fontWeight: "400",
+    fontSize: 16,
+    textAlign: "center",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    
+  },
+  body: {
+    alignSelf: "stretch",
+    paddingTop: 10,
+    paddingHorizontal: 10,
+    marginTop:20,
+    marginBottom: 20, 
+     
 
+
+  },
+  divider: {
+    alignSelf: "stretch",
+    height: 1,
+    backgroundColor: "#E5E7EB",
+    marginTop: 4,
+    marginHorizontal: -MODAL_PADDING,
+  },
+  footerRow: {
+    flexDirection: "row",
+    alignSelf: "stretch",
+    marginHorizontal: -MODAL_PADDING,
+    borderTopWidth: 1,
+    borderTopColor: "#E5E7EB",
+    marginTop: 20, // đẩy footer xuống cuối
+  },
+  footerBtn: {
+    flex: 1,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  leftBtn: {
+  },
+  rightBtn: {
+  },
+  footerBtnText: {
+    fontSize: 16,
+    fontWeight: "800",
+    textTransform: "uppercase",
+  },
+});
+
+
+
+CDialog.displayName = "CDialog";
 export default CDialog;
