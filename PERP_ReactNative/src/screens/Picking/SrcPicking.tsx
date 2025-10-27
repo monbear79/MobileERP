@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import type { StyleProp, TextStyle } from "react-native";
 import { View, Text, TouchableOpacity, ScrollView, BackHandler, RefreshControl } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "@react-navigation/native";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
@@ -10,6 +10,7 @@ import { zustandMMKVStorage } from "@/shared/utils/storage";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import st from "./SrcPickingStyle";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
 
 type Order = {
   id?: number;
@@ -27,7 +28,7 @@ type Order = {
 const GREEN = "#1d7a44";
 const ORDER_CACHE_KEY = "PICKING.CURRENT_ORDER";
 const ORDER_CODE_CACHE_KEY = "PICKING.CURRENT_CODE";
-const FIXED_FILTER = "StatusID~eq~1~or~StatusID~eq~2"; // 👈 filter cố định
+const FIXED_FILTER = "StatusID~eq~1~or~StatusID~eq~2"; 
 
 const saveCurrentOrderToCache = (o: Order) => {
   try {
@@ -70,24 +71,38 @@ const SrcPicking = () => {
   const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PICKING_FUNCTION);
   const apiFunction = useApiFunction(functionCache);
   const navigation = useNavigation<any>();
-  const APIGetListOrderMaster = apiFunction.GetListOrderMaster();
+  const APIGetListOrderMaster = apiFunction?.GetListOrderMaster?.() ?? null;
+  const [loading, setLoading] = useState(false);
 
   // 🔒 Ghìm tham chiếu API để fetch không đổi deps mỗi render
-  const apiRef = useRef(APIGetListOrderMaster);
+const apiRef = useRef<typeof APIGetListOrderMaster | null>(null);
   useEffect(() => { apiRef.current = APIGetListOrderMaster; }, [APIGetListOrderMaster]);
 
-  const handleBack = useCallback(() => {
-    if (navigation.canGoBack()) navigation.goBack();
-    else navigation.navigate(ENUM_SCREEN_NAME.PICKING_SCREEN);
-  }, [navigation]);
+  const handleBack = React.useCallback(() => {
+  if (navigation.canGoBack()) {
+    navigation.goBack();
+  } else {
+    // Nếu đang là root của stack hiện tại, thử back parent (nếu có)
+    const parent = navigation.getParent?.();
+    if (parent && parent.canGoBack?.()) {
+      parent.goBack();
+    } else {
+      // Fallback: reset về màn Home thực sự của app
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: ENUM_SCREEN_NAME.DASHBOARD_SCREEN }], // ← đổi thành route Home của bạn
+        })
+      );
+    }
+  }
+  return true; // chặn default behavior
+}, [navigation]);
 
-  useEffect(() => {
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      handleBack();
-      return true;
-    });
-    return () => sub.remove();
-  }, [handleBack]);
+React.useEffect(() => {
+  const backHandler = BackHandler.addEventListener("hardwareBackPress", handleBack);
+  return () => backHandler.remove();
+}, [handleBack]);
 const formatStaffLine = (names: string[]) => {
   if (names.length === 0) return "";
   if (names.length === 1) return names[0];
@@ -123,7 +138,9 @@ const formatStaffLine = (names: string[]) => {
     };
   };
 const fetchOrders = useCallback(async () => {
+  if (!apiRef.current) return;
   try {
+    setLoading(true);                          // ⬅️ start
     const res: any = await apiRef.current.fetchData({ filter: FIXED_FILTER });
     if (res?.StatusCode === 0 && Array.isArray(res?.ObjectReturn)) {
       const mineArr: Order[] = [];
@@ -136,17 +153,9 @@ const fetchOrders = useCallback(async () => {
         const isMine = it?.IsMine === true;
         const isOthers = it?.IsMine === false;
 
-        if (statusId === 1) {
-          // ĐƠN HÀNG CHỜ SOẠN
-          waitingArr.push(ord);
-        } else if (statusId === 2 && isMine) {
-          // TÔI ĐANG SOẠN
-          mineArr.push(ord);
-        } else if (statusId === 2 && isOthers) {
-          // NHÂN SỰ KHÁC
-          othersArr.push(ord);
-        }
-        // các trạng thái khác (nếu có) bỏ qua
+        if (statusId === 1) waitingArr.push(ord);
+        else if (statusId === 2 && isMine) mineArr.push(ord);
+        else if (statusId === 2 && isOthers) othersArr.push(ord);
       }
 
       setMine(mineArr);
@@ -163,8 +172,11 @@ const fetchOrders = useCallback(async () => {
   } catch (e) {
     console.error("APIGetListOrderMaster error:", e);
     setMine([]); setWaiting([]); setOthers([]);
+  } finally {
+    setLoading(false);                         // ⬅️ stop
   }
 }, []);
+
 
 
   // Lần đầu vào màn hình → tải dữ liệu
@@ -185,7 +197,10 @@ const fetchOrders = useCallback(async () => {
     () => (others.length ? `| ${String(others.length).padStart(2, "0")} ĐƠN` : undefined),
     [others.length]
   );
-
+  const mineLabel = useMemo(
+  () => (mine.length ? `| ${String(mine.length).padStart(2, "0")} ĐƠN` : undefined),
+  [mine.length]
+);
   const goToMap = (order: Order) => {
     saveCurrentOrderToCache(order);
     navigation.navigate(ENUM_SCREEN_NAME.PICKING_MAP_SCREEN, {
@@ -196,6 +211,7 @@ const fetchOrders = useCallback(async () => {
 
   return (
     <View style={st.container}>
+      <CLoading loading={loading || refreshing} /> 
       <ScrollView
         contentContainerStyle={{ paddingBottom: 24 }}
         refreshControl={
@@ -206,6 +222,7 @@ const fetchOrders = useCallback(async () => {
           icon="person-circle-outline"
           title="ĐƠN HÀNG TÔI ĐANG SOẠN"
           expanded={expandMine}
+          rightText={mineLabel}
           onToggle={() => setExpandMine(v => !v)}
           headerColor="#f26b6b"
         >
@@ -313,27 +330,53 @@ const OrderRow = ({
 }) => {
   return (
     <TouchableOpacity activeOpacity={0.7} onPress={() => onPress?.(order)} style={[st.row, showDashed && st.rowDashed]}>
-      <View style={st.leftCol}>
-        <Text style={st.topLine} numberOfLines={1} ellipsizeMode="tail">
-          <Text style={[st.codeBold, section === "mine" && { color: "#31ADFF" }]}>{order.code}</Text>
-          {"\u00A0|\u00A0"}
-          <Text style={st.spValue}>{" "}{order.sku ?? 0}/{order.confirmedQuantity ?? 0}</Text>
-        </Text>
-        <Text style={[st.store, order.isMaster && st.storeMaster, section === "mine" && { color: "#31ADFF" }]} numberOfLines={1}>
-          {order.store || "—"}
-        </Text>
-      </View>
-      <View style={st.rightCol}>
-        {!!order.startAt && (
-          <Text style={[st.rightText, section === "mine" && { color: "#31ADFF" }]}>
-            <Text style={{ fontStyle: "italic" }}>Bắt đầu: </Text>
-            {order.startAt}
-          </Text>
-        )}
-        {!!order.staff && (
-          <Text style={[st.rightText, section === "mine" && { color: "#31ADFF" }]}>{order.staff}</Text>
-        )}
-      </View>
+     <View style={st.leftCol}>
+  <View style={st.topLineRow}>
+     <Text
+    style={[st.store, order.isMaster && st.storeMaster, section === "mine" && { color: "#31ADFF" }]}
+    numberOfLines={1}
+  >
+    {order.store || "—"}
+  </Text>
+
+    <Text style={st.pipe}>|</Text>
+
+    <Text style={st.spValue}>
+      {`${order.sku ?? 0}/${order.confirmedQuantity ?? 0}`}
+    </Text>
+  </View>
+
+ 
+  <Text
+      style={[st.codeBold, section === "mine" && { color: "#31ADFF" }]}
+      numberOfLines={1}
+      ellipsizeMode="tail"
+    >
+      {order.code}
+    </Text>
+</View>
+
+   <View style={st.rightCol}>
+  {!!order.startAt && (
+    <Text
+      style={[st.rightText, section === "mine" && { color: "#31ADFF" }]}
+      numberOfLines={1}               
+      ellipsizeMode="tail"
+    >
+      <Text style={{ fontStyle: "italic" }}>Bắt đầu: </Text>
+      {order.startAt}
+    </Text>
+  )}
+  {!!order.staff && (
+    <Text
+      style={[st.rightText, section === "mine" && { color: "#31ADFF" }]}
+      numberOfLines={1}              
+      ellipsizeMode="tail"
+    >
+      {order.staff}
+    </Text>
+  )}
+</View>
     </TouchableOpacity>
   );
 };

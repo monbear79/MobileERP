@@ -17,16 +17,35 @@ const st = StyleSheet.create({
     borderColor: "#9b9b9b",
   },
   leftCol: { flex: 1, minWidth: 0 },         // tránh xuống dòng SP
-  rightCol: { alignItems: "flex-end", flexShrink: 0 },
+rightCol: {
+  alignItems: "flex-end",
+  flexShrink: 1,     // ✅ cho phép co lại
+  minWidth: 0,       // ✅ để Text bên trong cắt đuôi đúng
+  maxWidth: "50%",   // ✅ hạn chế chiếm quá nhiều (tuỳ bạn, 45–55% đều được)
+},
 
   // Text
   topLine: { fontSize: 14, color: "#1d1d1f" },
-  codeBold: { fontWeight: "700", color: "#26282E" },
-  spValue: { fontWeight: "400", color: "#33B5C8" },
-  store: { marginTop: 4, fontSize: 14, color: "#1d1d1f" },
+codeBold: {
+  fontWeight: "700",
+  color: "#26282E",
+  flex: 1,          
+  minWidth: 0,      
+},  spValue: { fontWeight: "400", color: "#33B5C8", flexShrink: 0,fontSize: 12,marginTop: 4 },
+  store: { marginTop: 4, fontSize: 12, color: "#1d1d1f",maxWidth: '70%' },
   storeMaster: { color: "#EB273A", fontWeight: "400", fontSize: 12 },
   rightText: { textAlign: "right", color: "#4a4a4a", fontSize: 13 },
-
+    topLineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minWidth: 0,                
+  },
+ pipe: {
+  marginTop: 4,
+    marginHorizontal: 6,
+    color: "#1d1d1f",
+    flexShrink: 0,           
+  },
   // Accordion
   accordionWrapper: {
     borderBottomWidth: StyleSheet.hairlineWidth,

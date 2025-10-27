@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faChevronDown, faChevronUp, faUser } from "@fortawesome/free-solid-svg-icons";
-import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import { useNavigation, useFocusEffect, CommonActions } from "@react-navigation/native";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import styles, { RED } from "./SrcSplitMasterStyle";
@@ -42,7 +42,10 @@ type Order = {
   splitCount: number; // NoOfChild
 };
 
-const FILTER = "StatusID~eq~3~and~Typedata~eq~2";
+const FILTER = "(StatusID~eq~3~or~StatusID~eq~4)~and~Typedata~eq~2";
+// Thêm hằng số để dễ đọc
+const STATUS_MINE = new Set([2, 4]);   // Tôi đang chia
+const STATUS_WAIT = new Set([1, 3]);   // Chờ chia
 
 // ===== Utils =====
 const formatVN = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -91,40 +94,43 @@ const SrcSplitMaster: React.FC = () => {
     [waitingOrders.length]
   );
 
-  const fetchOrders = useCallback(async () => {
-    try {
-      setLoading(true);
-      // Theo pattern SrcPicking: dùng fetchData({ filter })
-      const res: any = await apiRef.current.fetchData({ filter: FILTER });
-      // Ví dụ response dạng { StatusCode: 0, ObjectReturn: [...] }
-      if (res?.StatusCode === 0 && Array.isArray(res?.ObjectReturn)) {
-        const raw: ApiOrder[] = res.ObjectReturn;
+ const fetchOrders = useCallback(async () => {
+  try {
+    setLoading(true);
+    const res: any = await apiRef.current.fetchData({ filter: FILTER });
 
-        // Chỉ lấy StatusID=3 (đúng filter) và Typedata=2 (đã nằm trong filter)
-        const status3 = raw.filter((x) => Number(x.StatusID) === 3);
+    if (res?.StatusCode === 0 && Array.isArray(res?.ObjectReturn)) {
+      const raw: ApiOrder[] = res.ObjectReturn;
 
-        const mine = status3.filter((x) => x.IsMine === true).map(mapApiToOrder);
-        const waiting = status3.filter((x) => x.IsMine === false).map(mapApiToOrder);
+      // Lọc Typedata=2 đã ở FILTER. Chia theo StatusID:
+      const mine = raw
+        .filter(x => STATUS_MINE.has(Number(x.StatusID)))
+        .map(mapApiToOrder);
 
-        setMineOrders(mine);
-        setWaitingOrders(waiting);
+      const waiting = raw
+        .filter(x => STATUS_WAIT.has(Number(x.StatusID)))
+        .map(mapApiToOrder);
 
-        // Mở accordion nào có data
-        setExpandMine(mine.length > 0);
-        setExpandWaiting(waiting.length > 0);
-      } else {
-        setMineOrders([]);
-        setWaitingOrders([]);
-        console.warn("GetListOrderMasterSplit: unexpected response", res);
-      }
-    } catch (e) {
-      console.error("GetListOrderMasterSplit error:", e);
+      setMineOrders(mine);
+      setWaitingOrders(waiting);
+
+      // Mở accordion theo dữ liệu
+      setExpandMine(mine.length > 0);
+      setExpandWaiting(waiting.length > 0);
+    } else {
       setMineOrders([]);
       setWaitingOrders([]);
-    } finally {
-      setLoading(false);
+      console.warn("GetListOrderMasterSplit: unexpected response", res);
     }
-  }, []);
+  } catch (e) {
+    console.error("GetListOrderMasterSplit error:", e);
+    setMineOrders([]);
+    setWaitingOrders([]);
+  } finally {
+    setLoading(false);
+  }
+}, []);
+
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
 
@@ -134,24 +140,34 @@ const SrcSplitMaster: React.FC = () => {
     setRefreshing(false);
   }, [fetchOrders]);
 
-  // BackHandler: thu gọn trước, rồi quay lại
-  const onHardwareBackPress = useCallback(() => {
-    if (expandMine || expandWaiting) {
-      setExpandMine(false);
-      setExpandWaiting(false);
-      return true;
-    }
-    if (navigation.canGoBack()) navigation.goBack();
-    else BackHandler.exitApp();
-    return true;
-  }, [expandMine, expandWaiting, navigation]);
+const handleBack = React.useCallback(() => {
+  // Nếu còn accordion đang mở → thu gọn và chặn back
+  if (expandMine || expandWaiting) {
+    setExpandMine(false);
+    setExpandWaiting(false);
+    return true; // chặn mặc định
+  }
 
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener("hardwareBackPress", onHardwareBackPress);
-      return () => sub.remove();
-    }, [onHardwareBackPress])
-  );
+  // Có màn trước trong stack → goBack()
+  if (navigation.canGoBack()) {
+    navigation.goBack();
+  } else {
+    // Không còn màn trước (đang là root) → reset về Home
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: ENUM_SCREEN_NAME.DASHBOARD_SCREEN }], 
+      })
+    );
+  }
+  return true; // chặn mặc định
+}, [expandMine, expandWaiting, navigation]);
+
+// ✅ 2) Đăng ký BackHandler theo kiểu giống mẫu
+useEffect(() => {
+  const sub = BackHandler.addEventListener("hardwareBackPress", handleBack);
+  return () => sub.remove();
+}, [handleBack]);
 
   return (
     <View style={styles.container}>

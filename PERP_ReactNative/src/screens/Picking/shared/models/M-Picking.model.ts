@@ -12,7 +12,8 @@ export namespace MPicking {
     store: string;
     startAt: string;
     staff: string;
-   
+    isFirst: boolean;      // thêm để cấm chọn status 0
+    
   };
 
   // Ô vị trí trong grid map

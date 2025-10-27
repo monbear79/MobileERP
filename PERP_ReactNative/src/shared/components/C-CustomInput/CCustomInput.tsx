@@ -116,34 +116,42 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     const cleanNum = num.replace(/,/g, "");
     return cleanNum.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }, []);
+  // Gọi thẳng onChangeValue (không debounce) rồi bắn onSubmitEditing, có strip CR/LF
+const submitNow = useCallback((raw: string) => {
+  const cleaned = String(raw ?? "").replace(/[\r\n]+/g, "");
+  setValueInput(cleaned);
+
+  // đẩy lên cha NGAY để cha đọc state đúng giá trị
+  if (onChangeValue) onChangeValue(cleaned);
+  // hủy mọi debounce đang chờ
+  (debouncedChangeValue as any)?.cancel?.();
+
+  // mô phỏng Enter
+  onSubmitEditing?.({ nativeEvent: { text: cleaned } } as any);
+}, [onChangeValue, onSubmitEditing, debouncedChangeValue]);
 
   // Xử lý thay đổi text hiệu quả
-  const handleChangeText = useCallback(
-    (text: string) => {
-      let processedText = text;
+const handleChangeText = useCallback((text: string) => {
+  // Nếu scanner bơm CR/LF → auto-enter ngay
+  if (/\r|\n/.test(text)) {
+    submitNow(text);
+    return; // kết thúc sớm, tránh ghi thêm state debounce
+  }
 
-      if (isNumber) {
-        // Loại bỏ các ký tự không phải số
-        processedText = text.replace(/[^0-9]/g, "");
+  let processedText = text;
 
-        // Giới hạn độ dài
-        if (processedText.length > 10) {
-          processedText = processedText.slice(0, 10);
-        }
+  if (isNumber) {
+    processedText = text.replace(/[^0-9]/g, "");
+    if (processedText.length > 10) processedText = processedText.slice(0, 10);
+    const formattedText = formatNumber(processedText);
+    setValueInput(formattedText);
+    debouncedChangeValue(processedText);
+  } else {
+    setValueInput(text);
+    debouncedChangeValue(text);
+  }
+}, [isNumber, formatNumber, debouncedChangeValue, submitNow]);
 
-        // Format số
-        const formattedText = formatNumber(processedText);
-        setValueInput(formattedText);
-
-        // Gọi debounced change value
-        debouncedChangeValue(processedText);
-      } else {
-        setValueInput(text);
-        debouncedChangeValue(text);
-      }
-    },
-    [isNumber, formatNumber, debouncedChangeValue]
-  );
 
   // Hàm xử lý clear text
   const handleClearText = useCallback(() => {
@@ -152,20 +160,20 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     inputRef.current?.focus(); // Giữ focus sau khi clear
   }, [onChangeValue]);
 
-  const handleScanComplete = useCallback(
-    (value: string) => {
-      if (value) {
-        setValueInput(value);
-        setShowScanner(false);
+  const handleScanComplete = useCallback((value: string) => {
+  if (!value) return;
+  setShowScanner(false);
 
-        requestAnimationFrame(() => {
-          setIsFocusInput(false);
-          onBlurValue?.(value);
-        });
-      }
-    },
-    [onBlurValue]
-  );
+  // ĐẨY GIÁ TRỊ + ENTER NGAY (strip CR/LF bên trong)
+  submitNow(value);
+
+  // Nếu luồng nào vẫn cần blur (ví dụ replace step 1) thì vẫn giữ onBlurValue
+  requestAnimationFrame(() => {
+    setIsFocusInput(false);
+    onBlurValue?.(String(value).replace(/[\r\n]+/g, ""));
+  });
+}, [submitNow, onBlurValue]);
+
 
   const callBackFocus = () => {
     setTimeout(() => {
@@ -311,6 +319,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
             secureTextEntry={
               (typeInput === "password" && !showPassword) || secureTextEntry
             }
+            multiline={false}               
             selectTextOnFocus={selectTextOnFocus}
             focusable={focusable}
             keyboardType={keyboardType}
