@@ -92,11 +92,13 @@ const getAndroidId = async () => {
 useEffect(() => {
     if (getTokenAPI.data) {
         const token = getTokenAPI.data.access_token;
+        
         const refreshToken = getTokenAPI.data.refresh_token;
         if (token && refreshToken) {
             zustandMMKVStorage.setItem('stateLogin', "true");
             zustandMMKVStorage.setItem('token', token);
             zustandMMKVStorage.setItem('refreshToken', refreshToken);
+            console.log('Saved tokens -> access:', token, 'refresh:', refreshToken);
             props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
             showToast("Đăng nhập thành công", ENumToastType.SUCCESS);
             zustandMMKVStorage.setItem("username",JSON.stringify(email))
@@ -105,6 +107,29 @@ useEffect(() => {
         }
     }
 }, [getTokenAPI.data]);
+// Effect xử lý khi có loginData
+// useEffect(() => {
+//   if (getTokenAPI.data) {
+//     const token = getTokenAPI.data.access_token;
+//     const refreshToken = getTokenAPI.data.refresh_token;
+//     if (token && refreshToken) {
+//       zustandMMKVStorage.setItem('stateLogin', "true");
+//       zustandMMKVStorage.setItem('token', token);
+//       zustandMMKVStorage.setItem('refreshToken', refreshToken);
+
+//       console.log('Saved tokens -> access:', token, 'refresh:', refreshToken);
+
+//       // --- TEST: remove access token immediately to force refresh flow ---
+//       zustandMMKVStorage.removeItem('token');
+//       console.log('Removed access token for testing refresh flow');
+
+//       props.navigation.navigate(ENUM_SCREEN_NAME.DASHBOARD_SCREEN);
+//       showToast("Đăng nhập thành công", ENumToastType.SUCCESS);
+//       zustandMMKVStorage.setItem("username", JSON.stringify(email));
+//       // setLoginParams(null);
+//     }
+//   }
+// }, [getTokenAPI.data]);
 
 // Handle login errors
 useEffect(() => {

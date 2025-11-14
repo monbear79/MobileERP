@@ -1,6 +1,7 @@
+// ScanActionBox.tsx
 import React from "react";
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ViewStyle,
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ViewStyle, Pressable, StyleSheet as RNStyleSheet
 } from "react-native";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -20,7 +21,7 @@ type Props = {
 
   value: string;
   onChangeValue: (v: string) => void;
-  onBlurValue?: (v: string) => void;             // <-- chỉ cần cái này
+  onBlurValue?: (v: string) => void;
   requestFocus?: boolean;
   isFocus?: boolean;
   placeholder?: string;
@@ -48,6 +49,16 @@ type Props = {
 
   topTitle?: string;
   currentCaseMask?: string | number;
+
+  rightValue?: string;
+  onChangeRightValue?: (v: string) => void;
+  onBlurRightValue?: (v: string) => void;
+  onRightInputEnter?: (text: string) => void;
+  rightPlaceholder?: string;
+  rightRequestFocus?: boolean;
+  rightIsFocus?: boolean;
+  rightInputHeight?: number;
+  deferKeyboard?: boolean;
 };
 
 const ScanActionBox: React.FC<Props> = ({
@@ -62,9 +73,10 @@ const ScanActionBox: React.FC<Props> = ({
   isFocus,
   placeholder,
   inputHeight,
+  onInputEnter,
+
   onBack,
   onSubmit,
-   onInputEnter,                 // ← THÊM DÒNG NÀY
   disableSubmit,
   loadingSubmit,
   backLabel = "QUAY VỀ",
@@ -72,6 +84,7 @@ const ScanActionBox: React.FC<Props> = ({
   containerStyle,
   tiny,
   hideTitle = false,
+
   showSuccessGroup = false,
   onSuccessBack,
   onSuccessGoProducts,
@@ -81,6 +94,17 @@ const ScanActionBox: React.FC<Props> = ({
   successOrdersLabel = "ĐƠN HÀNG",
   topTitle,
   currentCaseMask,
+
+  rightValue,
+  onChangeRightValue,
+  onBlurRightValue,
+  onRightInputEnter,
+  rightPlaceholder,
+  rightRequestFocus,
+  rightIsFocus,
+  rightInputHeight,
+
+  deferKeyboard = true,
 }) => {
   const isReplace = variant === "replace";
   const isOrderSplit = variant === "orderSplit";
@@ -103,7 +127,50 @@ const ScanActionBox: React.FC<Props> = ({
     else onChangeVariant?.("orderSplit");
   };
 
+  const [imeEnabledLeft, setImeEnabledLeft] = React.useState(!deferKeyboard);
+  const [leftFocusTick, setLeftFocusTick] = React.useState(0);
+  const [leftFocusArm, setLeftFocusArm] = React.useState(false);
+  const [imeEnabledRight, setImeEnabledRight] = React.useState(!deferKeyboard);
+  const [rightFocusTick, setRightFocusTick] = React.useState(0);
+  const mountedRef = React.useRef(false);
+  React.useEffect(() => { mountedRef.current = true; }, []);
+  const leftShouldFocus = (requestFocus || isFocus) || leftFocusTick > 0;
+  const rightShouldFocus =
+    mountedRef.current &&
+    imeEnabledRight &&
+    ((rightRequestFocus || rightIsFocus) || (rightFocusTick > 0));
+
+
+
+  const enableLeftIME = React.useCallback(() => {
+    if (imeEnabledLeft) return;
+    setImeEnabledLeft(true);      
+    setLeftFocusArm(true);        
+    setTimeout(() => setLeftFocusArm(false), 120); 
+  }, [imeEnabledLeft]);
+
+  const enableRightIME = React.useCallback(() => {
+    if (imeEnabledRight) return;
+    setImeEnabledRight(true);
+    setRightFocusTick(t => t + 1);
+    requestAnimationFrame(() => setRightFocusTick(0));
+  }, [imeEnabledRight]);
+
+  const normalizePosInt = (raw?: string) => {
+    const n = Number(String(raw ?? "").replace(/[^\d]/g, ""));
+    return Number.isFinite(n) && n > 0 ? String(n) : "1";
+  };
+  React.useEffect(() => {
+    if (!isReplace) return;
+    if (typeof rightValue !== "string") return;
+
+    const onlyDigits = (rightValue || "").replace(/[^\d]/g, "");
+    if (onlyDigits.length === 0 || Number(onlyDigits) <= 0) {
+      onChangeRightValue?.("1");
+    }
+  }, [isReplace, rightValue, onChangeRightValue]);
   return (
+
     <View style={wrapStyle}>
       {isReplace && !!topTitle && !showSuccessGroup && (
         <>
@@ -122,35 +189,84 @@ const ScanActionBox: React.FC<Props> = ({
         <>
           {!hideTitle && <Text style={st.title}>{effectiveTitle}</Text>}
 
-          <View style={st.inputRow}>
-<CCustomInput
-  showSoftInputOnFocus
-  selectTextOnFocus
-  requestFocus={requestFocus}
-  isFocus={isFocus}
-  value={value}
-  onChangeValue={onChangeValue}
-  onBlurValue={onBlurValue}
-  height={h}
-  showScanButton
-  label=""
-  placeholder={effectivePlaceholder}
+          <View style={[st.inputRow, isReplace && { flexDirection: "row", columnGap: 8 }]}>
+            {/* LEFT */}
+            <View style={st.leftWrap}>
+              <CCustomInput
+                key={`left-${imeEnabledLeft ? "ime" : "noime"}`}
+                showSoftInputOnFocus={imeEnabledLeft}
+                selectTextOnFocus
+                requestFocus={(requestFocus || isFocus || leftFocusArm)}
+                isFocus={!!leftShouldFocus}
+                value={value}
+                onChangeValue={onChangeValue}
+                onBlurValue={onBlurValue}
+                height={inputHeight ?? (tiny ? 56 : 62)}
+                showScanButton
+                label=""
+                placeholder={effectivePlaceholder}
+                keyboardType="default"
+                returnKeyType="done"
+                blurOnSubmit
+                onSubmitEditing={(e) => onInputEnter?.(e?.nativeEvent?.text ?? value)}
+                onKeyPress={(e) => {
+                  if (e?.nativeEvent?.key === "Enter") onInputEnter?.(value);
+                }}
+              />
+              {deferKeyboard && !imeEnabledLeft && (
+                <Pressable
+                  onPress={enableLeftIME}
+                  style={RNStyleSheet.absoluteFillObject}
+                />
+              )}
+            </View>
 
-  // 🔑 BẮT ENTER trực tiếp, KHÔNG cần sửa CCustomInput
-  keyboardType="default"     // tránh bàn phím số (không có Enter)
-  returnKeyType="done"
-  blurOnSubmit={true}        // Android cần cái này để fire onSubmitEditing
+            {isReplace && typeof rightValue === "string" && (
+              <View style={st.rightWrap}>
+                <CCustomInput
+                  key={`right-${imeEnabledRight ? "ime" : "noime"}`}
+                  showSoftInputOnFocus={imeEnabledRight}
+                  requestFocus={rightShouldFocus}
+                  isFocus={!!rightShouldFocus}
+                  selectTextOnFocus
+                  keyboardType="numeric"
+                  value={normalizePosInt(rightValue)}
+                  onChangeValue={(v) => {
+                    const onlyDigits = (v || "").replace(/[^\d]/g, "");
+                    onChangeRightValue?.(onlyDigits);
+                  }}
+                  onBlurValue={(v) => {
+                    const fixed = normalizePosInt(v);
+                    onChangeRightValue?.(fixed);
+                    onBlurRightValue?.(fixed);
+                  }}
+                  height={rightInputHeight ?? (tiny ? 56 : 62)}
+                  label=""
+                  placeholder={rightPlaceholder ?? "SL thùng"}
+                  returnKeyType="done"
+                  blurOnSubmit
+                  onSubmitEditing={(e) => {
+                    const fixed = normalizePosInt(e?.nativeEvent?.text ?? rightValue);
+                    onChangeRightValue?.(fixed);
+                    onRightInputEnter?.(fixed);
+                  }}
+                  onKeyPress={(e) => {
+                    if (e?.nativeEvent?.key === "Enter") {
+                      const fixed = normalizePosInt(rightValue);
+                      onChangeRightValue?.(fixed);
+                      onRightInputEnter?.(fixed);
+                    }
+                  }}
+                />
 
-  onSubmitEditing={(e) => {
-    onInputEnter?.(e?.nativeEvent?.text ?? value);
-  }}
-  onKeyPress={(e) => {
-    if (e?.nativeEvent?.key === "Enter") {
-      onInputEnter?.(value);
-    }
-  }}
-/>
-
+                {deferKeyboard && !imeEnabledRight && (
+                  <Pressable
+                    onPress={enableRightIME}                         
+                    style={RNStyleSheet.absoluteFillObject}
+                  />
+                )}
+              </View>
+            )}
 
 
           </View>
@@ -208,7 +324,6 @@ const st = StyleSheet.create({
   caseBanner: { backgroundColor: "#FFB300", paddingVertical: 4, paddingHorizontal: 10, borderRadius: 2, marginBottom: 8 },
   caseBannerText: { color: "#26282e63", fontWeight: "700", fontSize: 12 },
   title: { textAlign: "center", fontWeight: "700", fontSize: 16, color: GREEN, marginTop: 8, marginBottom: 12, textTransform: "uppercase", textDecorationLine: "underline" },
-  inputRow: { marginBottom: 14 },
   btnRow: { flexDirection: "row" },
   btn: { flex: 1, height: 50, borderRadius: 1, alignItems: "center", justifyContent: "center" },
   btnOutline: { borderWidth: 1, borderColor: GREEN, backgroundColor: "#fff" },
@@ -224,4 +339,7 @@ const st = StyleSheet.create({
   groupProducts: { backgroundColor: RED, borderLeftWidth: 1, borderLeftColor: GREEN },
   groupOrders: { backgroundColor: GREEN, borderLeftWidth: 1, borderLeftColor: GREEN },
   groupTextSolid: { color: "#fff" },
+  inputRow: { marginBottom: 14 },
+  leftWrap: { flex: 1, position: "relative" },
+  rightWrap: { width: 75, position: "relative" },
 });

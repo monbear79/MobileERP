@@ -74,7 +74,6 @@ const SrcPicking = () => {
   const APIGetListOrderMaster = apiFunction?.GetListOrderMaster?.() ?? null;
   const [loading, setLoading] = useState(false);
 
-  // 🔒 Ghìm tham chiếu API để fetch không đổi deps mỗi render
 const apiRef = useRef<typeof APIGetListOrderMaster | null>(null);
   useEffect(() => { apiRef.current = APIGetListOrderMaster; }, [APIGetListOrderMaster]);
 
@@ -82,21 +81,19 @@ const apiRef = useRef<typeof APIGetListOrderMaster | null>(null);
   if (navigation.canGoBack()) {
     navigation.goBack();
   } else {
-    // Nếu đang là root của stack hiện tại, thử back parent (nếu có)
     const parent = navigation.getParent?.();
     if (parent && parent.canGoBack?.()) {
       parent.goBack();
     } else {
-      // Fallback: reset về màn Home thực sự của app
       navigation.dispatch(
         CommonActions.reset({
           index: 0,
-          routes: [{ name: ENUM_SCREEN_NAME.DASHBOARD_SCREEN }], // ← đổi thành route Home của bạn
+          routes: [{ name: ENUM_SCREEN_NAME.DASHBOARD_SCREEN }], 
         })
       );
     }
   }
-  return true; // chặn default behavior
+  return true; 
 }, [navigation]);
 
 React.useEffect(() => {
@@ -110,7 +107,6 @@ const formatStaffLine = (names: string[]) => {
   return `${names[0]} | + ${String(names.length - 1).padStart(2,"0")} nhân sự`;
 };
 
-  // mapper từ item API -> Order
   const mapItemToOrder = (it: any): Order => {
     const isMaster = Number(it?.Typedata) === 2;
     const staffNames: string[] = Array.isArray(it?.ListStaff)
@@ -140,7 +136,7 @@ const formatStaffLine = (names: string[]) => {
 const fetchOrders = useCallback(async () => {
   if (!apiRef.current) return;
   try {
-    setLoading(true);                          // ⬅️ start
+    setLoading(true);                       
     const res: any = await apiRef.current.fetchData({ filter: FIXED_FILTER });
     if (res?.StatusCode === 0 && Array.isArray(res?.ObjectReturn)) {
       const mineArr: Order[] = [];
@@ -173,16 +169,12 @@ const fetchOrders = useCallback(async () => {
     console.error("APIGetListOrderMaster error:", e);
     setMine([]); setWaiting([]); setOthers([]);
   } finally {
-    setLoading(false);                         // ⬅️ stop
+    setLoading(false);                    
   }
 }, []);
 
-
-
-  // Lần đầu vào màn hình → tải dữ liệu
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
 
-  // Pull-to-refresh
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await fetchOrders();

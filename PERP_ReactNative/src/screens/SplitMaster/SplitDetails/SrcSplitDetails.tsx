@@ -9,7 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
-  RefreshControl
+  RefreshControl,
 } from "react-native";
 import { s, vs, font } from "@/shared/utils/scale";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,7 +23,8 @@ import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import OrderSplitDetailSheet from "../shared/components/OrderSplitDetailSheet";
-import { styles, prod, ord } from "./SrcSplitDetailStyle";
+import { styles, prod, ord,orderForUI } from "./SrcSplitDetailStyle";
+import CLoading from "@/shared/components/C-Loading/C-Loading";
 
 /* ================== Types ================== */
 type ApiOrder = {
@@ -47,9 +48,9 @@ type ApiOrderDetail = {
   Barcode: string;
   ProductName: string;
   ImageThumb?: string;
-  ConfirmedQuantity: number; // SL đơn
-  Quantity: number;          // SL đã chia
-  RemainQuantity: number;    // SL còn
+  ConfirmedQuantity: number; 
+  Quantity: number;         
+  RemainQuantity: number;  
   COProduct?: string | number;
 };
 
@@ -58,17 +59,18 @@ type SplitItem = {
   barcode: string;
   productName: string;
   imageThumb?: string;
-  orderQty: number;    // SL đơn (local đoán từ API barcode)
-  remainQty: number;   // SL còn
-  typedata?: number;   // để xử lý rule allowExtra
+  orderQty: number;   
+  remainQty: number;   
+  typedata?: number;   
   coProduct?: string | number;
+  createdAt?: number;
 };
 
 type OrderAcc = {
   so: string;
   clientName: string;
   mask: string;
-  sku: number;            // hiển thị "| 03 SKU"
+  sku: number;            
   expanded?: boolean;
 };
 
@@ -83,7 +85,6 @@ type OrderDetailRow = {
   isExtra?: boolean;
   isNew?: boolean;
 
-  // 👇 THÊM:
   coProduct?: string | number;
   typeData?: number;  // 1: thuộc đơn, 2: extra...
 };
@@ -93,6 +94,10 @@ type OrderDetailRow = {
 const pad2 = (n: number) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
 const FILTER = "(StatusID~eq~3~or~StatusID~eq~4)~and~Typedata~eq~2";
 type ScanMode = "split" | "replaceBox" | "orderSplit";
+const last4SO = (v: any) => {
+  const s = String(v ?? "").trim();
+  return s.length > 4 ? s.slice(-4) : s;
+};
 
 const fmtDate = (iso: string | null) => {
   if (!iso) return "";
@@ -139,7 +144,7 @@ const SrcSplitDetail: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [allowExtra, setAllowExtra] = useState(true);
   const [allowEmptySuccessGroup, setAllowEmptySuccessGroup] = useState(false);
-
+  const [isFocusCaseQty, setIsFocusCaseQty] = useState(false);
   const [showScanBox, setShowScanBox] = useState(true);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showClearDlg, setShowClearDlg] = useState(false);
@@ -150,19 +155,22 @@ const SrcSplitDetail: React.FC = () => {
   } | null>(null);
   const [detailRow, setDetailRow] = useState<OrderDetailRow | null>(null);
   const [selectedOrderSO, setSelectedOrderSO] = useState<string | null>(null);
-  const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null); // ví dụ: `${so}:${barcode}`
+  const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null); 
   const [refreshing, setRefreshing] = useState(false);
   const { showToast } = useToast();
+  const [pageLoading, setPageLoading] = useState(true);
+  const [orderInfoExpanded, setOrderInfoExpanded] = useState(true);
 
   // flow control
   const [scanMode, setScanMode] = useState<ScanMode>("split");
-  const [rbStep2, setRbStep2] = useState(false);      // replaceBox step2?
-  const [rbTopTitle, setRbTopTitle] = useState("");   // "SO | ClientName"
+  const [rbStep2, setRbStep2] = useState(false);      
+  const [rbTopTitle, setRbTopTitle] = useState("");  
   const [rbCurrentMask, setRbCurrentMask] = useState("");
-  
+  const loading = isSubmitting || refreshing || pageLoading;
+
   // ===== DATA (bind InfoRow) =====
   const [masterCode, setMasterCode] = useState<number | undefined>(undefined);
-  const [so, setSO] = useState<string>("");   // SO master
+  const [so, setSO] = useState<string>(""); 
   const [deliveryDate, setDeliveryDate] = useState<string>("");
   const [noOfChild, setNoOfChild] = useState<number>(0);
   const [sku, setSKU] = useState<number>(0);
@@ -170,10 +178,14 @@ const SrcSplitDetail: React.FC = () => {
   const splitChildCodeRef = useRef<number | undefined>(undefined);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [scanKey, setScanKey] = useState(0);
+  // ngay cạnh các state maskCode/… ở trên
+  const [maskCode, setMaskCode] = useState("");
+  const [caseMaskQty, setCaseMaskQty] = useState<string>("1"); 
+  const [caseMaskQtyBySO, setCaseMaskQtyBySO] = useState<Record<string, number>>({});
 
   // replaceBox – SO đơn con sau khi quét bước 1
   const [rbSO, setRbSO] = useState<string>("");
-  const [rbChildCode, setRbChildCode] = useState<number | undefined>(undefined); // 👈 THÊM
+  const [rbChildCode, setRbChildCode] = useState<number | undefined>(undefined); 
 
   // split – Code đơn con để gọi GetOrderDetailByBarcode
   const [splitChildCode, setSplitChildCode] = useState<number | undefined>(undefined);
@@ -204,6 +216,128 @@ const SrcSplitDetail: React.FC = () => {
   const scanIdleTimerRef = useRef<NodeJS.Timeout | null>(null);
   const suppressEchoRef = useRef(false);
 
+  // --- Persist to MMKV: chỉ xóa khi bấm nút "xóa sản phẩm"
+  const PERSIST_KEYS = {
+    ITEMS: "split.persist.items",                 // SplitItem[]
+    ORDER_ACCS: "split.persist.orderAccs",        // OrderAcc[]
+    ORDER_DETAILS: "split.persist.orderDetails",  // Record<SO, OrderDetailRow[]>
+    ORDER_CODES: "split.persist.orderCodeBySO",   // Record<SO, number>
+    CASE_QTY_BY_SO: "split.persist.caseMaskQtyBySO", // Record<SO, number>
+  } as const;
+
+  // alias cho instance đang dùng trong app
+  const mmkv = zustandMMKVStorage as any;
+// ===== Lấy username hiện tại để scope cache theo tài khoản =====
+const getCurrentUsername = React.useCallback((): string => {
+  // Tìm theo một số key thường dùng trong MMKV / auth store
+  const CANDIDATES = [
+    "AUTH.USERNAME",
+    "auth.username",
+    "USER.USERNAME",
+    "LOGIN_USERNAME",
+    "account.username",
+    "username",
+  ];
+
+  for (const k of CANDIDATES) {
+    const v = mmkvRead(k);
+    if (v && String(v).trim().length > 0) return String(v).trim();
+  }
+
+  // (Tuỳ chọn) nếu bạn có nơi khác lưu user, thêm ở đây
+  // Ví dụ đọc từ zustand store: try { return authStore.getState().username; } catch {}
+
+  return "__guest__"; // fallback
+}, []);
+
+  // helper tương thích các wrapper khác nhau
+  const mmkvRead = (k: string): string | undefined => {
+    try {
+      if (typeof mmkv.getString === "function") return mmkv.getString(k);
+      if (typeof mmkv.getItem === "function") return mmkv.getItem(k);
+      return undefined;
+    } catch { return undefined; }
+  };
+  const mmkvWrite = (k: string, v: string) => {
+    try {
+      if (typeof mmkv.set === "function") mmkv.set(k, v);
+      else if (typeof mmkv.setItem === "function") mmkv.setItem(k, v);
+    } catch {/* ignore */ }
+  };
+  const mmkvDel = (k: string) => {
+    try {
+      if (typeof mmkv.delete === "function") mmkv.delete(k);
+      else if (typeof mmkv.removeItem === "function") mmkv.removeItem(k);
+    } catch {/* ignore */ }
+  };
+
+  const jsonParse = <T,>(s: string | undefined, fallback: T): T => {
+    try { return s ? JSON.parse(s) as T : fallback; } catch { return fallback; }
+  };
+// ===== PERSIST *THEO ĐƠN* (scope theo master) =====
+// ===== PERSIST *THEO USER + THEO ĐƠN* =====
+const userKey = React.useMemo(() => {
+  const u = getCurrentUsername();
+  return (u || "__guest__").toLowerCase();
+}, [getCurrentUsername]);
+
+const persistScope = React.useMemo(() => {
+  // scope theo ĐƠN (giữ logic cũ)
+  const orderScope = (so && so.trim()) || (masterCode != null ? String(masterCode) : "__global__");
+  // thêm tiền tố theo USER
+  return `user.${userKey}.split.scope.${orderScope}`;
+}, [so, masterCode, userKey]);
+
+const scopedKey = React.useCallback((k: string) => `${persistScope}.${k}`, [persistScope]);
+
+const CACHE_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 72h
+// const CACHE_TTL_MS = 5 * 1000;
+
+const readS = React.useCallback((k: string) => {
+  return mmkvRead(scopedKey(k));
+}, [scopedKey]);
+
+const writeS = React.useCallback((k: string, v: string) => {
+  const key = scopedKey(k);
+  mmkvWrite(key, v);
+  try {
+    // lưu timestamp (ms) của lần ghi mới nhất
+    const tsKey = `${key}.ts`;
+    mmkvWrite(tsKey, String(Date.now()));
+  } catch { /* ignore */ }
+}, [scopedKey]);
+
+const delS = React.useCallback((k: string) => {
+  const key = scopedKey(k);
+  try { mmkvDel(key); } catch {}
+  try { mmkvDel(`${key}.ts`); } catch {}
+}, [scopedKey]);
+
+// helper: check nếu key scoped quá hạn -> xóa
+const purgeIfExpired = React.useCallback((k: string) => {
+  try {
+    const key = scopedKey(k);
+    const tsRaw = mmkvRead(`${key}.ts`);
+    if (!tsRaw) return false;
+    const ts = Number(tsRaw || 0);
+    if (!Number.isFinite(ts)) {
+      // không hợp lệ -> xóa luôn
+      mmkvDel(key);
+      mmkvDel(`${key}.ts`);
+      return true;
+    }
+    if (Date.now() - ts > CACHE_TTL_MS) {
+      mmkvDel(key);
+      mmkvDel(`${key}.ts`);
+      return true;
+    }
+  } catch { /* ignore */ }
+  return false;
+}, [scopedKey]);
+
+
+
+
   useEffect(() => {
     listRef.current = apis.GetListOrderMasterSplit;
     splitMasterRef.current = apis.GetOrderMasterSplit;
@@ -213,6 +347,76 @@ const SrcSplitDetail: React.FC = () => {
     listDetailRef.current = apis.GetListOrderDetail;
     updateDetailRef.current = apis.UpdateOrderDetail;
   }, [apis]);
+ const bootedScopesRef = useRef<Set<string>>(new Set());
+useEffect(() => {
+  const scope = persistScope;
+  if (bootedScopesRef.current.has(scope)) return;
+  bootedScopesRef.current.add(scope);
+  try {
+  Object.values(PERSIST_KEYS).forEach(k => {
+    purgeIfExpired(k);
+  });
+} catch { /* ignore */ }
+
+  // --- Migrate 1: từ key global cực cũ -> scoped theo "đơn" (đã có sẵn) ---
+  const migrateLegacyIfAny = () => {
+    const legacyItems   = mmkvRead(PERSIST_KEYS.ITEMS);
+    const legacyAccs    = mmkvRead(PERSIST_KEYS.ORDER_ACCS);
+    const legacyDetails = mmkvRead(PERSIST_KEYS.ORDER_DETAILS);
+    const legacyCodes   = mmkvRead(PERSIST_KEYS.ORDER_CODES);
+    const legacyCaseQty = mmkvRead(PERSIST_KEYS.CASE_QTY_BY_SO);
+
+    if (legacyItems)   { writeS(PERSIST_KEYS.ITEMS, legacyItems);   mmkvDel(PERSIST_KEYS.ITEMS); }
+    if (legacyAccs)    { writeS(PERSIST_KEYS.ORDER_ACCS, legacyAccs); mmkvDel(PERSIST_KEYS.ORDER_ACCS); }
+    if (legacyDetails) { writeS(PERSIST_KEYS.ORDER_DETAILS, legacyDetails); mmkvDel(PERSIST_KEYS.ORDER_DETAILS); }
+    if (legacyCodes)   { writeS(PERSIST_KEYS.ORDER_CODES, legacyCodes); mmkvDel(PERSIST_KEYS.ORDER_CODES); }
+    if (legacyCaseQty) { writeS(PERSIST_KEYS.CASE_QTY_BY_SO, legacyCaseQty); mmkvDel(PERSIST_KEYS.CASE_QTY_BY_SO); }
+  };
+
+  // --- Migrate 2: từ scoped THEO ĐƠN nhưng CHƯA CÓ USER -> scoped THEO USER + ĐƠN ---
+  const migrateOrderScopeToUserScopeIfAny = () => {
+    // Scope trước đây (không có userKey)
+    const orderScope = (so && so.trim()) || (masterCode != null ? String(masterCode) : "__global__");
+    const oldScopePrefix = `split.scope.${orderScope}`;
+    const oldScopedKey = (k: string) => `${oldScopePrefix}.${k}`;
+
+    const tryMove = (k: string) => {
+      const val = mmkvRead(oldScopedKey(k));
+      if (typeof val !== "undefined") {
+        // ghi vào scope mới (đã có userKey) rồi xoá key cũ
+        writeS(k, val);
+        mmkvDel(oldScopedKey(k));
+      }
+    };
+
+    tryMove(PERSIST_KEYS.ITEMS);
+    tryMove(PERSIST_KEYS.ORDER_ACCS);
+    tryMove(PERSIST_KEYS.ORDER_DETAILS);
+    tryMove(PERSIST_KEYS.ORDER_CODES);
+    tryMove(PERSIST_KEYS.CASE_QTY_BY_SO);
+  };
+
+  migrateLegacyIfAny();
+  migrateOrderScopeToUserScopeIfAny();
+
+  // Đọc cache cho scope hiện tại (đÃ THEO USER + ĐƠN)
+  const items = jsonParse<SplitItem[]>(readS(PERSIST_KEYS.ITEMS), []);
+  if (items.length) setSplitItems(items);
+
+  const accs = jsonParse<OrderAcc[]>(readS(PERSIST_KEYS.ORDER_ACCS), []);
+  if (accs.length) setOrderAccs(accs);
+
+  const details = jsonParse<Record<string, OrderDetailRow[]>>(readS(PERSIST_KEYS.ORDER_DETAILS), {});
+  if (Object.keys(details).length) setOrderDetails(details);
+
+  const codes = jsonParse<Record<string, number>>(readS(PERSIST_KEYS.ORDER_CODES), {});
+  if (Object.keys(codes).length) setOrderCodeBySO(codes);
+
+  const caseQty = jsonParse<Record<string, number>>(readS(PERSIST_KEYS.CASE_QTY_BY_SO), {});
+  if (Object.keys(caseQty).length) setCaseMaskQtyBySO(caseQty);
+}, [persistScope, readS, writeS, so, masterCode]);
+
+
 
   /* ===== Params ===== */
   const passedKey = useMemo(() => {
@@ -230,10 +434,8 @@ const SrcSplitDetail: React.FC = () => {
     const mine = rows.find((x) => x.IsMine === true);
     return mine ?? rows[0];
   }, [passedKey]);
-  
- const shouldShowSuccessGroup = showSuccess && (splitItems.length > 0 || allowEmptySuccessGroup);
 
-
+  const shouldShowSuccessGroup = showSuccess && (splitItems.length > 0 || allowEmptySuccessGroup);
 
   const bindFromApiItem = useCallback((x?: ApiOrder) => {
     if (!x) {
@@ -249,21 +451,21 @@ const SrcSplitDetail: React.FC = () => {
     setConfirmedQty(Number(x.ConfirmedQuantity ?? 0));
   }, []);
 
-const openDetailSheet = useCallback((order: OrderAcc, row: OrderDetailRow, rowIndex?: number) => {
-  setDetailContext({ so: order.so, clientName: order.clientName });
-  setDetailRow(row);
-  setSelectedOrderSO(order.so);
-  setSelectedItemKey(`${order.so}:${row.barcode}`);
-  if (typeof rowIndex === "number") {
-    setDetailIndexBySO(prev => ({ ...prev, [order.so]: rowIndex }));
-  } else {
-    // fallback: tự tìm index hiện tại nếu chưa có
-    const rows = orderDetails[order.so] ?? [];
-    const idx = rows.findIndex(r => r.barcode === row.barcode);
-    if (idx >= 0) setDetailIndexBySO(prev => ({ ...prev, [order.so]: idx }));
-  }
-  setDetailVisible(true);
-}, [orderDetails]);
+  const openDetailSheet = useCallback((order: OrderAcc, row: OrderDetailRow, rowIndex?: number) => {
+    setDetailContext({ so: order.so, clientName: order.clientName });
+    setDetailRow(row);
+    setSelectedOrderSO(order.so);
+    setSelectedItemKey(`${order.so}:${row.barcode}`);
+    if (typeof rowIndex === "number") {
+      setDetailIndexBySO(prev => ({ ...prev, [order.so]: rowIndex }));
+    } else {
+      // fallback: tự tìm index hiện tại nếu chưa có
+      const rows = orderDetails[order.so] ?? [];
+      const idx = rows.findIndex(r => r.barcode === row.barcode);
+      if (idx >= 0) setDetailIndexBySO(prev => ({ ...prev, [order.so]: idx }));
+    }
+    setDetailVisible(true);
+  }, [orderDetails]);
 
 
 
@@ -273,11 +475,11 @@ const openDetailSheet = useCallback((order: OrderAcc, row: OrderDetailRow, rowIn
     setDetailRow(null);
 
     // mở overlay ScanActionBox với SuccessGroup
-    setScanMode("split");        // đảm bảo không ở orderSplit
-    setShowScanBox(true);        // hiển thị overlay
-    setShowSuccess(true);        // bật nhóm nút SuccessGroup
-    setIsFocusLocation(false);   // không focus input
-    setLocationCode("");         // clear input
+    setScanMode("split");        
+    setShowScanBox(true);        
+    setShowSuccess(true);        
+    setIsFocusLocation(false);   
+    setLocationCode("");         
 
     // reset bước replaceBox nếu có
     setRbStep2(false);
@@ -286,206 +488,332 @@ const openDetailSheet = useCallback((order: OrderAcc, row: OrderDetailRow, rowIn
     setRbCurrentMask("");
   }, []);
 
- // --- helpers giữ nguyên ---
-const typeOf = (v: any) =>
-  Number(v?.TypeData ?? v?.Typedata ?? v?.TypeDataID ?? v?.TypeDataId ?? 0);
+  // --- helpers giữ nguyên ---
+  const typeOf = (v: any) =>
+    Number(v?.TypeData ?? v?.Typedata ?? v?.TypeDataID ?? v?.TypeDataId ?? 0);
 
-const keyOf = (id: string | number, t: number) => `${String(id)}::${t}`;
+  const keyOf = (id: string | number, t: number) => `${String(id)}::${t}`;
 
-const sameType = (apiItem: any, typedataLocal?: number) =>
-  typeOf(apiItem) === Number(typedataLocal);
+  const sameType = (apiItem: any, typedataLocal?: number) =>
+    typeOf(apiItem) === Number(typedataLocal);
 
-// --- main builder ---
-const buildOrderDetailRows = useCallback(
-  (apiItems: ApiOrderDetail[], localSplit: SplitItem[], canExtra: boolean): OrderDetailRow[] => {
-    const apiByBarcodeType = new Map<string, ApiOrderDetail>();
-    const apiByCOType = new Map<string, ApiOrderDetail>();
+  // --- main builder ---
+  const buildOrderDetailRows = useCallback(
+    (apiItems: ApiOrderDetail[], localSplit: SplitItem[], canExtra: boolean): OrderDetailRow[] => {
+      const apiByBarcodeType = new Map<string, ApiOrderDetail>();
+      const apiByCOType = new Map<string, ApiOrderDetail>();
 
-    apiItems.forEach(it => {
-      const t = typeOf(it);
-      const bc = String(it.Barcode ?? "");
-      const co = String(it.COProduct ?? "");
-      if (bc) apiByBarcodeType.set(keyOf(bc, t), it);
-      if (co) apiByCOType.set(keyOf(co, t), it);
-    });
+      apiItems.forEach(it => {
+        const t = typeOf(it);
+        const bc = String(it.Barcode ?? "");
+        const co = String(it.COProduct ?? "");
+        if (bc) apiByBarcodeType.set(keyOf(bc, t), it);
+        if (co) apiByCOType.set(keyOf(co, t), it);
+      });
 
-    const pickApiHit = (ls: SplitItem): ApiOrderDetail | null => {
-      const tLocal = Number(ls.typedata ?? 0);
-      const bc = String(ls.barcode ?? "");
-      const co = String(ls.coProduct ?? "");
-      if (bc) {
-        const hit = apiByBarcodeType.get(keyOf(bc, tLocal));
-        if (hit && sameType(hit, tLocal)) return hit;
-      }
-      if (co) {
-        const hit = apiByCOType.get(keyOf(co, tLocal));
-        if (hit && sameType(hit, tLocal)) return hit;
-      }
-      return null;
-    };
+      const pickApiHit = (ls: SplitItem): ApiOrderDetail | null => {
+        const tLocal = Number(ls.typedata ?? 0);
+        const bc = String(ls.barcode ?? "");
+        const co = String(ls.coProduct ?? "");
+        if (bc) {
+          const hit = apiByBarcodeType.get(keyOf(bc, tLocal));
+          if (hit && sameType(hit, tLocal)) return hit;
+        }
+        if (co) {
+          const hit = apiByCOType.get(keyOf(co, tLocal));
+          if (hit && sameType(hit, tLocal)) return hit;
+        }
+        return null;
+      };
 
-    // ===== CASE 1: allowExtra = true =====
-    if (canExtra) {
-      return (localSplit || [])
-        .map(ls => {
-          const tLocal = Number(ls.typedata ?? 0);
-          const hit = pickApiHit(ls);
+      // ===== CASE 1: allowExtra = true =====
+      if (canExtra) {
+        return (localSplit || [])
+          .map(ls => {
+            const tLocal = Number(ls.typedata ?? 0);
+            const hit = pickApiHit(ls);
 
-          // Không có hit:
-          // - Nếu typedata=2 (ngoài đơn) => VẪN bind theo local
-          // - Nếu typedata!=2 => bỏ qua
-          if (!hit) {
-            if (tLocal !== 2) return null;
+            // Không có hit:
+            // - Nếu typedata=2 (ngoài đơn) => VẪN bind theo local
+            // - Nếu typedata!=2 => bỏ qua
+            if (!hit) {
+              if (tLocal !== 2) return null;
 
-            const barcode = String(ls.barcode ?? "").trim();
-            if (!barcode) return null;
+              const barcode = String(ls.barcode ?? "").trim();
+              if (!barcode) return null;
 
+              return {
+                code: Number(ls.code ?? 0),
+                barcode,
+                productName: String(ls.productName ?? ""),
+                imageThumb: ls.imageThumb,
+                confirmedQty: Number(ls.orderQty ?? 0),
+                remainQty: Number(ls.remainQty ?? 0),
+                quantity: Number(ls.orderQty ?? 0),
+                isExtra: true,
+                isNew: true,
+                coProduct: ls.coProduct,
+                typeData: 2,
+              } as OrderDetailRow;
+            }
+
+            // Có hit đúng (barcode/CO + typedata) => bind theo API
             return {
-              code: Number(ls.code ?? 0),
-              barcode,
-              productName: String(ls.productName ?? ""),
-              imageThumb: ls.imageThumb,
-              confirmedQty: Number(ls.orderQty ?? 0),
-              remainQty: Number(ls.remainQty ?? 0),
-              quantity: Number(ls.orderQty ?? 0),
-              isExtra: true,
-              isNew: true,
-              coProduct: ls.coProduct,
-              typeData: 2,
+              code: Number(ls.code ?? hit.Code ?? 0),
+              barcode: String(ls.barcode ?? hit.Barcode ?? ""),
+              productName: String(ls.productName ?? hit.ProductName ?? ""),
+              imageThumb: ls.imageThumb ?? hit.ImageThumb,
+              confirmedQty: Number(hit.ConfirmedQuantity ?? ls.orderQty ?? 0),
+              remainQty: Number(hit.RemainQuantity ?? ls.remainQty ?? 0),
+              quantity: Number(hit.Quantity ?? ls.orderQty ?? 0),
+              isExtra: tLocal === 2,
+              isNew: tLocal === 2,
+              coProduct: ls.coProduct ?? hit.COProduct,
+              typeData: tLocal,
             } as OrderDetailRow;
-          }
+          })
+          .filter(Boolean) as OrderDetailRow[];
+      }
 
-          // Có hit đúng (barcode/CO + typedata) => bind theo API
+      // ===== CASE 2: giữ nguyên =====
+      const rows: OrderDetailRow[] = (localSplit || [])
+        .filter(ls => Number(ls.typedata ?? 0) !== 2)
+        .map(ls => {
+          const hit = pickApiHit(ls);
+          if (!hit) return null;
+          const tLocal = Number(ls.typedata ?? typeOf(hit) ?? 1);
           return {
-            code: Number(ls.code ?? hit.Code ?? 0),
-            barcode: String(ls.barcode ?? hit.Barcode ?? ""),
-            productName: String(ls.productName ?? hit.ProductName ?? ""),
-            imageThumb: ls.imageThumb ?? hit.ImageThumb,
-            confirmedQty: Number(hit.ConfirmedQuantity ?? ls.orderQty ?? 0),
-            remainQty: Number(hit.RemainQuantity ?? ls.remainQty ?? 0),
-            quantity: Number(hit.Quantity ?? ls.orderQty ?? 0),
-            isExtra: tLocal === 2,
-            isNew: tLocal === 2,
-            coProduct: ls.coProduct ?? hit.COProduct,
+            code: Number(hit?.Code ?? ls.code ?? 0),
+            barcode: String(hit?.Barcode ?? ls.barcode ?? ""),
+            productName: String(hit?.ProductName ?? ls.productName ?? ""),
+            imageThumb: hit?.ImageThumb ?? ls.imageThumb,
+            confirmedQty: Number(hit?.ConfirmedQuantity ?? ls.orderQty ?? 0),
+            remainQty: Number(hit?.RemainQuantity ?? ls.remainQty ?? 0),
+            quantity: Number(hit?.Quantity ?? ls.orderQty ?? 0),
+            isExtra: false,
+            isNew: false,
+            coProduct: hit?.COProduct ?? ls.coProduct,
             typeData: tLocal,
           } as OrderDetailRow;
         })
         .filter(Boolean) as OrderDetailRow[];
-    }
 
-    // ===== CASE 2: giữ nguyên =====
-    const rows: OrderDetailRow[] = (localSplit || [])
-      .filter(ls => Number(ls.typedata ?? 0) !== 2)
-      .map(ls => {
-        const hit = pickApiHit(ls);
-        if (!hit) return null;
-        const tLocal = Number(ls.typedata ?? typeOf(hit) ?? 1);
-        return {
-          code: Number(hit?.Code ?? ls.code ?? 0),
-          barcode: String(hit?.Barcode ?? ls.barcode ?? ""),
-          productName: String(hit?.ProductName ?? ls.productName ?? ""),
-          imageThumb: hit?.ImageThumb ?? ls.imageThumb,
-          confirmedQty: Number(hit?.ConfirmedQuantity ?? ls.orderQty ?? 0),
-          remainQty: Number(hit?.RemainQuantity ?? ls.remainQty ?? 0),
-          quantity: Number(hit?.Quantity ?? ls.orderQty ?? 0),
-          isExtra: false,
-          isNew: false,
-          coProduct: hit?.COProduct ?? ls.coProduct,
-          typeData: tLocal,
-        } as OrderDetailRow;
-      })
-      .filter(Boolean) as OrderDetailRow[];
-
-    return rows;
-  },
-  []
-);
+      return rows;
+    },
+    []
+  );
 
 
-// đếm tất cả SKU của đơn theo list chi tiết đang render
-const skuCountFor = useCallback((soKey: string) => {
-  return (orderDetails[soKey]?.length ?? 0);
-}, [orderDetails]);
+  // đếm tất cả SKU của đơn theo list chi tiết đang render
+  const skuCountFor = useCallback((soKey: string) => {
+    return (orderDetails[soKey]?.length ?? 0);
+  }, [orderDetails]);
 
-// (tuỳ chọn) nếu muốn “SKU cần chia” (còn Remain > 0)
-const skuRemainCountFor = useCallback((soKey: string) => {
-  const rows = orderDetails[soKey] ?? [];
-  return rows.filter(r => Number(r.remainQty) > 0).length;
-}, [orderDetails]);
+  // (tuỳ chọn) nếu muốn “SKU cần chia” (còn Remain > 0)
+  const skuRemainCountFor = useCallback((soKey: string) => {
+    const rows = orderDetails[soKey] ?? [];
+    return rows.filter(r => Number(r.remainQty) > 0).length;
+  }, [orderDetails]);
 
-const refreshOrderDetails = useCallback(
-  async (soKey?: string): Promise<OrderDetailRow[] | undefined> => {
+  const refreshOrderDetails = useCallback(async (soKey?: string) => {
     setRefreshing(true);
     try {
-      if (soKey) {
-        // refresh đúng 1 đơn theo childCode
-        const childCode = orderCodeBySO[soKey];
+      const refreshOne = async (soK: string) => {
+        let childCode = orderCodeBySO[soK];
+
+        if (!Number.isFinite(childCode)) {
+          try {
+            const resChild: any = await childRef.current?.fetchData?.({ SO: soK, ParentID: masterCode });
+            const objChild = unwrapApiFirst(resChild);
+            const code = Number(objChild?.Code);
+            if (Number.isFinite(code)) {
+              childCode = code;
+              setOrderCodeBySO(prev => ({ ...prev, [soK]: code })); // cache lại
+            }
+          } catch {/* ignore */ }
+        }
+
         if (!Number.isFinite(childCode)) return;
-        listDetailRef
+
         const listRes: any = await listDetailRef.current?.fetchData?.({ SO: childCode });
         const apiItems = unwrapApiArray(listRes) as ApiOrderDetail[];
-
         const rows = buildOrderDetailRows(apiItems, splitItems, !!allowExtra);
-        setOrderDetails(prev => ({ ...prev, [soKey]: rows }));
-        return rows; 
-      } else {
-        // Kéo-to-refresh: refresh tất cả đơn theo childCode từng đơn
-        const pairs = await Promise.all(
-          orderAccs.map(async o => {
-            const childCode = orderCodeBySO[o.so];
-            if (!Number.isFinite(childCode)) return null;
-            const listRes: any = await listDetailRef.current?.fetchData?.({ SO: childCode });
-            const apiItems = unwrapApiArray(listRes) as ApiOrderDetail[];
-            const rows = buildOrderDetailRows(apiItems, splitItems, !!allowExtra);
-            return [o.so, rows] as const;
-          })
-        );
+        setOrderDetails(prev => ({ ...prev, [soK]: rows }));
+        return rows;
+      };
 
-        setOrderDetails(prev => {
-          const next = { ...prev };
-          pairs.forEach(p => {
-            if (p) {
-              const [soK, rows] = p;
-              next[soK] = rows;
-            }
-          });
-          return next;
-        });
+      if (soKey) {
+        return await refreshOne(soKey);
+      } else {
+        const pairs = await Promise.all(orderAccs.map(async o => {
+          await refreshOne(o.so);
+          return null;
+        }));
+        return undefined;
       }
     } finally {
       setRefreshing(false);
     }
-  },
-  [orderAccs, orderCodeBySO, listDetailRef, buildOrderDetailRows, splitItems, allowExtra]
-);
-// Giữ bản tham chiếu ổn định để dùng trong useEffect khác
-const refreshOrderDetailsRef = useRef<typeof refreshOrderDetails>();
-useEffect(() => {
-  refreshOrderDetailsRef.current = refreshOrderDetails;
-}, [refreshOrderDetails]);
+  }, [orderAccs, orderCodeBySO, listDetailRef, buildOrderDetailRows, splitItems, allowExtra, childRef, masterCode]);
 
-// (tuỳ bạn) xử lý submit “số lượng chia”
+  // Giữ bản tham chiếu ổn định để dùng trong useEffect khác
+  const refreshOrderDetailsRef = useRef<typeof refreshOrderDetails>();
+  useEffect(() => {
+    refreshOrderDetailsRef.current = refreshOrderDetails;
+  }, [refreshOrderDetails]);
+
 const submitSplitQty = useCallback(async (qty: number) => {
   if (!detailRow || !detailContext?.so) return;
+
+  // 1) Parse & context
+  const qtyNum = Math.trunc(Number(qty));
+  if (!Number.isFinite(qtyNum)) {
+    showToast("Số lượng không hợp lệ.", ENumToastType.ERROR);
+    return;
+  }
 
   const soKey = detailContext.so;
   const childCode = orderCodeBySO[soKey];
   const caseMask = (orderAccs.find(x => x.so === soKey)?.mask) || "";
+  const caseQtyRaw = caseMaskQtyBySO[soKey];
+  const caseQty = Number.isFinite(Number(caseQtyRaw)) && Number(caseQtyRaw) > 0 ? Number(caseQtyRaw) : 1;
+
+  // TypeData: 2 = hàng ngoài đơn (extra) -> không chặn bởi remain/confirmed
+  const typeDataNum = Number(detailRow.typeData ?? (detailRow.isExtra ? 2 : 1));
+  const isExtraType = typeDataNum === 2;
 
   if (!childCode) {
     const m = "Không tìm thấy Code đơn con để cập nhật.";
-    setErrorMsg(m);
-    showToast(m, ENumToastType.ERROR);
+    setErrorMsg(m); showToast(m, ENumToastType.ERROR);
     return;
   }
-  if (!caseMask)  {
+  if (!caseMask) {
     const m = "Chưa xác định được mã thùng (CaseMask) của đơn.";
-    setErrorMsg(m);
-    showToast(m, ENumToastType.ERROR);
+    setErrorMsg(m); showToast(m, ENumToastType.ERROR);
     return;
   }
 
-  // DTO: tránh gửi COProduct = null
+  // ZERO branch
+  if (qtyNum === 0) {
+    const dtoZero: any = {
+      Code: detailRow.code,
+      Barcode: detailRow.barcode,
+      ProductName: detailRow.productName,
+      CaseMask: caseMask,
+      ListCaseMask: [caseMask],
+      PickStrategy: null,
+      SO: childCode,
+      Quantity: 0,
+      CaseMaskQuantity: caseQty,
+      ImageThumb: detailRow.imageThumb,
+      TypeData: typeDataNum,
+    };
+    if (detailRow.coProduct != null && detailRow.coProduct !== "" && Number.isFinite(Number(detailRow.coProduct))) {
+      dtoZero.COProduct = Number(detailRow.coProduct);
+    }
+
+    try {
+      setIsSubmitting(true);
+      const resUpd: any = await updateDetailRef.current?.fetchData?.(dtoZero);
+      if (!apiOK(resUpd)) {
+        const m = extractErrorString(resUpd, "Cập nhật số lượng thất bại.");
+        setErrorMsg(m); showToast(m, ENumToastType.ERROR);
+          return false;
+
+      }
+      
+      showToast(`Đã gửi chia  0 cho ${detailRow.productName}`, ENumToastType.SUCCESS);
+
+      const rows = await refreshOrderDetails(soKey);
+      await refreshSplitAccordionByAPI();
+      if (!rows || rows.length === 0) {
+        setDetailVisible(false);
+        setShowScanBox(true);
+        setShowSuccess(true);
+      } else {
+        // logic tìm next unchanged (giữ nguyên từ code cũ)
+        const curIdx =
+          detailIndexBySO[soKey] ??
+          rows.findIndex(r => r.barcode === detailRow.barcode);
+
+        const isSelectable = (r: OrderDetailRow) => {
+          const confirmed = Number(r.confirmedQty ?? 0);
+          const remain = Number(r.remainQty ?? 0);
+          return confirmed === remain;
+        };
+
+        let nextIdx = curIdx + 1;
+        while (nextIdx < rows.length && !isSelectable(rows[nextIdx])) {
+          nextIdx++;
+        }
+
+        if (nextIdx >= rows.length) {
+          nextIdx = 0;
+          while (nextIdx < curIdx && !isSelectable(rows[nextIdx])) {
+            nextIdx++;
+          }
+          if (nextIdx >= curIdx) nextIdx = -1;
+        }
+
+        if (nextIdx === -1) {
+          setDetailVisible(false);
+          setShowScanBox(true);
+          setShowSuccess(true);
+        } else {
+          const nextRow = rows[nextIdx];
+          const ord = orderAccs.find(o => o.so === soKey);
+          if (ord) {
+            setOrderAccs(prev => prev.map(x => ({ ...x, expanded: x.so === soKey })));
+            setSelectedItemKey(`${soKey}:${nextRow.barcode}`);
+            setDetailIndexBySO(prev => ({ ...prev, [soKey]: nextIdx }));
+            setDetailRow(nextRow);
+          }
+        }
+      }
+      return true;
+    } finally {
+      setIsSubmitting(false);
+    }
+
+  }
+
+  // Lấy remain thực tế (có thể âm). TypeData: 2 = extra -> không chặn
+  const remainNow = Number(detailRow.remainQty) || 0;
+  const confirmedAbs = Math.max(0, Number(detailRow.confirmedQty) || 0);
+
+  // **CHÍNH**: nếu không phải extra thì kiểm tra với remainQty (không cho nhập lớn hơn remain)
+   // **CHÍNH**: nếu không phải extra thì kiểm tra với remainQty (không cho nhập lớn hơn remain)
+  if (!isExtraType && qtyNum > remainNow) {
+    const m = `Số lượng phải NHỎ HƠN HOẶC BẰNG SL còn lại (${remainNow}).`;
+    setErrorMsg(m);
+    showToast(m, ENumToastType.ERROR);
+
+    // Reset trạng thái gửi để UI không "mắc kẹt" (nếu caller phụ thuộc)
+    setIsSubmitting(false);
+
+    // Giữ nguyên sheet / selection — đảm bảo focus, user có thể sửa
+    setDetailVisible(true);
+    setSelectedItemKey(prev => prev ?? `${detailContext?.so}:${detailRow.barcode}`);
+
+    // (tùy chọn) bật focus vào ô nhập bên trong sheet nếu bạn có callback để focus:
+    // setIsFocusCaseQty(true); // nếu sheet dùng biến này
+
+    return false; // caller nên kiểm tra kết quả này
+  }
+
+
+  if (isExtraType) {
+    // nhẹ nhàng cảnh báo (tuỳ chọn)
+    showToast(`Sản phẩm ngoài đơn — sẽ chia = ${qtyNum}.`, ENumToastType.INFO);
+  }
+
+  // ---- CHÍNH: gửi đúng số lượng nhập (không cộng dồn)
+  let quantityToSend = qtyNum;
+  if (!isExtraType) {
+    // clamp theo remain thực tế (remainNow)
+    quantityToSend = Math.min(remainNow, quantityToSend);
+  }
+
   const dto: any = {
     Code: detailRow.code,
     Barcode: detailRow.barcode,
@@ -494,101 +822,159 @@ const submitSplitQty = useCallback(async (qty: number) => {
     ListCaseMask: [caseMask],
     PickStrategy: null,
     SO: childCode,
-    Quantity: Number(qty) || 0,
-    PickedQuantity: Number(qty) || 0,
+    Quantity: quantityToSend,
+    CaseMaskQuantity: caseQty,
+    PickedQuantity: quantityToSend,
     ImageThumb: detailRow.imageThumb,
-    TypeData: detailRow.typeData ?? (detailRow.isExtra ? 2 : 1),
+    TypeData: typeDataNum,
   };
-  if (detailRow.coProduct != null && detailRow.coProduct !== "") {
+  if (detailRow.coProduct != null && detailRow.coProduct !== "" && Number.isFinite(Number(detailRow.coProduct))) {
     dto.COProduct = Number(detailRow.coProduct);
   }
 
   try {
     setIsSubmitting(true);
+
     const resUpd: any = await updateDetailRef.current?.fetchData?.(dto);
 
-    // (optional) bind tạm vào sheet nếu backend trả về detail mới
     const updated = unwrapApiFirst(resUpd);
+    const fallbackRemain = !isExtraType ? Math.max(0, confirmedAbs - quantityToSend) : Number(detailRow.remainQty) || 0;
+
     if (updated) {
       setDetailRow(r => r ? {
         ...r,
         confirmedQty: Number(updated.ConfirmedQuantity ?? r.confirmedQty),
-        remainQty:    Number(updated.RemainQuantity   ?? r.remainQty),
-        quantity:     Number(updated.Quantity        ?? r.quantity),
-        coProduct:    updated.COProduct ?? r.coProduct,
-        typeData:     Number(updated.TypeData ?? r.typeData),
+        remainQty: Number(
+          typeof updated.RemainQuantity !== "undefined"
+            ? updated.RemainQuantity
+            : fallbackRemain
+        ),
+        quantity: Number(updated.Quantity ?? quantityToSend),
+        coProduct: updated.COProduct ?? r.coProduct,
+        typeData: Number(updated.TypeData ?? r.typeData ?? typeDataNum),
       } : r);
     }
 
-    // ---- kiểm tra kết quả API ----
     if (!apiOK(resUpd)) {
       const m = extractErrorString(resUpd, "Cập nhật số lượng thất bại.");
-      setErrorMsg(m);
-      showToast(m, ENumToastType.ERROR);
+      setErrorMsg(m); showToast(m, ENumToastType.ERROR);
       return;
     }
 
-    showToast(`Đã chia ${qty} cho ${detailRow.productName}`, ENumToastType.SUCCESS);
+    showToast(`Đã gửi chia = ${quantityToSend} cho ${detailRow.productName}`, ENumToastType.SUCCESS);
 
-    // 🔧 TRỪ NGAY Ở "DANH SÁCH SẢN PHẨM CHIA HÀNG" (splitItems)
-    // 🔧 TRỪ NGAY Ở "DANH SÁCH SẢN PHẨM CHIA HÀNG"
-const qtyNum = Number(qty) || 0;
-setSplitItems(prev =>
-  prev.map(it => {
-    const sameBarcode = it.barcode.trim() === String(detailRow.barcode || "").trim();
-    const sameType    = Number(it.typedata ?? 0) === Number(detailRow.typeData ?? (detailRow.isExtra ? 2 : 1));
-    const sameCo      = String(it.coProduct ?? "") === String(detailRow.coProduct ?? "");
-    if (!(sameBarcode && sameType && sameCo)) return it;
-
-    const baseRemain = Number.isFinite(Number(it.remainQty))
-      ? Number(it.remainQty)                 
-      : Number(it.orderQty || 0);           
-
-    return { ...it, remainQty: baseRemain - qtyNum }; 
-  })
-);
-
-
- setDetailRow(r => {
-  if (!r) return r;
-  const newRemain = (Number(r.remainQty) || 0) - qtyNum;   
-  const newPicked = (Number(r.quantity)   || 0) + qtyNum;
-  return { ...r, remainQty: newRemain, quantity: newPicked };
-});
+    // ensure local reflect
+    setDetailRow(r => {
+      if (!r) return r;
+      const newRemain = !isExtraType ? Math.max(0, confirmedAbs - quantityToSend) : r.remainQty;
+      return { ...r, remainQty: newRemain, quantity: quantityToSend };
+    });
 
     const rows = await refreshOrderDetails(soKey);
+
     if (!rows || rows.length === 0) {
       setDetailVisible(false);
       setShowScanBox(true);
       setShowSuccess(true);
-      return;
+    } else {
+      const curIdx =
+        detailIndexBySO[soKey] ??
+        rows.findIndex(r => r.barcode === detailRow.barcode);
+
+      let nextIdx = curIdx + 1;
+      while (nextIdx < rows.length && (Number(rows[nextIdx].remainQty) <= 0)) {
+        nextIdx++;
+      }
+
+      if (nextIdx >= rows.length) {
+        setDetailVisible(false);
+        setShowScanBox(true);
+        setShowSuccess(true);
+      } else {
+        const nextRow = rows[nextIdx];
+        const ord = orderAccs.find(o => o.so === soKey);
+        if (ord) {
+          setOrderAccs(prev => prev.map(x => ({ ...x, expanded: x.so === soKey })));
+          setSelectedItemKey(`${soKey}:${nextRow.barcode}`);
+          setDetailIndexBySO(prev => ({ ...prev, [soKey]: nextIdx }));
+          setDetailRow(nextRow);
+        }
+      }
     }
 
-    const curIdx =
-      detailIndexBySO[soKey] ??
-      rows.findIndex(r => r.barcode === detailRow.barcode);
-
-    const nextIdx = curIdx + 1;
-
-    if (nextIdx >= rows.length) {
-      setDetailVisible(false);
-      setShowScanBox(true);
-      setShowSuccess(true);
-      return;
+    // refresh split accordion items (giữ logic cũ)
+    let soForBarcode: number | undefined;
+    if (Number.isFinite(Number(masterCode))) {
+      try {
+        const resMaster: any = await splitMasterRef.current?.fetchData?.({ Code: Number(masterCode) });
+        const objMaster = unwrapApiFirst(resMaster);
+        const code = Number(objMaster?.Code);
+        if (Number.isFinite(code)) soForBarcode = code;
+      } catch { /* ignore */ }
     }
+    if (Number.isFinite(soForBarcode)) {
+      const curr = [...splitItems];
+      const refreshed = await Promise.all(
+        curr.map(async (it) => {
+          try {
+            const res: any = await detailRef.current?.fetchData?.({ Barcode: it.barcode, SO: Number(soForBarcode) });
+            const ok =
+              res?.StatusCode === 0 ||
+              res?.isSuccess === true ||
+              res?.Success === true ||
+              typeof res?.StatusCode === "undefined";
+            const obj = unwrapApiFirst(res);
+            if (!ok || !obj) return it;
 
-    const nextRow = rows[nextIdx];
-    const ord = orderAccs.find(o => o.so === soKey);
-    if (ord) {
-      setOrderAccs(prev => prev.map(x => ({ ...x, expanded: x.so === soKey })));
-      setSelectedItemKey(`${soKey}:${nextRow.barcode}`);
-      setDetailIndexBySO(prev => ({ ...prev, [soKey]: nextIdx }));
-      setDetailRow(nextRow); 
+            const confirmed = Number(obj?.ConfirmedQuantity ?? obj?.Quantity ?? 0);
+            const remain = Number.isFinite(Number(obj?.RemainQuantity))
+              ? Number(obj?.RemainQuantity)
+              : (typeof it.remainQty === "number"
+                  ? it.remainQty
+                  : Math.max(0, confirmed - (Number(obj?.Quantity) || 0)));
+
+            return {
+              ...it,
+              productName: String(obj?.ProductName ?? it.productName ?? ""),
+              imageThumb: obj?.ImageThumb ?? it.imageThumb,
+              orderQty: confirmed,
+              remainQty: remain,
+            } as SplitItem;
+          } catch {
+            return it;
+          }
+        })
+      );
+      setSplitItems(refreshed);
     }
   } finally {
     setIsSubmitting(false);
   }
-}, [detailRow, detailContext?.so, orderAccs, orderCodeBySO, refreshOrderDetails, openDetailSheet]);
+}, [
+  detailRow,
+  detailContext?.so,
+  orderAccs,
+  orderCodeBySO,
+  caseMaskQtyBySO,
+  splitItems,
+  masterCode,
+  updateDetailRef,
+  refreshOrderDetails,
+  splitMasterRef,
+  detailRef,
+  setSplitItems,
+  setDetailRow,
+  setIsSubmitting,
+  setErrorMsg,
+  setDetailVisible,
+  setShowScanBox,
+  setShowSuccess,
+  detailIndexBySO,
+  setOrderAccs,
+  setSelectedItemKey,
+  setDetailIndexBySO,
+  showToast,
+]);
 
 
 
@@ -627,6 +1013,9 @@ setSplitItems(prev =>
   /* ===== Load Master ===== */
   const fetchInfo = useCallback(async () => {
     try {
+      // NEW
+      setPageLoading(true);
+
       const res: any = await listRef.current?.fetchData?.({ filter: FILTER });
       const rows: ApiOrder[] =
         (res?.StatusCode === 0 && Array.isArray(res?.ObjectReturn))
@@ -637,21 +1026,26 @@ setSplitItems(prev =>
       bindFromApiItem(pickRecord(rows));
     } catch {
       bindFromApiItem(undefined);
+    } finally {
+      // NEW
+      setPageLoading(false);
     }
   }, [pickRecord, bindFromApiItem]);
+
+
   useEffect(() => { fetchInfo(); }, [fetchInfo]);
 
   /* ===== Handlers ===== */
   const handleBack = useCallback(() => {
-   if (scanMode === "orderSplit") {
-     setScanMode("split");    
-     setShowScanBox(true);     
-     setShowSuccess(true);
- setAllowEmptySuccessGroup(true);     
- setLocationCode("");
- setIsFocusLocation(false);
-     return true;
-   }
+    if (scanMode === "orderSplit") {
+      setScanMode("split");
+      setShowScanBox(true);
+      setShowSuccess(true);
+      setAllowEmptySuccessGroup(true);
+      setLocationCode("");
+      setIsFocusLocation(false);
+      return true;
+    }
 
     if (showScanBox) {
       setShowScanBox(false);
@@ -660,35 +1054,82 @@ setSplitItems(prev =>
     }
     navigation.goBack();
     return true;
-}, [navigation, showScanBox, scanMode, splitItems.length]);
+  }, [navigation, showScanBox, scanMode, splitItems.length]);
 
   const openClearDialog = useCallback(() => setShowClearDlg(true), []);
   const confirmClearProducts = useCallback(() => {
+    // Xóa sản phẩm
     setSplitItems([]);
+    setExpandSplitItems(false);
+
+    // Xóa luôn đơn & chi tiết
+    setOrderAccs([]);
+    setOrderDetails({});
+    setOrderCodeBySO({});
+    setCaseMaskQtyBySO({});
+
+    delS(PERSIST_KEYS.ITEMS);
+    delS(PERSIST_KEYS.ORDER_ACCS);
+    delS(PERSIST_KEYS.ORDER_DETAILS);
+    delS(PERSIST_KEYS.ORDER_CODES);
+    delS(PERSIST_KEYS.CASE_QTY_BY_SO);
+
+
+    setSelectedItemKey(null);
+    setDetailVisible(false);
+
+    // Reset scan
     setShowSuccess(false);
     setScanMode("split");
     setShowScanBox(true);
     setLocationCode("");
     setIsFocusLocation(true);
+
     setShowClearDlg(false);
   }, []);
-  const goToNextInSheet = useCallback(() => {
+
+
+// --- helper: tìm index sản phẩm chưa chia tiếp theo (có remainQty > 0)
+// trả về -1 nếu không tìm thấy
+// TÌM item kế tiếp để nhảy: nhảy nếu confirmedQty === remainQty (bao gồm =0).
+// Không loại item extra ở đây — extra cũng đủ điều kiện nếu confirmed === remain.
+const findNextUnfilledIndex = useCallback((rows: OrderDetailRow[], startIdx: number) => {
+  if (!Array.isArray(rows) || rows.length === 0) return -1;
+  const n = rows.length;
+
+  const isSelectable = (r: OrderDetailRow) => {
+    const confirmed = Number(r.confirmedQty ?? 0);
+    const remain = Number(r.remainQty ?? 0);
+    return confirmed === remain;
+  };
+
+  // 1) tìm từ startIdx + 1 tới cuối
+  for (let i = startIdx + 1; i < n; i++) {
+    if (isSelectable(rows[i])) return i;
+  }
+  // 2) wrap: tìm từ 0 tới startIdx - 1
+  for (let i = 0; i < startIdx; i++) {
+    if (isSelectable(rows[i])) return i;
+  }
+  return -1;
+}, []);
+
+
+// --- SỬA goToNextInSheet để dùng helper (và không duplicate logic) ---
+const goToNextInSheet = useCallback(() => {
   if (!detailRow || !detailContext?.so) return;
   const soKey = detailContext.so;
   const rows = orderDetails[soKey] ?? [];
-  if (rows.length === 0) return;
+  if (!rows || rows.length === 0) return;
 
-  const curIdx = (detailIndexBySO[soKey] ?? rows.findIndex(r => r.barcode === detailRow.barcode));
-  let nextIdx = curIdx + 1;
+  const curIdx = detailIndexBySO[soKey] ?? rows.findIndex(r => r.barcode === detailRow.barcode);
+  if (curIdx < 0) return;
 
-  while (nextIdx < rows.length && (Number(rows[nextIdx].remainQty) <= 0)) {
-    nextIdx++;
-  }
+  const nextIdx = findNextUnfilledIndex(rows, curIdx);
 
-  if (nextIdx >= rows.length) {
-    // đã tới cuối list => dừng hẳn, KHÔNG mở lại item đầu
-    //  show toast hoặc disable nút Next
-    // showToast("Đã đến sản phẩm cuối cùng", ENumToastType.INFO);
+  if (nextIdx === -1) {
+    // không còn sản phẩm cần chia
+    // giữ nguyên hành vi hiện tại: không làm gì (hoặc đóng sheet theo UX mong muốn)
     return;
   }
 
@@ -698,9 +1139,10 @@ setSplitItems(prev =>
 
   setOrderAccs(prev => prev.map(x => ({ ...x, expanded: x.so === soKey })));
   setSelectedItemKey(`${soKey}:${nextRow.barcode}`);
-  setDetailIndexBySO(prev => ({ ...prev, [soKey]: nextIdx }));  
+  setDetailIndexBySO(prev => ({ ...prev, [soKey]: nextIdx }));
   setDetailRow(nextRow);
-}, [detailRow, detailContext?.so, orderDetails, detailIndexBySO, orderAccs]);
+}, [detailRow, detailContext?.so, orderDetails, detailIndexBySO, orderAccs, findNextUnfilledIndex]);
+
 
   const hasCaseMask = (v: any) => v != null && String(v).trim() !== "";
   const unwrapApiFirst = (res: any) => {
@@ -708,7 +1150,7 @@ setSplitItems(prev =>
     return Array.isArray(raw) ? raw[0] : raw;
   };
   const unwrapApiArray = (res: any): any[] => {
-    const raw = res?.ObjectReturn ?? res?.data ?? res;unwrapApiFirst
+    const raw = res?.ObjectReturn ?? res?.data ?? res; unwrapApiFirst
     if (Array.isArray(raw)) return raw;
     if (Array.isArray(raw?.data)) return raw.data;
     if (Array.isArray(raw?.List)) return raw.List;
@@ -717,187 +1159,269 @@ setSplitItems(prev =>
 
 
 
-const hasNonEmptyObjectReturn = (res: any) => {
-  if (!res) return false;
-  const o = res.ObjectReturn;
-  if (Array.isArray(o)) return o.length > 0;
-  if (o == null) return false;
-  if (typeof o === "object") return Object.keys(o).length > 0;
-  return !!o;
-};
-
-const isEmptyObjectReturnArray = (res: any) =>
-  Array.isArray(res?.ObjectReturn) && res.ObjectReturn.length === 0;
-
-const apiOK = (
-  res: any,
-  opts?: { requireNonEmptyObjectReturn?: boolean }
-) => {
-  if (res == null) return false;
-
-  const statusOk =
-    typeof res.StatusCode === "undefined" ? true : Number(res.StatusCode) === 0;
-
-  const flagsOk =
-    (typeof res.isSuccess === "undefined" || !!res.isSuccess) &&
-    (typeof res.Success === "undefined" || !!res.Success);
-
-  const payloadOk = opts?.requireNonEmptyObjectReturn
-    ? hasNonEmptyObjectReturn(res)
-    : true;
-
-  return statusOk && flagsOk && payloadOk;
-};
-
-const extractErrorString = (
-  res: any,
-  fallback = "Đã xảy ra lỗi không xác định."
-) => {
-  const pickMsg = (o: any) => {
-    if (!o || typeof o !== "object") return null;
-    const cands: any[] = [
-      o.ErrorString,
-      o.Message,
-      o.ErrorMessage,
-      o.Error,
-      o.error,
-      o.Description,
-      o.detail,
-    ].filter((x) => typeof x === "string" && x.trim() !== "");
-
-    if (Array.isArray(o.Errors) && o.Errors.length) cands.push(o.Errors.join("\n"));
-    if (Array.isArray(o.data?.Errors) && o.data.Errors.length)
-      cands.push(o.data.Errors.join("\n"));
-
-    return (cands[0] as string) ?? null;
+  const hasNonEmptyObjectReturn = (res: any) => {
+    if (!res) return false;
+    const o = res.ObjectReturn;
+    if (Array.isArray(o)) return o.length > 0;
+    if (o == null) return false;
+    if (typeof o === "object") return Object.keys(o).length > 0;
+    return !!o;
   };
 
-  const statusCode = Number(res?.StatusCode);
-  const isExplicitFailure =
-    (Number.isFinite(statusCode) && statusCode !== 0) ||
-    res?.isSuccess === false ||
-    res?.Success === false;
+  const isEmptyObjectReturnArray = (res: any) =>
+    Array.isArray(res?.ObjectReturn) && res.ObjectReturn.length === 0;
 
-  let msg = pickMsg(res) || pickMsg(res?.data) || null;
+  const apiOK = (
+    res: any,
+    opts?: { requireNonEmptyObjectReturn?: boolean }
+  ) => {
+    if (res == null) return false;
 
-  if (!msg && isEmptyObjectReturnArray(res)) {
-    msg = "KHÔNG TỒN TẠI DỮ LIỆU";
-  }
+    const statusOk =
+      typeof res.StatusCode === "undefined" ? true : Number(res.StatusCode) === 0;
 
-  if (isExplicitFailure || isEmptyObjectReturnArray(res)) {
-    return msg ?? fallback;
-  }
-  return "";
-};
+    const flagsOk =
+      (typeof res.isSuccess === "undefined" || !!res.isSuccess) &&
+      (typeof res.Success === "undefined" || !!res.Success);
+
+    const payloadOk = opts?.requireNonEmptyObjectReturn
+      ? hasNonEmptyObjectReturn(res)
+      : true;
+
+    return statusOk && flagsOk && payloadOk;
+  };
+
+  const extractErrorString = (
+    res: any,
+    fallback = "Đã xảy ra lỗi không xác định."
+  ) => {
+    const pickMsg = (o: any) => {
+      if (!o || typeof o !== "object") return null;
+      const cands: any[] = [
+        o.ErrorString,
+        o.Message,
+        o.ErrorMessage,
+        o.Error,
+        o.error,
+        o.Description,
+        o.detail,
+      ].filter((x) => typeof x === "string" && x.trim() !== "");
+
+      if (Array.isArray(o.Errors) && o.Errors.length) cands.push(o.Errors.join("\n"));
+      if (Array.isArray(o.data?.Errors) && o.data.Errors.length)
+        cands.push(o.data.Errors.join("\n"));
+
+      return (cands[0] as string) ?? null;
+    };
+
+    const statusCode = Number(res?.StatusCode);
+    const isExplicitFailure =
+      (Number.isFinite(statusCode) && statusCode !== 0) ||
+      res?.isSuccess === false ||
+      res?.Success === false;
+
+    let msg = pickMsg(res) || pickMsg(res?.data) || null;
+
+    if (!msg && isEmptyObjectReturnArray(res)) {
+      msg = "KHÔNG TỒN TẠI DỮ LIỆU";
+    }
+
+    if (isExplicitFailure || isEmptyObjectReturnArray(res)) {
+      return msg ?? fallback;
+    }
+    return "";
+  };
+
+  const getSplitSOFromMaster = useCallback(async (): Promise<number | undefined> => {
+    if (Number.isFinite(splitChildCodeRef.current as any)) return splitChildCodeRef.current as number;
+    if (!Number.isFinite(Number(masterCode))) return undefined;
+
+    try {
+      const res: any = await splitMasterRef.current?.fetchData?.({ Code: Number(masterCode) });
+      const obj = unwrapApiFirst(res);
+      const code = Number(obj?.Code);
+      if (Number.isFinite(code)) {
+        splitChildCodeRef.current = code;
+        setSplitChildCode(code);
+        return code;
+      }
+    } catch {/* ignore */ }
+    return undefined;
+  }, [masterCode]);
+
+  const refreshSplitAccordionByAPI = useCallback(async () => {
+    if (!splitItems || splitItems.length === 0) return;
+
+    const soCode = await getSplitSOFromMaster(); 
+    if (!Number.isFinite(soCode)) return;
+
+    const curr = [...splitItems];
+    const next = await Promise.all(
+      curr.map(async (it) => {
+        try {
+          const res: any = await detailRef.current?.fetchData?.({
+            Barcode: it.barcode,
+            SO: Number(soCode),
+          });
+
+          const ok =
+            res?.StatusCode === 0 ||
+            res?.isSuccess === true ||
+            res?.Success === true ||
+            typeof res?.StatusCode === "undefined";
+
+          const obj = unwrapApiFirst(res);
+          if (!ok || !obj) return it;
+
+          const confirmed = Number(obj?.ConfirmedQuantity ?? obj?.Quantity ?? 0);
+          const remain = Number.isFinite(Number(obj?.RemainQuantity))
+            ? Number(obj?.RemainQuantity)
+            : Math.max(0, confirmed - (Number(obj?.Quantity) || 0));
+
+          return {
+            ...it,
+            productName: String(obj?.ProductName ?? it.productName ?? ""),
+            imageThumb: obj?.ImageThumb ?? it.imageThumb,
+            orderQty: confirmed,
+            remainQty: remain,
+          } as SplitItem;
+        } catch {
+          return it;
+        }
+      })
+    );
+
+    setSplitItems(next);
+  }, [splitItems, getSplitSOFromMaster, detailRef, setSplitItems]);
+
+  const resetScanInput = useCallback((focus = true) => {
+    suppressEchoRef.current = true;
+    setLocationCode("");
+    lastFiredRef.current = "";
+    if (autoEnterTimerRef.current) {
+      clearTimeout(autoEnterTimerRef.current);
+      autoEnterTimerRef.current = null;
+    }
+    setIsFocusLocation(focus);
+    setScanKey(k => k + 1);
+    setTimeout(() => { suppressEchoRef.current = false; }, 80);
+  }, []);
 
 
 
-const resetScanInput = useCallback((focus = true) => {
-  suppressEchoRef.current = true;
-  setLocationCode("");
-  lastFiredRef.current = "";
-  if (autoEnterTimerRef.current) {
-    clearTimeout(autoEnterTimerRef.current);
-    autoEnterTimerRef.current = null;
-  }
-  setIsFocusLocation(focus);
-  setScanKey(k => k + 1);
-  setTimeout(() => { suppressEchoRef.current = false; }, 80);
-}, []);
-
-
-
-const handleAddOrderSplit = useCallback(async (codeArg?: string) => {
-  const trimmed = (codeArg ?? locationCode).trim();
-  if (!trimmed || isSubmitting) return;
+  const handleAddOrderSplit = useCallback(async (codeArg?: string) => {
+    const trimmed = (codeArg ?? locationCode).trim();
+    if (!trimmed || isSubmitting) return;
 
     if (splitItems.length === 0) {
       setErrorMsg("Vui lòng quét sản phẩm cần chia trước khi quét mã đơn hàng");
       resetScanInput(true);
- return;
+      return;
     }
     if (!masterCode) {
       setErrorMsg("Chưa có Code đơn cha để gọi GetOrderMasterBySO.");
       resetScanInput(true);
- return;
+      return;
     }
 
     try {
       setIsSubmitting(true);
 
-const res: any = await childRef.current?.fetchData?.({ SO: trimmed, ParentID: masterCode });
-if (!apiOK(res, { requireNonEmptyObjectReturn: true })) {
-  const m = extractErrorString(res, "Không thể tải thông tin đơn hàng.");
-  if (m) { setErrorMsg(m); showToast(m, ENumToastType.ERROR); }
-  resetScanInput(true);
-  return;
-}
+      const res: any = await childRef.current?.fetchData?.({ SO: trimmed, ParentID: masterCode });
+      if (!apiOK(res, { requireNonEmptyObjectReturn: true })) {
+        const m = extractErrorString(res, "Không thể tải thông tin đơn hàng.");
+        if (m) { setErrorMsg(m); showToast(m, ENumToastType.ERROR); }
+        resetScanInput(true);
+        return;
+      }
 
-const obj = unwrapApiFirst(res);
-
-if (!hasCaseMask(obj?.CurrentCaseMask)) {
-  const m = "Đơn chưa có thùng. Vui lòng đóng thùng trước khi thêm vào chia hàng.";
-  setErrorMsg(m);
-  showToast(m, ENumToastType.ERROR);
-  return;
-}
-
+      const obj = unwrapApiFirst(res);
       const soChild = String(obj?.SO ?? trimmed);
       const client = String(obj?.ClientName ?? obj?.StoreName ?? "");
-      const mask = String(obj?.CurrentCaseMask);
+      const mask = String(obj?.CurrentCaseMask ?? "");
       const skuCnt = Number(obj?.SKU ?? obj?.NoOfSKU ?? 0);
 
-      setOrderAccs(prev => {
-        if (prev.some(x => x.so === soChild)) return prev;
-        return [...prev, { so: soChild, clientName: client, mask, sku: skuCnt, expanded: true }];
-      });
+      if (!hasCaseMask(mask)) {
+        const m = "Đơn chưa có thùng. Vui lòng đóng thùng trước khi thêm vào chia hàng.";
+        setErrorMsg(m);
+        showToast(m, ENumToastType.ERROR);
+        return;
+      }
 
       const childCode = Number(obj?.Code);
       if (!Number.isFinite(childCode)) {
         setErrorMsg("Không xác định được CODE của đơn hàng con để gọi GetListOrderDetail.");
         resetScanInput(true);
- return;
+        return;
       }
 
-     const listRes: any = await listDetailRef.current?.fetchData?.({ SO: childCode });
-if (!apiOK(listRes)) {
-  const m = extractErrorString(listRes, "Không thể tải chi tiết đơn hàng.");
-  setErrorMsg(m); showToast(m, ENumToastType.ERROR);
-  return;
-}
-const apiItems = unwrapApiArray(listRes) as ApiOrderDetail[];
+      const qtyFromApi = Number(obj?.CaseMaskQuantity);
+      const normCaseQty = Number.isFinite(qtyFromApi) && qtyFromApi > 0 ? qtyFromApi : 1;
 
-
+      const listRes: any = await listDetailRef.current?.fetchData?.({ SO: childCode });
+      if (!apiOK(listRes)) {
+        const m = extractErrorString(listRes, "Không thể tải chi tiết đơn hàng.");
+        setErrorMsg(m); showToast(m, ENumToastType.ERROR);
+        return;
+      }
+      const apiItems = unwrapApiArray(listRes) as ApiOrderDetail[];
       const rows = buildOrderDetailRows(apiItems, splitItems, !!allowExtra);
-      setOrderDetails(prev => ({ ...prev, [soChild]: rows }));
-      if (rows.length > 0) {
-        setDetailContext({ so: soChild, clientName: client });
-        setDetailRow(rows[0]);
-        setSelectedOrderSO(soChild);                               
-        setSelectedItemKey(`${soChild}:${rows[0].barcode}`);       
-        setDetailVisible(true);
-        setOrderCodeBySO(prev => ({ ...prev, [soChild]: childCode }));
+
+      setCaseMaskQtyBySO({ [soChild]: normCaseQty });
+      setOrderAccs([{ so: soChild, clientName: client, mask, sku: skuCnt, expanded: true }]);
+      setOrderCodeBySO({ [soChild]: childCode });
+     setOrderDetails({ [soChild]: rows });
+setSelectedItemKey(null);
+
+// tìm index dòng "nguyên vẹn" (confirmedQty === remainQty)
+const preferIdx = rows.findIndex(r => Number(r.confirmedQty) === Number(r.remainQty));
+const startIdx = preferIdx >= 0 ? preferIdx : 0;
+setDetailIndexBySO({ [soChild]: startIdx });
+
+if (rows.length > 0) {
+  setDetailContext({ so: soChild, clientName: client });
+  setDetailRow(rows[startIdx]);
+  setSelectedOrderSO(soChild);
+  setSelectedItemKey(`${soChild}:${rows[startIdx].barcode}`);
+  setDetailVisible(true);
+
+  setScanMode("split");
+  setShowScanBox(false);
+  setShowSuccess(false);
+  setLocationCode("");
+  setIsFocusLocation(false);
+}
+ else {
+        setDetailVisible(false);
+        setSelectedItemKey(null);
+
+        setScanMode("split");
+        setShowScanBox(true);
+        setShowSuccess(true);
+        setAllowEmptySuccessGroup(true);
+        setIsFocusLocation(false);
+        setLocationCode("");
 
       }
-      setScanMode("split");        
-      setShowScanBox(false);      
-      setShowSuccess(false);
-      setLocationCode("");
-      setIsFocusLocation(false);
 
       setExpandSplitItems(false);
-      setOrderAccs(prev => prev.map(x => ({ ...x, expanded: x.so === soChild })));
-      // =========================================================
+      showToast(`Đã chọn đơn: ${soChild}`, ENumToastType.SUCCESS);
 
-      showToast(`Đã thêm đơn: ${soChild}`, ENumToastType.SUCCESS);
-
-      setLocationCode("");
-      setIsFocusLocation(true);
     } finally {
       setIsSubmitting(false);
-      resetScanInput(true);
+      resetScanInput(false);
     }
-  }, [locationCode, isSubmitting, splitItems, masterCode, allowExtra, buildOrderDetailRows,resetScanInput]);
+  }, [
+    locationCode,
+    isSubmitting,
+    splitItems.length,
+    masterCode,
+    allowExtra,
+    buildOrderDetailRows,
+    resetScanInput,
+    showToast
+  ]);
+
 
   const isValidDetail = (obj: any) => {
     const hasBarcode = typeof obj?.Barcode === "string" && obj.Barcode.trim().length > 0;
@@ -912,316 +1436,300 @@ const apiItems = unwrapApiArray(listRes) as ApiOrderDetail[];
 
     try {
       setIsSubmitting(true);
-const res: any = await childRef.current?.fetchData?.({ SO: trimmed, ParentID: masterCode });
-if (!apiOK(res, { requireNonEmptyObjectReturn: true })) {
-  const m = extractErrorString(res, "Không thể tải thông tin đơn hàng.");
-  if (m) { setErrorMsg(m); showToast(m, ENumToastType.ERROR); }
-  resetScanInput(true);
-  return;
-}
+      const res: any = await childRef.current?.fetchData?.({ SO: trimmed, ParentID: masterCode });
+      if (!apiOK(res, { requireNonEmptyObjectReturn: true })) {
+        const m = extractErrorString(res, "Không thể tải thông tin đơn hàng.");
+        if (m) { setErrorMsg(m); showToast(m, ENumToastType.ERROR); }
+        resetScanInput(true);
+        return;
+      }
 
-const obj = unwrapApiFirst(res);
+      const obj = unwrapApiFirst(res);
 
 
       const soChild = obj?.SO ?? trimmed;
       const store = obj?.ClientName ?? obj?.TypedataName ?? "";
       const mask = obj?.CurrentCaseMask ?? "";
-const childCode = Number(obj?.Code);
-if (Number.isFinite(childCode)) {
-  setRbChildCode(childCode);
-} else {
-  setRbChildCode(undefined);
-}
+      const childCode = Number(obj?.Code);
+      if (Number.isFinite(childCode)) {
+        setRbChildCode(childCode);
+      } else {
+        setRbChildCode(undefined);
+      }
       setRbSO(String(soChild));
-      setRbTopTitle([soChild, store].filter(Boolean).join(" | "));
+      setRbTopTitle([last4SO(soChild), store].filter(Boolean).join(" | "));
       setRbCurrentMask(mask ? String(mask) : "");
+      const qtyFromApi = Number(obj?.CaseMaskQuantity);
+      setCaseMaskQty(String(Number.isFinite(qtyFromApi) && qtyFromApi > 0 ? qtyFromApi : 1));
+
       setRbStep2(true);
       setLocationCode("");
       setShowSuccess(false);
       setIsFocusLocation(true);
+      setIsFocusLocation(false);
+      setIsFocusCaseQty(true);
+      setCaseMaskQty((q) => (q && Number(q) > 0 ? q : "1"));
+      setCaseMaskQty("");             
+
       showToast(`Đã nạp thông tin đơn ${soChild}. Vui lòng quét mã thùng mới.`, ENumToastType.INFO);
 
-    } finally { setIsSubmitting(false);
+    } finally {
+      setIsSubmitting(false);
       resetScanInput(true);
 
-     }
-  }, [scanMode, rbStep2, masterCode,resetScanInput]);
-
-  const switchToSplitVariant = useCallback(() => {
-    setScanMode("split");
-    setShowSuccess(false);
-    setRbStep2(false);
-    setRbSO("");
-    setRbTopTitle("");
-    setRbCurrentMask("");
-    setLocationCode("");
-    setIsFocusLocation(true);
-  }, []);
+    }
+  }, [scanMode, rbStep2, masterCode, resetScanInput]);
 
   const toNum = (v: any) => {
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
   };
 
-const mapDetailToItem = useCallback((obj: any): SplitItem => {
-  const orderQtyApi = toNum(obj?.ConfirmedQuantity ?? obj?.Quantity);
-  return {
-    code: toNum(obj?.Code),
-    barcode: String(obj?.Barcode ?? ""),
-    productName: String(obj?.ProductName ?? ""),
-    imageThumb: obj?.ImageThumb ? String(obj.ImageThumb) : undefined,
-    orderQty: orderQtyApi,
-    remainQty: orderQtyApi,
-    typedata: toNum(obj?.TypeData ?? obj?.Typedata ?? obj?.TypeDataID ?? obj?.TypeDataId),
-    coProduct: obj?.COProduct ?? obj?.CoProduct ?? obj?.COPRODUCT ?? obj?.coProduct,
-  };
-}, []);
+  const mapDetailToItem = useCallback((obj: any): SplitItem => {
+    const orderQtyApi = toNum(obj?.ConfirmedQuantity ?? obj?.Quantity);
+    return {
+      code: toNum(obj?.Code),
+      barcode: String(obj?.Barcode ?? ""),
+      productName: String(obj?.ProductName ?? ""),
+      imageThumb: obj?.ImageThumb ? String(obj.ImageThumb) : undefined,
+      orderQty: orderQtyApi,
+      remainQty: toNum(obj?.RemainQuantity),
+      typedata: toNum(obj?.TypeData ?? obj?.Typedata ?? obj?.TypeDataID ?? obj?.TypeDataId),
+      coProduct: obj?.COProduct ?? obj?.CoProduct ?? obj?.COPRODUCT ?? obj?.coProduct,
+      createdAt: Date.now(), 
+    };
+  }, []);
 
 
-const handleScanBarcode = useCallback(async (codeArg?: string) => {
-  const barcode = (codeArg ?? locationCode).trim();
-  if (!barcode || isSubmitting) return;
+  const handleScanBarcode = useCallback(async (codeArg?: string) => {
+    const barcode = (codeArg ?? locationCode).trim();
+    if (!barcode || isSubmitting) return;
 
-  try {
-    setIsSubmitting(true);
-    let codeForSplit = splitChildCodeRef.current ?? splitChildCode;
-    if (!codeForSplit) codeForSplit = await ensureChildCode();
-    if (!codeForSplit) {
-      setErrorMsg("Chưa có Code đơn con để gọi GetOrderDetailByBarcode.");
-      resetScanInput(true);
-      return;
-    }
+    try {
+      setIsSubmitting(true);
+      let codeForSplit = splitChildCodeRef.current ?? splitChildCode;
+      if (!codeForSplit) codeForSplit = await ensureChildCode();
+      if (!codeForSplit) {
+        setErrorMsg("Chưa có Code đơn con để gọi GetOrderDetailByBarcode.");
+        resetScanInput(true);
+        return;
+      }
 
-    const res: any = await detailRef.current?.fetchData?.({ Barcode: barcode, SO: codeForSplit });
-    const ok =
-      res?.StatusCode === 0 ||
-      res?.isSuccess === true ||
-      res?.Success === true ||
-      typeof res?.StatusCode === "undefined";
-    const obj = unwrapApiFirst(res);
+      const res: any = await detailRef.current?.fetchData?.({ Barcode: barcode, SO: codeForSplit });
+      const ok =
+        res?.StatusCode === 0 ||
+        res?.isSuccess === true ||
+        res?.Success === true ||
+        typeof res?.StatusCode === "undefined";
+      const obj = unwrapApiFirst(res);
 
-   if (!ok || !isValidDetail(obj)) {
-  const m = extractErrorString(res, "Mã barcode không hợp lệ hoặc không thuộc đơn hàng.");
-  setErrorMsg(m);
-  showToast(m, ENumToastType.ERROR);
-  resetScanInput(true);
-  return;
-}
+      if (!ok || !isValidDetail(obj)) {
+        const m = extractErrorString(res, "Mã barcode không hợp lệ hoặc không thuộc đơn hàng.");
+        setErrorMsg(m);
+        showToast(m, ENumToastType.ERROR);
+        resetScanInput(true);
+        return;
+      }
 
-    const td = Number(
-      obj?.TypeData ?? obj?.Typedata ?? obj?.TypeDataID ?? obj?.TypeDataId
-    );
-if (td === 2 && !allowExtra) {
-  const blockedMsg =
-    extractErrorString(res) ||
-    "Sản phẩm không thuộc đơn hàng và đã bị chặn do đang tắt 'Cho phép thêm sản phẩm không thuộc đơn hàng'.";
-  showToast(blockedMsg, ENumToastType.ERROR);
-  resetScanInput(true);
-  return;
-}
+      const td = Number(
+        obj?.TypeData ?? obj?.Typedata ?? obj?.TypeDataID ?? obj?.TypeDataId
+      );
+      if (td === 2 && !allowExtra) {
+        const blockedMsg =
+          extractErrorString(res) ||
+          "Sản phẩm không thuộc đơn hàng và đã bị chặn do đang tắt 'Cho phép thêm sản phẩm không thuộc đơn hàng'.";
+        showToast(blockedMsg, ENumToastType.ERROR);
+        resetScanInput(true);
+        return;
+      }
 
+      const newItem = mapDetailToItem(obj);
+     setSplitItems(prev => {
+  const barcode = newItem.barcode.trim();
+  const i = prev.findIndex(x => x.barcode.trim() === barcode);
 
-
-    const newItem = mapDetailToItem(obj);
-   setSplitItems(prev => {
-  const i = prev.findIndex(x => x.barcode.trim() === newItem.barcode.trim());
   if (i >= 0) {
-    const keepRemain = prev[i].remainQty;   
-    const merged = { ...newItem, remainQty: keepRemain };
+    // merge: giữ createdAt cũ (để không thay đổi thứ tự khi chỉ update info)
+    const keep = prev[i];
+    const merged: SplitItem = {
+      ...keep,
+      ...newItem,
+      remainQty: keep.remainQty, // giữ remain hiện tại (như trước)
+      createdAt: keep.createdAt ?? keep.createdAt, // giữ timestamp cũ
+    };
     const cp = [...prev];
     cp[i] = merged;
     return cp;
   }
-  return [newItem, ...prev];
+
+  // append mới vào cuối: giữ thứ tự quét tăng dần (quét trước ở đầu mảng)
+  return [...prev, newItem];
 });
 
-    showToast(`Đã thêm SKU: ${newItem.productName} (${newItem.barcode})`, ENumToastType.SUCCESS);
 
-    setExpandSplitItems(true);;
-  } finally {
-    setIsSubmitting(false);
-    resetScanInput(true);
-  }
-}, [
-  locationCode,
-  splitChildCode,
-  ensureChildCode,
-  mapDetailToItem,
-  isSubmitting,
-  allowExtra,
-  resetScanInput,
-]);
+      showToast(`Đã thêm SKU: ${newItem.productName} (${newItem.barcode})`, ENumToastType.SUCCESS);
 
-
-useEffect(() => {
-  if (!allowExtra) {
-    setSplitItems(prev => {
-      const next = prev.filter(x => Number(x.typedata) !== 2);
-      return next.length === prev.length ? prev : next;
-    });
-
-    if (detailRow?.isExtra) {
-      setDetailVisible(false);
-      setSelectedItemKey(prev => (prev == null ? prev : null));
+      setExpandSplitItems(true);;
+    } finally {
+      setIsSubmitting(false);
+      resetScanInput(true);
     }
-    setTimeout(() => {
-      refreshOrderDetailsRef.current?.();
-    }, 0);
-  }
-}, [allowExtra, detailRow?.isExtra]);
-const safeTrim = (v: any) => {
-  if (typeof v === "string") return v.trim();
-  if (typeof v === "number" || typeof v === "boolean") return String(v).trim();
-  return "";
-};
+  }, [
+    locationCode,
+    splitChildCode,
+    ensureChildCode,
+    mapDetailToItem,
+    isSubmitting,
+    allowExtra,
+    resetScanInput,
+  ]);
+const itemsToRender = useMemo(() => {
+  return [...splitItems].sort((a, b) => ( (a.createdAt ?? 0) - (b.createdAt ?? 0) ));
+}, [splitItems]);
 
+  useEffect(() => {
+    if (!allowExtra) {
+      setSplitItems(prev => {
+        const next = prev.filter(x => Number(x.typedata) !== 2);
+        return next.length === prev.length ? prev : next;
+      });
+
+      if (detailRow?.isExtra) {
+        setDetailVisible(false);
+        setSelectedItemKey(prev => (prev == null ? prev : null));
+      }
+      setTimeout(() => {
+        refreshOrderDetailsRef.current?.();
+      }, 0);
+    }
+  }, [allowExtra, detailRow?.isExtra]);
+  const safeTrim = (v: any) => {
+    if (typeof v === "string") return v.trim();
+    if (typeof v === "number" || typeof v === "boolean") return String(v).trim();
+    return "";
+  };
   const handleComplete = useCallback(async (maskArg?: string) => {
-  if (scanMode === "replaceBox") {
-    if (!rbStep2) {
-      await handleGetLocationCodeInfo(locationCode);
+    if (scanMode === "replaceBox") {
+      if (!rbStep2) {
+        await handleGetLocationCodeInfo(locationCode);
+        resetScanInput(true);
+        return;
+      }
+      const mask = safeTrim(maskArg ?? locationCode);
+      if (!mask || !rbSO) { resetScanInput(true); return; }
+
+      const qtyNum = Number((caseMaskQty || "").replace(/[^\d]/g, ""));
+      if (!Number.isFinite(qtyNum) || qtyNum <= 0) {
+        const m = "Vui lòng nhập SL THÙNG LỚN HƠN 0.";
+        setErrorMsg(m);
+        showToast(m, ENumToastType.ERROR);
+        setIsFocusCaseQty(true);
+        return;
+      }
+
+      const codeForUpdate =
+        (Number.isFinite(rbChildCode!) ? rbChildCode :
+          Number.isFinite(orderCodeBySO[rbSO]) ? orderCodeBySO[rbSO] :
+            undefined);
+
+      if (!Number.isFinite(codeForUpdate)) {
+        const m = "Không xác định được CODE của đơn con để cập nhật thùng.";
+        setErrorMsg(m);
+        showToast(m, ENumToastType.ERROR);
+        resetScanInput(true);
+        return;
+      }
+
+      try {
+        setIsSubmitting(true);
+        const res: any = await updateRef.current?.fetchData?.({
+          Code: Number(codeForUpdate),
+          SO: rbSO,
+          CurrentCaseMask: mask,
+          CaseMaskQuantity: qtyNum,
+        });
+
+        const hasValue = (v: any) => {
+          if (v === null || v === undefined) return false;
+          if (typeof v === "string") return v.trim().length > 0;
+          if (Array.isArray(v)) return v.length > 0;
+          if (typeof v === "object") return Object.keys(v).length > 0;
+          if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
+          if (typeof v === "boolean") return v === true;
+          return !!v;
+        };
+        const status = Number(res?.StatusCode ?? NaN);
+
+        if (status === 0 && hasValue(res?.ObjectReturn)) {
+          setRbCurrentMask(mask);
+          setLocationCode("");
+          setIsFocusLocation(true);
+          setIsFocusCaseQty(false);
+          setRbStep2(false);
+          setRbSO("");
+          setRbTopTitle("");
+          setRbChildCode(undefined);
+          setCaseMaskQty("");
+          setOrderAccs(prev => prev.map(x => x.so === rbSO ? { ...x, mask } : x));
+          setCaseMaskQtyBySO(prev => ({ ...prev, [rbSO]: qtyNum }));
+          // reset
+          showToast(`Đã gán thùng mới: ${mask} (x${qtyNum})`, ENumToastType.SUCCESS);
+        } else if (status === 500) {
+          const msg = String(res?.ErrorString || "Có lỗi xảy ra (500).");
+          setErrorMsg(msg); showToast(msg, ENumToastType.ERROR);
+        } else {
+          const msg = String(res?.ErrorString || "Cập nhật thùng thất bại hoặc phản hồi không hợp lệ.");
+          setErrorMsg(msg); showToast(msg, ENumToastType.ERROR);
+        }
+      } catch (e: any) {
+        const msg = String(e?.message || "Không thể cập nhật thùng.");
+        setErrorMsg(msg); showToast(msg, ENumToastType.ERROR);
+      } finally {
+        setIsSubmitting(false);
+        resetScanInput(true);
+      }
+      return;
+    }
+
+    if (scanMode === "orderSplit") {
+      await handleAddOrderSplit();
       resetScanInput(true);
       return;
     }
-    const mask = safeTrim(maskArg ?? locationCode);   
-    if (!mask || !rbSO) { resetScanInput(true); return; }
-  const codeForUpdate =
-    (Number.isFinite(rbChildCode!) ? rbChildCode :
-     Number.isFinite(orderCodeBySO[rbSO]) ? orderCodeBySO[rbSO] :
-     undefined);
 
-  if (!Number.isFinite(codeForUpdate)) {
-    setErrorMsg("Không xác định được CODE của đơn con để cập nhật thùng.");
-    showToast("Không xác định được CODE của đơn con để cập nhật thùng.", ENumToastType.ERROR);
-    resetScanInput(true);
-    return;
-  }
-   try {
-  setIsSubmitting(true);
+    setShowSuccess(true);
+    setAllowEmptySuccessGroup(true);
+    setIsFocusLocation(false);
+    resetScanInput(false);
+  }, [
+    scanMode, rbStep2, locationCode, rbSO, rbChildCode, orderCodeBySO,
+    caseMaskQty, handleGetLocationCodeInfo, handleAddOrderSplit, resetScanInput
+  ]);
 
-  const res: any = await updateRef.current?.fetchData?.({
-    Code: Number(codeForUpdate),
-    SO: rbSO,
-    CurrentCaseMask: mask,
-  });
+  const autoEnterTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastFiredRef = useRef<string>("");
 
-  // helper: ObjectReturn có giá trị?
-  const hasValue = (v: any) => {
-    if (v === null || v === undefined) return false;
-    if (typeof v === "string") return v.trim().length > 0;
-    if (Array.isArray(v)) return v.length > 0;
-    if (typeof v === "object") return Object.keys(v).length > 0;
-    // số/bool: coi khác 0/false là có giá trị
-    if (typeof v === "number") return v !== 0 && !Number.isNaN(v);
-    if (typeof v === "boolean") return v === true;
-    return !!v;
-  };
-
-  const status = Number(res?.StatusCode ?? NaN);
-
-  if (status === 0 && hasValue(res?.ObjectReturn)) {
-    // ✅ THÀNH CÔNG
-    setRbCurrentMask(mask);
-    setLocationCode("");
-    setIsFocusLocation(true);
-    setRbStep2(false);
-    setRbSO("");
-    setRbTopTitle("");
-    setRbChildCode(undefined);
-
-    showToast(`Đã gán thùng mới: ${mask}`, ENumToastType.SUCCESS);
-  } else if (status === 500) {
-    const msg = String(res?.ErrorString || "Có lỗi xảy ra (500).");
-    setErrorMsg(msg);
-    showToast(msg, ENumToastType.ERROR);
-  } else {
-    const msg =
-      String(res?.ErrorString || "Cập nhật thùng thất bại hoặc phản hồi không hợp lệ.");
-    setErrorMsg(msg);
-    showToast(msg, ENumToastType.ERROR);
-  }
-} catch (e: any) {
-  const msg = String(e?.message || "Không thể cập nhật thùng.");
-  setErrorMsg(msg);
-  showToast(msg, ENumToastType.ERROR);
-} finally {
-  setIsSubmitting(false);
-  resetScanInput(true);
-}
-
-    return;
-  }
-
-  if (scanMode === "orderSplit") {
-    await handleAddOrderSplit();
-    resetScanInput(true);
-    return;
-  }
-
-  setShowSuccess(true);
-setAllowEmptySuccessGroup(true);  
-setIsFocusLocation(false);
-resetScanInput(false);
-}, [scanMode, rbStep2, locationCode, rbSO, handleGetLocationCodeInfo, handleAddOrderSplit, resetScanInput]);
-
-const enterLockRef = useRef(false);
-const autoEnterTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-
-
-
-
-const lastFiredRef = useRef<string>("");
-
-
-
-
-  // CHIA HÀNG
-const reopenScan = useCallback(() => {
-  if (splitItems.length > 0) {
-    setScanMode("split");      
-    setShowScanBox(true);        
-    setShowSuccess(true);      
-    setIsFocusLocation(false);   
-    setLocationCode("");         
-    return;
-  }
-
-  setScanMode("split");
-  setShowScanBox(true);
-  setShowSuccess(false);
-  setRbStep2(false);
-  setRbTopTitle("");
-  setRbCurrentMask("");
-  setLocationCode("");
-  setIsFocusLocation(true);
-}, [splitItems.length]);
-
-const lastScanRef = useRef<string>("");
-
-const handleScanBlur = useCallback(
-  async (raw?: string, opts?: { dontEcho?: boolean }) => {
-    if (ignoreNextBlurRef.current) {
-      ignoreNextBlurRef.current = false;
+  const reopenScan = useCallback(() => {
+    if (splitItems.length > 0) {
+      setScanMode("split");
+      setShowScanBox(true);
+      setShowSuccess(true);
+      setIsFocusLocation(false);
+      setLocationCode("");
       return;
     }
 
-    const v = String(raw ?? lastScanRef.current ?? locationCode).trim();
-    if (!v) return;
+    setScanMode("split");
+    setShowScanBox(true);
+    setShowSuccess(false);
+    setRbStep2(false);
+    setRbTopTitle("");
+    setRbCurrentMask("");
+    setLocationCode("");
+    setIsFocusLocation(true);
+  }, [splitItems.length]);
 
-    if (!opts?.dontEcho) setLocationCode(v);
-
-    if (scanMode === "replaceBox") {
-      // giữ nguyên logic replace cũ
-      if (!rbStep2) await handleGetLocationCodeInfo(v);
-      else await handleComplete(v);
-    } else if (scanMode === "orderSplit") {
-      await handleAddOrderSplit(v);        
-    } else {
-      await handleScanBarcode(v);          
-    }
-  },
-  [locationCode, scanMode, rbStep2, handleGetLocationCodeInfo, handleComplete, handleAddOrderSplit, handleScanBarcode]
-);
+  const lastScanRef = useRef<string>("");
 
   const openReplaceBoxScan = useCallback(() => {
     setScanMode("replaceBox");
@@ -1233,39 +1741,31 @@ const handleScanBlur = useCallback(
     setRbCurrentMask("");
     setLocationCode("");
     setIsFocusLocation(true);
+    setMaskCode("");
+
   }, []);
 
-const successBackToScan = useCallback(() => {
-  // Tắt trạng thái SuccessGroup
-  setShowSuccess(false);
-  setAllowEmptySuccessGroup(false);
-  setRbSO("");
-
-  if (splitItems.length > 0) {
-    // ĐÃ có SKU trong "DANH SÁCH SẢN PHẨM CHIA HÀNG"
-    // -> đóng overlay, quay về footer, KHÔNG mở lại scan split
-    setShowScanBox(false);
-    setIsFocusLocation(false);
-    // giữ nguyên scanMode hiện tại (thường là "split")
- } else {
-  setScanMode("split");
-  setShowScanBox(true);
-  setLocationCode("");
- setShowSuccess(false);     
- setIsFocusLocation(true)
-}
-
-}, [splitItems.length]);
-
-  
-const ignoreNextBlurRef = useRef(false);
-
-
-
-  const goProducts = useCallback(() => {
-    setShowScanBox(false);
+  const successBackToScan = useCallback(() => {
     setShowSuccess(false);
-  }, []);
+    setAllowEmptySuccessGroup(false);
+    setRbSO("");
+
+    if (splitItems.length > 0) {
+      setShowScanBox(false);
+      setIsFocusLocation(false);
+    } else {
+      setScanMode("split");
+      setShowScanBox(true);
+      setLocationCode("");
+      setShowSuccess(false);
+      setIsFocusLocation(true)
+    }
+
+  }, [splitItems.length]);
+
+
+  const ignoreNextBlurRef = useRef(false);
+
   const goOrders = useCallback(() => {
     setScanMode("orderSplit");
     setShowScanBox(true);
@@ -1281,78 +1781,76 @@ const ignoreNextBlurRef = useRef(false);
     }, [handleBack])
   );
 
-  // quyết định mode lúc vào màn
-// quyết định mode lúc vào màn — DÙNG CurrentCaseMask để quyết định
-const initialModeDecidedRef = useRef(false);
+  const initialModeDecidedRef = useRef(false);
 
-useEffect(() => {
-  if (initialModeDecidedRef.current) return;
-  if (!masterCode) return;
+  useEffect(() => {
+    if (initialModeDecidedRef.current) return;
+    if (!masterCode) return;
 
-  (async () => {
-    try {
-      const res: any = await splitMasterRef.current?.fetchData?.({ Code: masterCode });
+    (async () => {
+      setPageLoading(true);
+      try {
+        const res: any = await splitMasterRef.current?.fetchData?.({ Code: masterCode });
 
-      // dùng helper đã có sẵn
-      const obj = unwrapApiFirst(res);
-      // Ưu tiên quyết định theo CurrentCaseMask
-      const hasMask =
-        obj && obj.CurrentCaseMask != null && String(obj.CurrentCaseMask).trim() !== "";
+        const obj = unwrapApiFirst(res);
+        const hasMask =
+          obj && obj.CurrentCaseMask != null && String(obj.CurrentCaseMask).trim() !== "";
 
-      // (tuỳ chọn) vẫn có thể tham khảo ListChild, nhưng rule mới ưu tiên CurrentCaseMask
-      const list = obj?.ListChild;
-      const hasChildren = Array.isArray(list) && list.length > 0;
+        const list = obj?.ListChild;
+        const hasChildren = Array.isArray(list) && list.length > 0;
 
-      setScanMode(hasMask ? "split" : "replaceBox");
-    } catch {
-      // lỗi API: mặc định yêu cầu đóng thùng trước
-      setScanMode("replaceBox");
-    } finally {
-      setShowScanBox(true);
-      setShowSuccess(false);
-      setRbStep2(false);
-      setLocationCode("");
-      setIsFocusLocation(true);
-      initialModeDecidedRef.current = true;
+        setScanMode(hasMask ? "split" : "replaceBox");
+      } catch {
+        setScanMode("replaceBox");
+      } finally {
+        setShowScanBox(true);
+        setShowSuccess(false);
+        setRbStep2(false);
+        setLocationCode("");
+        setIsFocusLocation(true);
+        initialModeDecidedRef.current = true;
+        setPageLoading(false);
+      }
+    })();
+  }, [masterCode]);
+
+  useEffect(() => {
+    if (orderAccs.length === 0) return;
+    refreshOrderDetailsRef.current?.();
+  }, [splitItems, allowExtra, orderAccs.length]);
+
+
+  useEffect(() => {
+    return () => {
+      if (autoEnterTimerRef.current) {
+        clearTimeout(autoEnterTimerRef.current);
+        autoEnterTimerRef.current = null;
+      }
+    };
+  }, []);
+  const prevAllowExtraRef = useRef(allowExtra);
+
+  useEffect(() => {
+    const prev = prevAllowExtraRef.current;
+
+    if (prev && !allowExtra) {
+      const removed = splitItems.filter(x => Number(x.typedata) === 2).length;
+
+      showToast(
+        removed > 0
+          ? `Đã tắt "Cho phép thêm sản phẩm ngoài đơn". Đã loại ${removed} SKU ngoài đơn khỏi danh sách.`
+          : `Đã tắt "Cho phép thêm sản phẩm ngoài đơn".`,
+        ENumToastType.INFO
+      );
     }
-  })();
-}, [masterCode]);
+    prevAllowExtraRef.current = allowExtra;
+  }, [allowExtra, splitItems, showToast]);
+    useEffect(() => { writeS(PERSIST_KEYS.ITEMS, JSON.stringify(splitItems)); }, [splitItems, writeS]);
+    useEffect(() => { writeS(PERSIST_KEYS.ORDER_ACCS, JSON.stringify(orderAccs)); }, [orderAccs, writeS]);
+    useEffect(() => { writeS(PERSIST_KEYS.ORDER_DETAILS, JSON.stringify(orderDetails)); }, [orderDetails, writeS]);
+    useEffect(() => { writeS(PERSIST_KEYS.ORDER_CODES, JSON.stringify(orderCodeBySO)); }, [orderCodeBySO, writeS]);
+    useEffect(() => { writeS(PERSIST_KEYS.CASE_QTY_BY_SO, JSON.stringify(caseMaskQtyBySO)); }, [caseMaskQtyBySO, writeS]);
 
-  // Khi splitItems thay đổi, rebuild lại orderDetails theo localSplit hiện tại
-useEffect(() => {
-  if (!allowExtra) return;            // chỉ cần khi đang cho phép extra
-  if (orderAccs.length === 0) return; // chưa có đơn thì khỏi refresh
-  // Rebuild tất cả đơn theo splitItems mới
-  refreshOrderDetailsRef.current?.();
-}, [splitItems, allowExtra, orderAccs.length]);
-
-useEffect(() => {
-  return () => {
-    if (autoEnterTimerRef.current) {
-      clearTimeout(autoEnterTimerRef.current);
-      autoEnterTimerRef.current = null;
-    }
-  };
-}, []);
-const prevAllowExtraRef = useRef(allowExtra);
-
-useEffect(() => {
-  const prev = prevAllowExtraRef.current;
-
-  // vừa chuyển từ BẬT -> TẮT
-  if (prev && !allowExtra) {
-    const removed = splitItems.filter(x => Number(x.typedata) === 2).length;
-
-    showToast(
-      removed > 0
-        ? `Đã tắt "Cho phép thêm sản phẩm ngoài đơn". Đã loại ${removed} SKU ngoài đơn khỏi danh sách.`
-        : `Đã tắt "Cho phép thêm sản phẩm ngoài đơn".`,
-      ENumToastType.INFO
-    );
-  }
-
-  prevAllowExtraRef.current = allowExtra;
-}, [allowExtra, splitItems, showToast]);
 
   /* ====== Derivations cho ScanActionBox theo variant ====== */
   const isReplace = scanMode === "replaceBox";
@@ -1366,7 +1864,15 @@ useEffect(() => {
     ? (rbStep2 ? "HOÀN TẤT" : "QUÉT THÙNG")
     : "HOÀN TẤT";
 
-  const disableSubmitForScan = isReplace ? !locationCode.trim() : false;
+  const qtyOk = (q: string) => {
+    const n = Number(q);
+    return Number.isFinite(n) && n > 0;
+  };
+
+  const disableSubmitForScan = isReplace
+    ? (rbStep2 ? (!maskCode.trim() || !qtyOk(caseMaskQty)) : !locationCode.trim())
+    : false;
+
 
   const placeholderForScan = isReplace
     ? (rbStep2 ? "Nhập mã thùng mới" : "Nhập/Quét SO đơn con")
@@ -1376,32 +1882,57 @@ useEffect(() => {
   return (
     <SafeAreaView style={styles.safe} edges={["bottom"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <CLoading loading={loading} />
         <View style={styles.container}>
-         <ScrollView
-  contentContainerStyle={styles.scrollInner}
-  refreshControl={
-    <RefreshControl
-      refreshing={refreshing}
-      onRefresh={() => refreshOrderDetails()} // làm mới tất cả đơn đang add
-    />
-  }
->
+          <ScrollView
+            contentContainerStyle={styles.scrollInner}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => refreshOrderDetails()}
+              />
+            }>
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>THÔNG TIN ĐƠN HÀNG</Text>
+  <TouchableOpacity
+    activeOpacity={0.8}
+    style={orderForUI.header}
+    onPress={() => setOrderInfoExpanded(v => !v)}
+    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+  >
+    <View style={orderForUI.headerLeft}>
+      <Text style={[styles.sectionTitle]} numberOfLines={1}>
+        THÔNG TIN ĐƠN HÀNG
+      </Text>
 
-              <InfoRow label="Mã đơn hàng" value={so || "—"} />
-              <InfoRow label="Ngày giao hàng gần nhất" value={deliveryDate || "—"} />
-              <InfoRow label="Số đơn hàng phải chia" value={`${String(noOfChild).padStart(2, "0")} đơn`} />
-              <InfoRow label="Tổng số SKU" value={fmtNum(sku)} />
-              <InfoRow label="Tổng số sản phẩm" value={fmtNum(confirmedQty)} />
+      {!orderInfoExpanded && (
+        <Text style={orderForUI.codeInline} numberOfLines={1} ellipsizeMode="tail">
+          | Mã đơn: {so || "—"}
+        </Text>
+      )}
+    </View>
 
-              <View style={styles.switchRow}>
-                <Text style={styles.linkText}>Cho phép thêm sản phẩm không thuộc đơn hàng</Text>
-                <Toggle value={allowExtra} onValueChange={setAllowExtra} />
-              </View>
+    <Text style={orderForUI.chevron}>{orderInfoExpanded ? "▾" : "▸"}</Text>
+  </TouchableOpacity>
+
+  <InfoRow
+    label="Số đơn hàng phải chia"
+    value={`${String(noOfChild).padStart(2, "0")} đơn`}
+  />
+
+  {orderInfoExpanded && (
+    <>
+      <InfoRow label="Mã đơn hàng" value={so || "—"} />
+      <InfoRow label="Ngày giao hàng gần nhất" value={deliveryDate || "—"} />
+      <InfoRow label="Tổng số SKU" value={fmtNum(sku)} />
+      <InfoRow label="Tổng số sản phẩm" value={fmtNum(confirmedQty)} />
+    </>
+  )}
+</View>
+
+            <View style={styles.switchRow}>
+              <Text style={styles.linkText}>Cho phép thêm sản phẩm không thuộc đơn hàng</Text>
+              <Toggle value={allowExtra} onValueChange={setAllowExtra} />
             </View>
-
-              {/* ===== DANH SÁCH SẢN PHẨM CHIA HÀNG ===== */}
             {splitItems.length > 0 && (
               <View style={prod.accordion}>
                 <TouchableOpacity
@@ -1418,13 +1949,13 @@ useEffect(() => {
 
                 {expandSplitItems && (
                   <View style={prod.body}>
-                    {splitItems.map((it, idx) => (
+                    {itemsToRender.map((it, idx) => (
                       <View key={`${it.barcode}-${idx}`} style={[prod.row, idx > 0 && prod.rowSep]}>
                         <Image
                           source={{ uri: it.imageThumb || "https://via.placeholder.com/40x40.png" }}
                           style={prod.thumb}
                         />
-                        <View style={{ flex: 1 }}>
+                        <View style={{ flex: 1, maxWidth: s(160), marginRight: s(8) }}>
                           <Text style={prod.name} numberOfLines={1}>{it.productName}</Text>
                           <Text style={prod.barcode}>{it.barcode}</Text>
                         </View>
@@ -1447,62 +1978,63 @@ useEffect(() => {
             {orderAccs.length > 0 && orderAccs.map((o, idx) => (
               <View key={o.so} style={ord.accordion}>
                 <TouchableOpacity
-                  activeOpacity={0.8} 
+                  activeOpacity={0.8}
                   style={ord.header}
                   onPress={() => {
-                    // đóng danh sách sản phẩm khi chuyển qua đơn
                     setExpandSplitItems(false);
 
                     const willExpand = !orderAccs[idx]?.expanded;
 
-                    // chỉ giữ đơn đang bấm, các đơn khác đóng
                     setOrderAccs(prev =>
                       prev.map((item, i) => ({ ...item, expanded: i === idx ? willExpand : false }))
                     );
 
-                    // auto-select item đầu nếu có dữ liệu
-                    if (willExpand) {
-                      const rows = orderDetails[o.so] ?? [];
-                      if (rows.length > 0) {
-                        openDetailSheet(o, rows[0]);
-                      }
-                    } else {
+                  if (willExpand) {
+  const rows = orderDetails[o.so] ?? [];
+  if (rows.length > 0) {
+    const preferIdx = rows.findIndex(r => Number(r.confirmedQty) === Number(r.remainQty));
+    const startIdx = preferIdx >= 0 ? preferIdx : 0;
+    openDetailSheet(o, rows[startIdx], startIdx);
+  }
+}
+ else {
                       setDetailVisible(false);
-                      setSelectedItemKey(null); 
+                      setSelectedItemKey(null);
                     }
 
                   }}
                 >
 
                   <Text style={ord.headerLeftText} numberOfLines={1}>
-                    {`${idx + 2}. ${o.so}${o.clientName ? " | " + o.clientName : ""}`}
+                    {`${idx + 2}. ${last4SO(o.so)}${o.clientName ? " | " + o.clientName : ""}`}
                   </Text>
 
-                  {/* nhóm bên phải */}
                   <View style={ord.rightWrap}>
-  {/* nếu muốn tổng SKU hiện tại của list */}
-  <Text style={ord.headerRightText}>{`| ${pad2(skuCountFor(o.so))} SKU`}</Text>
+                    <Text style={ord.headerRightText}>{`| ${pad2(skuCountFor(o.so))} SKU`}</Text>
 
-  {/* hoặc nếu muốn chỉ đếm SKU còn cần chia */}
-  {/* <Text style={ord.headerRightText}>{`| ${pad2(skuRemainCountFor(o.so))} SKU`}</Text> */}
+                    {/* hoặc nếu muốn chỉ đếm SKU còn cần chia */}
+                    {/* <Text style={ord.headerRightText}>{`| ${pad2(skuRemainCountFor(o.so))} SKU`}</Text> */}
 
-  <Text style={ord.headerChevron}>{o.expanded ? "▲" : "▼"}</Text>
-</View>
+                    <Text style={ord.headerChevron}>{o.expanded ? "▲" : "▼"}</Text>
+                  </View>
 
                 </TouchableOpacity>
 
                 {o.expanded && (
                   <>
-                    {o.mask !== "" && (
-                      <View style={ord.banner}>
+                    {(o.mask !== "" || caseMaskQtyBySO[o.so] != null) && (
+                      <View style={[ord.banner, ord.bannerRow]}>
                         <Text style={ord.bannerText}>THÙNG HÀNG : {o.mask}</Text>
+                        <Text style={ord.bannerQtyText}>
+                          SL: {caseMaskQtyBySO[o.so] ?? 1}
+                        </Text>
                       </View>
                     )}
 
                     {/* Danh sách chi tiết sản phẩm của đơn */}
                     {(orderDetails[o.so] ?? []).map((it, iidx) => {
                       const extra = it.isExtra === true;
-                      const isSelected = selectedItemKey === `${o.so}:${it.barcode}`; // ✅
+                      const isSelected = selectedItemKey === `${o.so}:${it.barcode}`;
 
                       return (
                         <TouchableOpacity
@@ -1511,19 +2043,19 @@ useEffect(() => {
                           style={[
                             ord.itemRow,
                             iidx > 0 && ord.itemRowSep,
-                            isSelected && ord.itemRowSelected, // ✅
+                            isSelected && ord.itemRowSelected,
                           ]}
                           onPress={() => {
-                            setSelectedItemKey(`${o.so}:${it.barcode}`); // ✅ đánh dấu chọn
+                            setSelectedItemKey(`${o.so}:${it.barcode}`);
                             openDetailSheet(o, it, iidx);
                           }}
                         >
                           <Image source={{ uri: it.imageThumb || "https://via.placeholder.com/40x40.png" }} style={ord.itemThumb} />
-                          <View style={{ flex: 1 }}>
-                            <Text style={[ord.itemName, extra && ord.extraText]} numberOfLines={1}>
+                          <View style={{ flex: 1, maxWidth: s(160), marginRight: s(8) }}>
+                            <Text style={[ord.itemName, extra && ord.extraText]} numberOfLines={1} ellipsizeMode="tail">
                               {it.productName}
                             </Text>
-                            <Text style={[ord.itemBarcode, extra && ord.extraText]}>
+                            <Text style={[ord.itemBarcode, extra && ord.extraText]} numberOfLines={1} ellipsizeMode="tail">
                               {it.barcode}
                             </Text>
                           </View>
@@ -1549,67 +2081,82 @@ useEffect(() => {
           </ScrollView>
 
           {/* ===== OVERLAY SCAN ===== */}
-      {showScanBox && (
-  <>
-    {!shouldShowSuccessGroup && <View style={styles.dim} pointerEvents="auto" />}
+          {showScanBox && (
+            <>
+              {!shouldShowSuccessGroup && <View style={styles.dim} pointerEvents="auto" />}
 
-    <View style={styles.scanOverlay}>
-    <ScanActionBox
-    key={scanKey}
-  variant={isReplace ? "replace" : (isOrderSplit ? "orderSplit" : "split")}
-  hideTitle={isReplace && rbStep2}
-  topTitle={isReplace && rbStep2 ? rbTopTitle : undefined}
-  currentCaseMask={isReplace && rbStep2 ? rbCurrentMask : undefined}
-  onSuccessBack={successBackToScan}
-  onSuccessGoProducts={openClearDialog}
-  onSuccessGoOrders={goOrders}
+              <View style={styles.scanOverlay}>
+                <ScanActionBox
+                  key={scanKey}
+                  variant={isReplace ? "replace" : (isOrderSplit ? "orderSplit" : "split")}
+                  hideTitle={isReplace && rbStep2}
+                  topTitle={isReplace && rbStep2 ? rbTopTitle : undefined}
+                  currentCaseMask={isReplace && rbStep2 ? rbCurrentMask : undefined}
+                  onSuccessBack={successBackToScan}
+                  onSuccessGoProducts={openClearDialog}
+                  onSuccessGoOrders={goOrders}
 
-  title={titleForScan}
-  placeholder={placeholderForScan}
-  value={locationCode}
-onChangeValue={(raw) => {
-  if (suppressEchoRef.current) return;      
-  const s = String(raw ?? "");
-  lastScanRef.current = s;
-  setLocationCode(s);
-}}
-
-
-
-onBlurValue={(v) => handleScanBlur(v, { dontEcho: true })}
-
-  onInputEnter={(text) => {
-    const v = String(text ?? locationCode).trim();
-    if (!v) return;
-
-    ignoreNextBlurRef.current = true; 
-
-    if (scanMode === "replaceBox") {
-      if (rbStep2) { handleComplete(v); }
-      else         { handleGetLocationCodeInfo(v); }
-    } else if (scanMode === "orderSplit") {
-      handleAddOrderSplit(v);
-    } else {
-      handleScanBarcode(v);
-    }
-
- 
-  }}
+                  title={titleForScan}
+                  placeholder={placeholderForScan}
+                  value={locationCode}
+                  onChangeValue={(raw) => {
+                    if (suppressEchoRef.current) return;
+                    const s = String(raw ?? "");
+                    lastScanRef.current = s;
+                    setLocationCode(s);
+                  }}
+                  // onBlurValue={(v) => handleScanBlur(v, { dontEcho: true })}
+                  onInputEnter={(text) => {
+                    const v = String(text ?? locationCode).trim();
+                    if (!v) return;
+                    ignoreNextBlurRef.current = true;
+                    if (scanMode === "replaceBox") {
+                      if (rbStep2) { /* enter bên trái ở bước 2 thì bỏ qua */ }
+                      else { handleGetLocationCodeInfo(v); }
+                    } else if (scanMode === "orderSplit") {
+                      handleAddOrderSplit(v);
+                    } else {
+                      handleScanBarcode(v);
+                    }
+                  }}
 
 
-  requestFocus={isFocusLocation}
-  isFocus={isFocusLocation}
-  onBack={handleBack}
-  onSubmit={() => handleComplete()}
-  disableSubmit={disableSubmitForScan}
-  loadingSubmit={isSubmitting}
-  submitLabel={submitLabelForScan}
-  showSuccessGroup={shouldShowSuccessGroup}
-/>
+                  requestFocus={isFocusLocation}
+                  isFocus={isFocusLocation}
 
-    </View>
-  </>
-)}
+                  onBack={handleBack}
+                  onSubmit={() => handleComplete()}
+                  disableSubmit={
+                    isReplace
+                      ? (rbStep2 ? !locationCode.trim() : !locationCode.trim()) 
+                      : false
+                  }
+                  loadingSubmit={isSubmitting}
+                  submitLabel={submitLabelForScan}
+                  showSuccessGroup={shouldShowSuccessGroup}
+                  rightValue={isReplace && rbStep2 ? caseMaskQty : undefined}
+                  onChangeRightValue={isReplace && rbStep2 ? (v) => {
+                    // chỉ nhận số dương
+                    const vv = (v || "").replace(/[^\d]/g, "");
+                    setCaseMaskQty(vv);
+                  } : undefined}
+                  onBlurRightValue={isReplace && rbStep2 ? (v) => {
+                    const n = Number(v);
+                    if (!Number.isFinite(n) || n <= 0) setCaseMaskQty("1");
+                  } : undefined}
+                  onRightInputEnter={isReplace && rbStep2 ? (t) => {
+                    const n = Number((t || "").replace(/[^\d]/g, ""));
+                    setCaseMaskQty(String(Math.max(1, n || 1)));
+                    // không tự submit; người dùng bấm HOÀN TẤT để gửi
+                  } : undefined}
+                  rightPlaceholder={isReplace && rbStep2 ? "SL thùng" : undefined}
+                  rightRequestFocus={isReplace && rbStep2 ? isFocusCaseQty : undefined}
+                  rightIsFocus={isReplace && rbStep2 ? isFocusCaseQty : undefined}
+                />
+
+              </View>
+            </>
+          )}
 
 
           {/* ===== FOOTER ===== */}
@@ -1658,7 +2205,7 @@ onBlurValue={(v) => handleScanBlur(v, { dontEcho: true })}
             visible={!!errorMsg}
             onClose={() => setErrorMsg(null)}
             useV2Style
-            title="LỖI TỪ MÁY CHỦ"          // ⬅️ đổi tiêu đề chung
+            title="LỖI TỪ MÁY CHỦ"          
             titleBarColor="#FD7676"
             okText="ĐỒNG Ý"
             closeText="ĐÓNG"
@@ -1669,25 +2216,32 @@ onBlurValue={(v) => handleScanBlur(v, { dontEcho: true })}
           />
         </View>
         <OrderSplitDetailSheet
-          visible={detailVisible}
-          data={
-            detailVisible && detailRow
-              ? {
-                so: detailContext?.so ?? "",
-                clientName: detailContext?.clientName,
-                productName: detailRow.productName,
-                barcode: detailRow.barcode,
-                imageThumb: detailRow.imageThumb,
-                confirmedQty: detailRow.confirmedQty,
-                remainQty: detailRow.remainQty,
-                isNew: detailRow.isNew === true,
-              }
-              : null
-          }
-          onClose={closeDetailSheet}
-          onSubmitShare={submitSplitQty}
-          onNext={goToNextInSheet}   // <-- thay vì closeDetailSheet
-        />
+  key={
+    detailVisible && detailRow
+      ? `${detailContext?.so ?? 'so'}:${detailRow.barcode}:${detailRow.confirmedQty}:${detailRow.remainQty}:${detailRow.quantity}`
+      : `sheet-empty`
+  }
+  visible={detailVisible}
+  data={
+    detailVisible && detailRow
+      ? {
+          so: last4SO(detailContext?.so ?? ""),
+          clientName: detailContext?.clientName,
+          productName: detailRow.productName,
+          barcode: detailRow.barcode,
+          imageThumb: detailRow.imageThumb,
+          confirmedQty: detailRow.confirmedQty,
+          remainQty: detailRow.remainQty,
+          quantity: detailRow.quantity ?? 0,
+          isNew: detailRow.isNew === true,
+        }
+      : null
+  }
+  onClose={closeDetailSheet}
+  onSubmitShare={submitSplitQty}
+  onNext={goToNextInSheet}
+/>
+
       </KeyboardAvoidingView>
 
     </SafeAreaView>

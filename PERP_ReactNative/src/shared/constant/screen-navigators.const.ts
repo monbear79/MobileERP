@@ -364,7 +364,7 @@ export const ScreenList: MScreenModel[] = [
   component: SplitPackage,
   children: [],
   nameDescription: "HACHI HACHI ERP-MOBILE",
-  subTitle: "Chia tiết đơn Master",
+  subTitle: "Chi tiết đơn Master",
 },
 ];
 

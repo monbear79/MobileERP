@@ -10,5 +10,7 @@ export class MProductInfoModel {
     ImageSetting: string;       
     UnitPrice: number;           
     BasePrice: number;            
-    MembershipPrice: number;     
+    MembershipPrice: number;   
+    ListLocation: any;
+
   }

@@ -1,5 +1,4 @@
-
-// SrcPickingLocation.tsx
+//#region Imports
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import CheckBox from "@react-native-community/checkbox";
 import { useNavigation, CommonActions, useFocusEffect, } from "@react-navigation/native";
@@ -17,7 +16,7 @@ import {
   StatusBar,
   StyleSheet,
   Keyboard,
-  Alert 
+  Alert
 } from "react-native";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
@@ -26,12 +25,13 @@ import st, { GREEN, SKY, RED } from "./SrcPickingLocationStyle";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import { useRoute } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Validator from "@/shared/utils/dataValidate";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
-import PickingOrderHeader from "../shared/components/PickingOrderHeader";
 import OrderInfoSection from "../shared/components/PickingOrderHeader";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
+import useSound from "@/shared/services/hooks/useSound";
+//#endregion Imports
 
+//#region Types
 type OrderBrief = {
   code: string;
   date: string;
@@ -58,7 +58,7 @@ type ItemRow = {
   caseMaskDisplay?: string;
   _pos?: number;
   posCode?: string;
-  remarkWarehouse?: string; 
+  remarkWarehouse?: string;
 
 };
 
@@ -95,8 +95,23 @@ type PickStrategyDTO = {
   LastModifiedBy?: string | null;
   LastModifiedTime?: string | null;
 };
+type DialogVariant = "confirmComplete" | "scanBin" | "error";
 
+type UIDialog = {
+  show: boolean;
+  variant: DialogVariant;
+  title: string;
+  message: React.ReactNode;
+  okText?: string;
+  closeText?: string;
+  enableKeyboardShortcut?: boolean;
+  onOK?: () => void;
+};
+//#endregion Types
+
+//#region Constants cache utils
 const ORDER_CACHE_KEY = "PICKING.CURRENT_ORDER";
+
 const loadOrderBriefFromCache = (so?: number): OrderBrief => {
   try {
     const raw = zustandMMKVStorage.getItem(ORDER_CACHE_KEY);
@@ -112,99 +127,62 @@ const loadOrderBriefFromCache = (so?: number): OrderBrief => {
     return { code: so ? String(so) : "—", date: "", store: "", startAt: "", staff: "" };
   }
 };
-
-type DialogVariant = "confirmComplete" | "scanBin" | "error";
-type UIDialog = {
-  show: boolean;
-  variant: DialogVariant;
-  title: string;
-  message: React.ReactNode;
-  okText?: string;
-  closeText?: string;
-  enableKeyboardShortcut?: boolean;
-  onOK?: () => void;
-};
+//#endregion Const & cache utils
 
 export default function SrcPickingLocation() {
+  //#region Hooks (nav, dimensions, sound)
   const navigation = useNavigation<any>();
-  const [items, setItems] = useState<ItemRow[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [scanEach, setScanEach] = useState(false);
-  const [qty, setQty] = useState("");
+  const route = useRoute<any>();
+  const { width } = useWindowDimensions();
+  const isTinyW = width < 360;
+  const { handleSound } = useSound();
+//#endregion Hooks (nav, dimensions, sound)
 
+
+  //#region API endpoints
   const functionCache = zustandMMKVStorage.getItem(ENUM_FUNCTION_NAME.PICKING_FUNCTION);
   const apiFunction = useApiFunction(functionCache);
   const APIGetListOrderPicking = apiFunction.GetListOrderPicking();
   const UpdatePickStrategyStatus = apiFunction.UpdatePickStrategyStatus();
   const APIGetListPickStrategy = apiFunction.GetListPickStrategy();
   const APIUpdateOrderPicking = apiFunction.UpdateOrderPicking();
+//#endregion API endpoints
 
+//#region Local states & refs
+  type UIMode = "pick" | "edit";
+
+  const [items, setItems] = useState<ItemRow[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [scanEach, setScanEach] = useState(false);
+  const [qty, setQty] = useState("");
+  const [uiMode, setUiMode] = useState<UIMode>("pick");
   const [barcodeText, setBarcodeText] = useState("");
   const [footerH, setFooterH] = useState(0);
-  const [isFocusLocation] = useState(false);
-  const [isFocusShelfPosition] = useState(false);
-  const { width } = useWindowDimensions();
-  const isTinyW = width < 360;
   const [binCode, setBinCode] = useState("");
-  const binCodeRef = React.useRef("");
-  const route = useRoute<any>();
   const [pendingCaseMask, setPendingCaseMask] = useState<string | null>(null);
-  const current = useMemo(() => items.find((i) => i.id === selectedId), [items, selectedId]);
   const [refreshing, setRefreshing] = useState(false);
-  const [imageViewer, setImageViewer] = useState<{ visible: boolean; uri: string | null }>({
-    visible: false,
-    uri: null
-  });
+  const [busy, setBusy] = useState(false); 
+  const overlayLoading = busy || refreshing; 
+
+  const current = useMemo(() => items.find((i) => i.id === selectedId), [items, selectedId]);
+  const [imageViewer, setImageViewer] = useState<{ visible: boolean; uri: string | null }>({visible: false,uri: null});
   const [shouldFocusBarcode, setShouldFocusBarcode] = useState(false);
-  const focusTimerRef = React.useRef<NodeJS.Timeout | null>(null);
-  const [imeEnabled, setImeEnabled] = React.useState(false); // IME = keyboard
+  const [imeEnabled, setImeEnabled] = React.useState(false); 
 
-const refocusBarcodeInput = React.useCallback(() => {
-  // tắt trước để requestFocus nhận edge-case “đã true rồi”
-  setShouldFocusBarcode(false);
-  if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
-  focusTimerRef.current = setTimeout(() => {
-    setShouldFocusBarcode(true); // bật lại -> CCustomInput sẽ focus
-  }, 40);
-}, []);
-
-  const [busy, setBusy] = useState(false); // NEW
-  const overlayLoading = busy || refreshing; // NEW
-    // GIỮ thùng đã quét cho cả phiên (không mất sau confirm)
   const [sessionBin, setSessionBin] = useState<string | null>(null);
   const [preferSessionBin, setPreferSessionBin] = useState(false);
 
-  const showBinBanner = !!(current?.caseMask || sessionBin);
-  const bannerText = preferSessionBin
-  ? (sessionBin ?? "")
-  : (current?.caseMask ?? sessionBin ?? "");
-  // Sau khi doConfirm thành công → banner ưu tiên hiển thị sessionBin
-
-  const hasScannedBin = React.useCallback(
-    (it?: ItemRow | null) => {
-      const code = (it?.caseMask ?? "").trim();
-      return code.length > 0;
-    },
-    []
-  );
-
-  // phía trên component state
   const scrollRef = React.useRef<ScrollView>(null);
   const itemYRef = React.useRef<Record<string, number>>({});
-  const SCROLL_PAD = 72; // đẩy lên trên 1 khoảng cho dễ nhìn
+  const focusTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const binCodeRef = React.useRef("");
+  const confirmingRef = React.useRef(false); 
+  const lastErrorBarcodeRef = React.useRef<string | null>(null);
 
-  const rememberItemY = (id: string, y: number) => {
-    itemYRef.current[id] = y;
-  };
-  
-  const scrollSelectedIntoView = React.useCallback(() => {
-    if (!selectedId) return;
-    const y = itemYRef.current[selectedId];
-    if (typeof y === "number") {
-      scrollRef.current?.scrollTo({ y: Math.max(0, y - SCROLL_PAD), animated: true });
-    }
-  }, [selectedId]);
+  const ORANGE = "#FF9800"; 
+//#endregion Local states & 
 
+//#region Route params & derived flags
   const {
     Code,
     SO,
@@ -212,24 +190,15 @@ const refocusBarcodeInput = React.useCallback(() => {
     NextLocationCode: routeNextLocationCode,
     ZoneID,
     LocationID,
-    NextCode,
-    NextZoneID,
-    NextLocationID,
     SelectedStrategy,
     NoPosition
   } = (route?.params ?? {}) as RouteParams;
-  const isNoPosition = !!(NoPosition || Number(SelectedStrategy?.Code) === 0 || Code === null);
 
-  const onRefresh = React.useCallback(async () => {
-    setRefreshing(true);
-    try {
-      await fetchOrderPicking();
-      // gọi lại API lấy list
-    } finally {
-      setRefreshing(false);
-      setTimeout(scrollSelectedIntoView, 0); // cuộn tới item đang chọn (nếu có)
-    }
-  }, [scrollSelectedIntoView]);
+  const isNoPosition = !!(NoPosition || Number(SelectedStrategy?.Code) === 0 || Code === null);
+  const canScanBarcode = React.useMemo(() => !!sessionBin, [sessionBin]);
+  const effectiveShouldFocusBarcode = canScanBarcode && shouldFocusBarcode;
+
+  const canEditQty = React.useMemo(() => !!selectedId, [selectedId]);
 
   const currentLocCode = useMemo(
     () => (routeLocationCode?.toString().trim() ? routeLocationCode!.toString().trim() : "—"),
@@ -239,73 +208,143 @@ const refocusBarcodeInput = React.useCallback(() => {
     () => (routeNextLocationCode?.toString().trim() ? routeNextLocationCode!.toString().trim() : ""),
     [routeNextLocationCode]
   );
-// helper: lấy số ở đầu chuỗi (nếu có), ví dụ "12 ABC" -> 12; "ABC" -> NaN
-const leadingNumber = (s: string): number => {
-  const m = (s ?? "").trim().match(/^(\d+(?:[.,]\d+)*)/); // hỗ trợ "1,000" hoặc "12.5"
-  if (!m) return NaN;
-  // bỏ dấu phẩy chấm ngăn cách nghìn
-  const norm = m[1].replace(/[.,](?=\d{3}\b)/g, "");
-  const num = Number(norm.replace(",", "."));
-  return Number.isFinite(num) ? num : NaN;
-};
-
-const collatorVI = new Intl.Collator("vi", { sensitivity: "base", numeric: false });
-
-const sortForUI = (list: ItemRow[]) => {
-  return [...list].sort((a, b) => {
-    // 1) chưa hoàn tất trước, hoàn tất sau
-    const ad = a.done ? 1 : 0;
-    const bd = b.done ? 1 : 0;
-    if (ad !== bd) return ad - bd;
-
-    // 2) sort theo số đầu tên (tăng dần). Có số đứng trước không số
-    const an = leadingNumber(a.name);
-    const bn = leadingNumber(b.name);
-    const aHas = Number.isFinite(an);
-    const bHas = Number.isFinite(bn);
-
-    if (aHas && bHas) {
-      if (an !== bn) return an - bn; // ASC theo số
-      // nếu cùng số -> so tiếp phần tên (ASC)
-      const nameCmp = collatorVI.compare(a.name ?? "", b.name ?? "");
-      if (nameCmp !== 0) return nameCmp;
-    } else if (aHas !== bHas) {
-      return aHas ? -1 : 1; // có số đứng trước
-    } else {
-      // cả hai không có số -> sort alphabet tăng dần
-      const nameCmp = collatorVI.compare(a.name ?? "", b.name ?? "");
-      if (nameCmp !== 0) return nameCmp;
-    }
-
-    // 3) tie-breaker: giữ thứ tự gốc ổn định
-    return (a._pos ?? 0) - (b._pos ?? 0);
-  });
-};
-
-
-
   const totalRemainingSKU = useMemo(
     () => items.filter(i => !i.done).reduce((sum, it) => sum + Math.max(0, it.pick ?? 0), 0),
     [items]
   );
-  const remainingItemCount = useMemo(
-    () => items.filter(i => !i.done).length,
-    [items]
+  const remainingItemCount = useMemo(() => items.filter(i => !i.done).length,[items]);
+  
+  const orderBrief: OrderBrief = loadOrderBriefFromCache(SO);
+//#endregion Route params & derived flags
+
+  const beginConfirm = () => { confirmingRef.current = true; setBusy(true); };
+  const endConfirm = () => { confirmingRef.current = false; setBusy(false); };
+
+  const failAndStop = (msg: string) => { endConfirm(); openError(msg); };
+
+  const bannerText = preferSessionBin
+    ? (sessionBin ?? "")
+    : (current?.caseMask ?? sessionBin ?? "");
+
+const hasScannedBin = React.useCallback(
+  (_: ItemRow | null = null) => !!normalizeCaseMask(sessionBin),
+  [sessionBin]
+);
+  
+
+ 
+  const SCROLL_PAD = 72; 
+
+  const rememberItemY = (id: string, y: number) => {
+    itemYRef.current[id] = y;
+  };
+
+  const scrollSelectedIntoView = React.useCallback(() => {
+    if (!selectedId) return;
+    const y = itemYRef.current[selectedId];
+    if (typeof y === "number") {
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - SCROLL_PAD), animated: true });
+    }
+  }, [selectedId]);
+
+
+
+
+const onRefresh = React.useCallback(async () => {
+  setRefreshing(true);
+  try {
+    await fetchOrderPicking(sessionBin);
+  } finally {
+    setRefreshing(false);
+    setTimeout(scrollSelectedIntoView, 0);
+  }
+}, [scrollSelectedIntoView, sessionBin]);
+
+
+
+  const leadingNumber = (s: string): number => {
+    const m = (s ?? "").trim().match(/^(\d+(?:[.,]\d+)*)/); 
+    if (!m) return NaN;
+    // bỏ dấu phẩy chấm ngăn cách nghìn
+    const norm = m[1].replace(/[.,](?=\d{3}\b)/g, "");
+    const num = Number(norm.replace(",", "."));
+    return Number.isFinite(num) ? num : NaN;
+  };
+
+  const collatorVI = new Intl.Collator("vi", { sensitivity: "base", numeric: false });
+  const readServerStrategy = (x: any): boolean | null => {
+    const v =
+      x?.OrderStrategy ?? x?.Strategy ?? x?.Stratery ??
+      x?.orderStrategy ?? x?.strategy ?? x?.stratery;
+    if (typeof v === "boolean") return v;
+    if (typeof v === "number") return v === 1;
+    if (typeof v === "string") return v === "1" || v.toLowerCase() === "true";
+    return null;
+  };
+
+  const normalizeNoDiacritics = (s?: string) =>
+    (s ?? "").toString().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+
+  const alphaNumKeyLC = (s?: string) => {
+    const t = normalizeNoDiacritics(s);
+    const alpha = t.match(/^[A-Z]+/)?.[0] ?? "";
+    const num = parseInt(t.match(/(\d+)/)?.[1] ?? "", 10);
+    return { alpha, num: Number.isFinite(num) ? num : Number.MAX_SAFE_INTEGER, raw: t };
+  };
+
+  const alphaNumCompareDTO = (a: any, b: any) => {
+    const ka = alphaNumKeyLC(a?.LocationCode);
+    const kb = alphaNumKeyLC(b?.LocationCode);
+    if (ka.alpha !== kb.alpha) return ka.alpha.localeCompare(kb.alpha);
+    if (ka.num !== kb.num) return ka.num - kb.num;
+    return ka.raw.localeCompare(kb.raw);
+  };
+
+  const isManualMode = React.useMemo(
+    () => readServerStrategy(SelectedStrategy) === true,
+    [SelectedStrategy]
   );
 
+  const sortForUI = (list: ItemRow[]) => {
+    return [...list].sort((a, b) => {
+      const ad = a.done ? 1 : 0;
+      const bd = b.done ? 1 : 0;
+      if (ad !== bd) return ad - bd;
+
+      const an = leadingNumber(a.name);
+      const bn = leadingNumber(b.name);
+      const aHas = Number.isFinite(an);
+      const bHas = Number.isFinite(bn);
+
+      if (aHas && bHas) {
+        if (an !== bn) return an - bn; 
+        const nameCmp = collatorVI.compare(a.name ?? "", b.name ?? "");
+        if (nameCmp !== 0) return nameCmp;
+      } else if (aHas !== bHas) {
+        return aHas ? -1 : 1;
+      } else {
+        const nameCmp = collatorVI.compare(a.name ?? "", b.name ?? "");
+        if (nameCmp !== 0) return nameCmp;
+      }
+
+      return (a._pos ?? 0) - (b._pos ?? 0);
+    });
+  };
+
+  
   const clearInputs = React.useCallback(() => {
-  setSelectedId(null);
-  setBarcodeText("");
-  setQty("");
-  setPendingCaseMask(null);
+    setSelectedId(null);
+    setBarcodeText("");
+    setQty("");
+    setPendingCaseMask(null);
 
-  setImeEnabled(false);
-  Keyboard.dismiss();
-  setShouldFocusBarcode(false);
-  requestAnimationFrame(() => setShouldFocusBarcode(true));
+    setImeEnabled(false);
+    Keyboard.dismiss();
+    setShouldFocusBarcode(false);
+    requestAnimationFrame(() => setShouldFocusBarcode(true));
 
-  console.log("[Picking] All items done → clear inputs");
-}, []);
+    console.log("[Picking] All items done → clear inputs");
+  }, []);
 
   // ===== Android HW Back =====
   const handleBack = React.useCallback(() => {
@@ -327,22 +366,24 @@ const sortForUI = (list: ItemRow[]) => {
     return () => sub.remove();
   }, [handleBack]);
 
-  // trước đây: cur: { ZoneID?: number; LocationID?: number; OrderBy?: number }
   const findNextItem = (
     list: any[],
-    cur?: { ZoneID?: number; LocationID?: number; OrderBy?: number } | null
+    cur?: { Code?: number | null; ZoneID?: number; LocationID?: number; OrderBy?: number; LocationCode?: string } | null
   ) => {
     if (!cur) return null;
 
-    const sorted = (list || [])
-      .filter((x: any) => x.Code !== 0)
-      .sort((a: any, b: any) => (a?.OrderBy ?? 0) - (b?.OrderBy ?? 0));
+    const filtered = (list || []).filter((x: any) => x.Code !== 0);
 
-    const curIdx = sorted.findIndex((x: any) =>
-      x.ZoneID === cur.ZoneID &&
-      (x.LocationID ?? 0) === (cur.LocationID ?? 0) &&
-      (x.OrderBy ?? 0) === (cur.OrderBy ?? 0)
-    );
+    const sorted = isManualMode
+      ? [...filtered].sort(alphaNumCompareDTO)
+      : [...filtered].sort((a: any, b: any) => (a?.OrderBy ?? 0) - (b?.OrderBy ?? 0));
+
+    const curIdx = sorted.findIndex((x: any) => {
+      const sameCode = Number(x?.Code ?? -1) === Number(cur?.Code ?? -999);
+      const sameZL = x.ZoneID === cur?.ZoneID && (x.LocationID ?? 0) === (cur?.LocationID ?? 0);
+      const sameOB = (x?.OrderBy ?? 0) === (cur?.OrderBy ?? 0);
+      return sameCode || (sameZL && sameOB);
+    });
     if (curIdx < 0) return null;
 
     for (let i = curIdx + 1; i < sorted.length; i++) {
@@ -356,107 +397,85 @@ const sortForUI = (list: ItemRow[]) => {
     return null;
   };
 
-
-  const orderBrief: OrderBrief = loadOrderBriefFromCache(SO);
-const buildPickStrategy = (): PickStrategyDTO => {
-  const staffId = zustandMMKVStorage.getItem("STAFF_ID");
-  return compact({
-    Code: typeof Code === "number" ? Code : (Number(SelectedStrategy?.Code) || 0),
-    SO,
-    ZoneID,
-    LocationID,
-    StaffID: staffId ? Number(staffId) : undefined,
-    OrderBy: SelectedStrategy?.OrderBy,
-    StatusID: SelectedStrategy?.StatusID,
-    StatusName: SelectedStrategy?.StatusName,
-    ZoneCode: SelectedStrategy?.ZoneCode,
-    ZoneName: SelectedStrategy?.ZoneName,
-    SKU: SelectedStrategy?.SKU,
-    CreatedBy: SelectedStrategy?.CreatedBy,
-    CreatedTime: SelectedStrategy?.CreatedTime,
-    LastModifiedBy: SelectedStrategy?.LastModifiedBy,
-    LastModifiedTime: SelectedStrategy?.LastModifiedTime,
-  });
-};
-  // Đặt cạnh normalizeBarcode
-const normalizeKey = (raw: string) =>
-  (raw || "")
-    .replace(/[\u200B-\u200D\u2060]/g, "") // zero-width
-    .replace(/\s+/g, "")                   // bỏ tất cả khoảng trắng nội bộ
-    .trim()
-    .toUpperCase();
+  const normalizeKey = (raw: string) =>
+    (raw || "")
+      .replace(/[\u200B-\u200D\u2060]/g, "") 
+      .replace(/\s+/g, "")                  
+      .trim()
+      .toUpperCase();
 
   const normalizeBarcode = (raw: string) =>
     (raw || "").replace(/[\u200B-\u200D\u2060]/g, "").replace(/\r?\n/g, "").replace(/\t/g, "").trim();
-  const formatDateNoPad = (value: string | number | Date): string => {
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return "";
-    const day = d.getDate();           // 1..31 (không pad)
-    const month = d.getMonth() + 1;    // 1..12 (không pad)
-    const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
-  };
 
-useEffect(() => {
-  const textRaw = normalizeBarcode(barcodeText);
-  const text = textRaw.toUpperCase();
-
-  if (!text) {
-    setSelectedId(null);
-    setQty("");
-    return;
-  }
-
-  // 1) Ưu tiên barcode
-  const hitByBarcode = items.find(
-    i => normalizeKey(i.barcode) === normalizeKey(text)
+  const hasBarcode = useMemo(
+    () => normalizeBarcode(barcodeText).length > 0,
+    [barcodeText]
   );
+  
+  const normalizeCaseMask = (s?: string | null): string | null => {
+    const t = (s ?? "").trim();
+    return t.length ? t : null;
+  };
+const getActiveCaseMask = (_?: ItemRow | null): string | null =>
+  normalizeCaseMask(sessionBin);
 
-  let hit: ItemRow | undefined = hitByBarcode;
+  const lastCtxRef = React.useRef<
+    Record<string, { caseMask: string | null; dateKey: string | null }>
+>({});
+  const showBinBanner = !!normalizeCaseMask(sessionBin);
 
-  // 2) Nếu không có, thử Poscode (ẩn nhưng vẫn search)
-  if (!hit) {
-    const normText = normalizeKey(text);
-    const candidates = items.filter(i => normalizeKey(i.posCode ?? "") === normText);
+  const caseTotalsRef = React.useRef<Record<string, Record<string, number>>>({});
+  useEffect(() => {
+    const textRaw = normalizeBarcode(barcodeText);
+    const text = textRaw.toUpperCase();
 
-    // Ưu tiên chưa done, sau đó giữ thứ tự UI
-    candidates.sort((a, b) => {
-      const ad = a.done ? 1 : 0;
-      const bd = b.done ? 1 : 0;
-      if (ad !== bd) return ad - bd;
-      return (a._pos ?? 0) - (b._pos ?? 0);
-    });
-
-    hit = candidates[0];
-  }
-
-  if (hit) {
-    setSelectedId(hit.id);
-    setQty(
-      scanEach ? "1" : (hit.done ? String(hit.myPick ?? 0) : String(hit.pick ?? 0))
+    if (!text) {
+      setSelectedId(null);
+      setQty("");
+      return;
+    }
+    const hitByBarcode = items.find(
+      i => normalizeKey(i.barcode) === normalizeKey(text)
     );
-  } else {
-    setSelectedId(null);
-    setQty("");
-  }
-}, [barcodeText, items, scanEach]);
 
+    let hit: ItemRow | undefined = hitByBarcode;
 
+    if (!hit) {
+      const normText = normalizeKey(text);
+      const candidates = items.filter(i => normalizeKey(i.posCode ?? "") === normText);
 
-// Lưu thùng theo từng SO để không lẫn giữa các đơn
-const SESSION_BIN_KEY = React.useMemo(
-  () => `PICKING.SESSION_BIN.${SO}`,
-  [SO]
-);
-const saveSessionBin = React.useCallback((v: string | null) => {
-  // MMKV không có removeItem? -> set "" coi như xóa
-  zustandMMKVStorage.setItem(SESSION_BIN_KEY, v ?? "");
-}, [SESSION_BIN_KEY]);
-const loadSessionBin = React.useCallback((): string | null => {
-  const raw = zustandMMKVStorage.getItem(SESSION_BIN_KEY);
-  const val = String(raw ?? "").trim();
-  return val || null;
-}, [SESSION_BIN_KEY]);
+      candidates.sort((a, b) => {
+        const ad = a.done ? 1 : 0;
+        const bd = b.done ? 1 : 0;
+        if (ad !== bd) return ad - bd;
+        return (a._pos ?? 0) - (b._pos ?? 0);
+      });
+
+      hit = candidates[0];
+    }
+
+    if (hit) {
+      setSelectedId(hit.id);
+      setQty(
+        scanEach ? "1" : (hit.done ? String(hit.myPick ?? 0) : String(hit.pick ?? 0))
+      );
+    } else {
+      setSelectedId(null);
+      setQty("");
+    }
+  }, [barcodeText, items, scanEach]);
+  const SESSION_BIN_KEY = React.useMemo(
+    () => `PICKING.SESSION_BIN.${SO}`,
+    [SO]
+  );
+  const saveSessionBin = React.useCallback((v: string | null) => {
+    zustandMMKVStorage.setItem(SESSION_BIN_KEY, v ?? "");
+  }, [SESSION_BIN_KEY]);
+  const loadSessionBin = React.useCallback((): string | null => {
+    const raw = zustandMMKVStorage.getItem(SESSION_BIN_KEY);
+    const val = String(raw ?? "").trim();
+    return val || null;
+  }, [SESSION_BIN_KEY]);
 
   useEffect(() => {
     if (!current) return;
@@ -481,121 +500,137 @@ const loadSessionBin = React.useCallback((): string | null => {
     onOK: undefined,
   });
 
-
   const openDialog = (next: Partial<UIDialog>) => setDlg((prev) => ({ ...prev, show: true, ...next }));
+  const openNotFoundError = React.useCallback((code: string) => {
+  openDialog({
+    variant: "error",
+    title: "KHÔNG TÌM THẤY SẢN PHẨM",
+    okText: "THỬ LẠI",
+    closeText: undefined,
+    enableKeyboardShortcut: false,
+    message: (
+      <View>
+        <Text style={{ textAlign: "center", marginBottom: 10 }}>
+          Không tìm thấy sản phẩm khớp với mã: <Text style={{ fontWeight: "700" }}>{code}</Text>
+        </Text>
+        <Text style={{ textAlign: "center" }}>Vui lòng kiểm tra và quét lại</Text>
+      </View>
+    ),
+    onOK: () => {
+      setShouldFocusBarcode(false);
+      requestAnimationFrame(() => setShouldFocusBarcode(true));
+    },
+  });
+}, [openDialog]);
 
   const compact = (o: Record<string, any>) =>
-  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
-  // đặt cạnh các hooks khác
-
-const clearEntryInputs = React.useCallback(() => {
-  setQty("");
-  setBarcodeText("");
-
-  // 🔒 Không tự bật bàn phím sau khi xác nhận
-  setImeEnabled(false);           // showSoftInputOnFocus = false
-  Keyboard.dismiss();             // đóng IME nếu đang mở
-
-  // refocus chỉ để hiện caret (không mở IME)
-  setShouldFocusBarcode(false);
-  requestAnimationFrame(() => setShouldFocusBarcode(true));
-}, []);
-
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
+  const clearEntryInputs = React.useCallback(() => {
+    setQty("");
+    setBarcodeText("");
+    setUiMode("pick");
+    setImeEnabled(false);
+    Keyboard.dismiss();
+    setShouldFocusBarcode(false);
+    requestAnimationFrame(() => setShouldFocusBarcode(true));
+  }, []);
 
 const doConfirm = async () => {
-  if (!selectedId) return;
+  if (confirmingRef.current) return;
+  beginConfirm();
+
+  if (!selectedId) { endConfirm(); return; }
 
   const sel = items.find(i => i.id === selectedId);
-  if (!sel) return;
+  if (!sel) { endConfirm(); return; }
+
+  const normalizeCaseMask = (s?: string | null): string | null => {
+    const t = (s ?? '').trim();
+    return t.length ? t : null;
+  };
 
   // Tổng cần pick của SKU (toàn đơn)
   const orderQty = Math.max(0, sel.orderQty ?? 0);
 
-  // "Đã pick" toàn SKU hiện tại (đang hiển thị ở UI)
+  // "Đã pick" toàn SKU hiện tại (UI)
   const totalPickedAll = Math.max(0, sel.pickedQty ?? 0);
 
-  // Số đã pick ở chính dòng (line) hiện tại
+  // Số đã pick ở chính dòng hiện tại (gộp mọi case)
   const lineQtyNow = Math.max(0, sel.myPick ?? 0);
 
   // Đã pick ở các dòng khác = tổng toàn SKU - line hiện tại
   const pickedOtherLines = Math.max(0, totalPickedAll - lineQtyNow);
 
-  // Trần tối đa line này có thể có, để không vượt Confirmed của toàn SKU
+  // Trần tối đa line này có thể có (không vượt Confirmed)
   const maxLineQty = Math.max(0, orderQty - pickedOtherLines);
 
-  const qtyNumInput = Math.max(0, parseInt(qty || "0", 10) || 0);
+  const qtyNumInput = Math.max(0, parseInt(qty || '0', 10) || 0);
 
-  // ❗Validate: khi item CHƯA DONE & ĐANG NHẬP TAY, không cho vượt RemainQuantity (pick)
-  if (!sel.done && !scanEach) {
-    const remain = Math.max(0, sel.pick ?? 0); // RemainQuantity toàn SKU đang còn
-    if (qtyNumInput > remain) {
-      openError(`Số lượng nhập (${qtyNumInput}) lớn hơn SL còn lại (${remain}).`);
-      return;
-    }
-  }
+  // ===== Per-Case total =====
+  const caseNow = getActiveCaseMask(sel);
+  const perLine = (caseTotalsRef.current[sel.id] ||= {});
+  const perCasePrev = caseNow ? (perLine[caseNow] ?? 0) : 0;
 
-  let newLineQty = lineQtyNow; // tổng mới của line sau confirm
+  let targetPerCase = perCasePrev;
+  let targetLine = lineQtyNow;
 
-  if (sel.done || (sel.pick ?? 0) === 0) {
-    // Dòng đã hoàn tất (remain = 0): coi input là TỔNG mới của line, nhưng vẫn không vượt trần
-    newLineQty = Math.min(qtyNumInput, maxLineQty);
+  if (scanEach) {
+    // old behavior: each scan increases +1
+    targetPerCase = caseNow ? (perCasePrev + 1) : perCasePrev;
+    targetLine = lineQtyNow + 1;
   } else {
-    // Dòng CHƯA hoàn tất
-    if (scanEach) {
-      // Quét từng cái: +1 cho line, nhưng không vượt trần
-      if (maxLineQty <= lineQtyNow) {
-        openError("SKU này đã đủ số lượng.");
-        return;
-      }
-      newLineQty = Math.min(lineQtyNow + 1, maxLineQty);
+    // typed input: target is absolute but must not exceed maxLineQty
+    if (caseNow) {
+      // input is total for this CASE -> cap by maxLineQty
+      targetPerCase = Math.min(qtyNumInput, maxLineQty);
+      // new line total increases by the difference between new per-case and previous per-case
+      targetLine = lineQtyNow + Math.max(0, targetPerCase - perCasePrev);
     } else {
-      // Nhập tay: tăng thêm
-      const inc = qtyNumInput;
-      if (inc <= 0) {
-        openError("Vui lòng nhập số lượng hợp lệ.");
-        return;
-      }
-      newLineQty = Math.min(lineQtyNow + inc, maxLineQty);
+      // no case: input is absolute for the line; cap by maxLineQty
+      targetLine = Math.min(qtyNumInput, maxLineQty);
+      targetPerCase = perCasePrev;
     }
   }
 
-  // Không thay đổi gì -> không gọi API
-  if (newLineQty === lineQtyNow) {
-    openError("Số lượng không thay đổi hoặc đã đủ.");
-    return;
-  }
+  // Ensure targets are non-negative integers
+  targetPerCase = Math.max(0, Math.floor(targetPerCase));
+  targetLine = Math.max(0, Math.floor(targetLine));
 
-  // Tính lại tổng toàn SKU & remain toàn SKU theo line mới
-  const newTotalPickedAll = pickedOtherLines + newLineQty;
+  // Tổng mới của line & tổng mới trong CASE hiện tại
+  const qtyToSend = caseNow ? targetPerCase : targetLine;
+
+  // Tính lại tổng toàn SKU & remain
+  const newTotalPickedAll = pickedOtherLines + targetLine;
   const newRemainAll = Math.max(0, orderQty - newTotalPickedAll);
 
-  // Payload: Quantity là TỔNG của CHÍNH DÒNG
+  // DTO (gửi Quantity chính bằng input capped theo maxLineQty)
   const dto = {
     Code: sel.pickingCode!,
     COProduct: sel.coProduct!,
     Barcode: sel.barcode || undefined,
     ProductName: sel.name || undefined,
-    CaseMask: sel.caseMask ?? null,
+    CaseMask: getActiveCaseMask(sel),
     PickStrategy: getPickStrategyId(),
     SO,
-    Quantity: newLineQty,              // tổng của line
-    PickedQuantity: newTotalPickedAll, // tổng đã pick toàn SKU
+    Quantity: qtyToSend,
+    PickedQuantity: newTotalPickedAll,
     ConfirmedQuantity: orderQty,
     RemainQuantity: newRemainAll,
   };
 
   try {
-    const res: any = await APIUpdateOrderPicking.fetchData(dto);
-
+    const res = await APIUpdateOrderPicking.fetchData(dto);
+    if (res?.StatusCode !== 0) { return failAndStop(res?.ErrorString ?? 'Xác nhận số lượng thất bại.'); }
     const wasDone = !!sel.done;
+    const becameDone = newRemainAll <= 0 && !wasDone;
 
-    // Cập nhật local ngay để phản hồi nhanh
+    // Cập nhật local
     setItems(prev => {
       const next = prev.map(i =>
         i.id === selectedId
           ? {
               ...i,
-              myPick: newLineQty,
+              myPick: targetLine,
               pickedQty: newTotalPickedAll,
               pick: newRemainAll,
               done: newRemainAll <= 0,
@@ -603,47 +638,202 @@ const doConfirm = async () => {
           : i
       );
 
-      // Auto-jump nếu lần này MỚI hoàn tất
       if (newRemainAll <= 0 && !wasDone) {
         const curIdx = prev.findIndex(i => i.id === selectedId);
         const candidates = next.slice(curIdx + 1).concat(next.slice(0, curIdx + 1));
         const nxt = candidates.find(i => !i.done) ?? null;
         setSelectedId(nxt?.id ?? null);
-        if (nxt) setBarcodeText(nxt.barcode ?? "");
+        if (nxt) setBarcodeText(nxt.barcode ?? '');
       }
       return next;
     });
 
-    if (res?.StatusCode !== 0) {
-      openError(res?.ErrorString ?? "Xác nhận số lượng thất bại.");
-      return;
+    if (becameDone) handleSound('success');
+
+    // Lưu per-case total cho case hiện tại
+    if (caseNow) {
+      perLine[caseNow] = targetPerCase;
+      caseTotalsRef.current[sel.id] = perLine;
     }
 
-    // Dọn input, refetch để đồng bộ
+    // Reset input & refetch
     clearEntryInputs();
     setRefreshing(true);
     await fetchOrderPicking();
     setRefreshing(false);
     setTimeout(scrollSelectedIntoView, 0);
-  } catch (e: any) {
-    openError(e?.message ?? "Không thể xác nhận số lượng.");
+  } catch (e) {
+    failAndStop(e?.message ?? 'Không thể xác nhận số lượng.');
+    return;
+  } finally {
+    endConfirm();
   }
 };
 
-const getPickStrategyId = () => {
-  // ưu tiên Code từ route; fallback SelectedStrategy.Code; NoPosition => 0
-  const cand =
-    Number.isFinite(Number(Code)) ? Number(Code)
-    : Number.isFinite(Number(SelectedStrategy?.Code)) ? Number(SelectedStrategy?.Code)
-    : null;
-  return cand || null;
-};
+
+  const doConfirmEditQuantity = async () => {
+    if (confirmingRef.current) return;
+    beginConfirm();
+
+    if (!selectedId) { endConfirm(); return; }
+    const sel = items.find(i => i.id === selectedId);
+    if (!sel) { endConfirm(); return; }
+
+    // Bắt buộc đã có Case khi đang chọn item (an toàn thêm)
+    if (!hasScannedBin(sel)) {
+      return failAndStop("Bạn phải quét mã thùng trước khi cập nhật số lượng.");
+    }
+
+    // Tổng cần pick của SKU (toàn đơn)
+    const orderQty = Math.max(0, sel.orderQty ?? 0);
+
+    // "Đã pick" toàn SKU hiện tại (UI)
+    const totalPickedAll = Math.max(0, sel.pickedQty ?? 0);
+
+    // Số đã pick ở line hiện tại (gộp mọi case)
+    const lineQtyNow = Math.max(0, sel.myPick ?? 0);
+
+    // Đã pick ở các line khác
+    const pickedOtherLines = Math.max(0, totalPickedAll - lineQtyNow);
+
+    // Trần tối đa line này có thể có
+    const maxLineQty = Math.max(0, orderQty - pickedOtherLines);
+
+    // Số người dùng nhập (cho phép 0)
+    const targetInput = Math.max(0, parseInt(qty || "0", 10) || 0);
+
+    // Nếu có CASE: targetInput là tổng mới của CASE hiện tại
+    const caseNow: string | null = getActiveCaseMask(sel);
+    const perLine = (caseTotalsRef.current[sel.id] ||= {});
+    const perCasePrev = caseNow ? (perLine[caseNow] ?? 0) : 0;
+
+    // Tính tổng mới của line sau khi đặt giá trị (không phải INC nữa)
+    // - Case có: line mới = line cũ + (targetCase - caseCũ)
+    // - Không case: line mới = target line
+const newLineQty = targetInput;
+
+
+    // Không vượt quá confirmed trừ phần line khác
+    console.log("DEBUG updateQty:",
+  { orderQty, totalPickedAll, lineQtyNow, pickedOtherLines, maxLineQty,
+    qty, targetInput, caseNow, perCasePrev, newLineQty }
+);
+
+    if (newLineQty > maxLineQty) {
+      const allow = maxLineQty;
+      return failAndStop(
+        `Số lượng vượt mức cho phép. Tối đa cho dòng này là ${allow}.`
+      );
+    }
+
+    // Tính lại tổng toàn SKU & remain
+    const newTotalPickedAll = pickedOtherLines + newLineQty;
+    const newRemainAll = Math.max(0, orderQty - newTotalPickedAll);
+
+
+    const qtyToSend = targetInput;
+
+    const dto = {
+      Code: sel.pickingCode!,
+      COProduct: sel.coProduct!,
+      Barcode: sel.barcode || undefined,
+      ProductName: sel.name || undefined,
+      CaseMask: getActiveCaseMask(sel),
+      PickStrategy: getPickStrategyId(),
+      SO,
+      Quantity: qtyToSend,             
+      PickedQuantity: newTotalPickedAll,
+      ConfirmedQuantity: orderQty,
+      RemainQuantity: newRemainAll,
+    };
+
+    try {
+      const res: any = await APIUpdateOrderPicking.fetchData(dto);
+      if (res?.StatusCode !== 0) {
+        return failAndStop(res?.ErrorString ?? "Cập nhật số lượng thất bại.");
+      }
+   
+      setItems(prev => {
+        const next = prev.map(i =>
+          i.id === selectedId
+            ? {
+              ...i,
+              myPick: newLineQty,
+              pickedQty: newTotalPickedAll,
+              pick: newRemainAll,
+              done: newRemainAll <= 0,
+            }
+            : i
+        );
+        return next;
+      });
+
+      if (caseNow) {
+        perLine[caseNow] = targetInput;
+        caseTotalsRef.current[sel.id] = perLine;
+      }
+
+      setUiMode("pick");
+      clearEntryInputs();
+      setRefreshing(true);
+      await fetchOrderPicking();
+      setRefreshing(false);
+      setTimeout(scrollSelectedIntoView, 0);
+    } catch (e: any) {
+      return failAndStop(e?.message ?? "Không thể cập nhật số lượng.");
+    } finally {
+      endConfirm();
+    }
+  };
+
+  const getPickStrategyId = () => {
+    const cand =
+      Number.isFinite(Number(Code)) ? Number(Code)
+        : Number.isFinite(Number(SelectedStrategy?.Code)) ? Number(SelectedStrategy?.Code)
+          : null;
+    return cand || null;
+  };
+
+const handleBarcodeBlur = React.useCallback((raw: string) => {
+  const text = normalizeBarcode(raw);
+  setBarcodeText(text);
+
+  if (!canScanBarcode) return;
+  if (!text) {                     
+    setSelectedId(null);
+    setQty("");
+    lastErrorBarcodeRef.current = null;
+    return;
+  }
+
+  const byBarcode = items.find(i => normalizeKey(i.barcode) === normalizeKey(text));
+  let hit = byBarcode;
+
+  if (!hit) {
+    const normText = normalizeKey(text);
+    const candidates = items.filter(i => normalizeKey(i.posCode ?? "") === normText);
+    candidates.sort((a, b) => {
+      const ad = a.done ? 1 : 0;
+      const bd = b.done ? 1 : 0;
+      if (ad !== bd) return ad - bd;
+      return (a._pos ?? 0) - (b._pos ?? 0);
+    });
+    hit = candidates[0];
+  }
+
+  if (hit) return;
+
+  if (dlg.show || lastErrorBarcodeRef.current === text) return;
+
+  lastErrorBarcodeRef.current = text;
+  openNotFoundError(text);
+}, [items, canScanBarcode, dlg.show, openNotFoundError]);
 
 
   const handleShowRemark = React.useCallback(() => {
-  if (!current?.remarkWarehouse) return;
-  Alert.alert("GHI CHÚ KHO", current.remarkWarehouse, [{ text: "ĐÓNG" }]);
-}, [current?.remarkWarehouse]);
+    if (!current?.remarkWarehouse) return;
+    Alert.alert("GHI CHÚ KHO", current.remarkWarehouse, [{ text: "ĐÓNG" }]);
+  }, [current?.remarkWarehouse]);
 
   const goToNextHard = (paramsForNext: any) => {
     navigation.dispatch(
@@ -656,7 +846,7 @@ const getPickStrategyId = () => {
 
   const doCompletePosition = async () => {
     const remainQty = Math.max(0, totalRemainingSKU);
-    const statusId = remainQty === 0 ? 2 : 3; // 2=done, 3=partial
+    const statusId = remainQty === 0 ? 2 : 3; 
     if (isNoPosition) {
       if (remainQty > 0) {
         openError("Vẫn còn SKU chưa hoàn tất trong 'SẢN PHẨM KHÔNG CÓ VỊ TRÍ'.");
@@ -704,7 +894,9 @@ const getPickStrategyId = () => {
             : Array.isArray(listRes) ? listRes
               : [];
 
-      const cur = { ZoneID, LocationID, OrderBy: SelectedStrategy?.OrderBy };
+      const cur = (SelectedStrategy && typeof SelectedStrategy === "object")
+        ? SelectedStrategy
+        : { ZoneID, LocationID, OrderBy: SelectedStrategy?.OrderBy, LocationCode: SelectedStrategy?.LocationCode };
       const next = findNextItem(list, cur);
       const nn = next ? findNextItem(list, next) : null;
 
@@ -781,15 +973,17 @@ const getPickStrategyId = () => {
       openError(e?.message ?? "Không thể cập nhật trạng thái vị trí.");
     }
     finally {
-      setBusy(false);                     
+      setBusy(false);
     }
   };
 
 
-  const fetchOrderPicking = async () => {
-    try {
-      const payload = { Code, SO };
-      const res: any = await APIGetListOrderPicking.fetchData(payload);
+const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
+  try {
+    const caseMask = normalizeCaseMask(caseMaskOverride ?? sessionBin);
+    const payload = compact({ Code, SO, CaseMask: caseMask });
+
+    const res: any = await APIGetListOrderPicking.fetchData(payload);
 
       let arr: any[] = [];
       if (Array.isArray(res)) arr = res;
@@ -799,7 +993,6 @@ const getPickStrategyId = () => {
       else if (Array.isArray(res?.data)) arr = res.data;
 
       const mapped: ItemRow[] = (arr ?? []).map((it: any, idx: number) => {
-
         const posCode = String(it?.poscode ?? it?.PosCode ?? it?.POSCode ?? it?.Poscode ?? "").trim();
         const quantity = Number(it?.quantity ?? it?.Quantity ?? 0);
         const pickedQuantity = Number(it?.pickedQuantity ?? it?.PickedQuantity ?? 0);
@@ -810,8 +1003,8 @@ const getPickStrategyId = () => {
         const coProduct = Number(it?.COProduct ?? it?.CoProduct ?? NaN);
         const orderPickingCode = Number(it?.Code ?? NaN);
 
-        const rawDate = it?.DateMin ?? it?.date ?? it?.Date ?? null;
-        const uiDate = rawDate ? formatDateNoPad(rawDate) : "";
+
+
         const listCaseMask: string[] = Array.isArray(it?.ListCaseMask)
           ? it.ListCaseMask.filter((x: any) => typeof x === "string" && x.trim() !== "")
           : [];
@@ -826,11 +1019,10 @@ const getPickStrategyId = () => {
             ? `${listCaseMask.length} thùng`
             : (caseMask ?? (listCaseMask[0] ?? undefined));
 
-     const remarkWarehouse =
-  typeof it?.RemarkWarehouse === "string" && it.RemarkWarehouse.trim() !== ""
-    ? it.RemarkWarehouse.trim()
-    : undefined;
-
+        const remarkWarehouse =
+          typeof it?.RemarkWarehouse === "string" && it.RemarkWarehouse.trim() !== ""
+            ? it.RemarkWarehouse.trim()
+            : undefined;
 
         return {
           id: String(it?.productId ?? it?.ProductID ?? it?.SKU ?? idx + 1),
@@ -844,7 +1036,6 @@ const getPickStrategyId = () => {
           myPick: quantity,
           pick: remainQuantity,
           done: remainQuantity <= 0,
-          date: uiDate,
           caseMask,
           listCaseMask,
           caseMaskDisplay,
@@ -854,6 +1045,7 @@ const getPickStrategyId = () => {
         } as ItemRow;
       });
 
+
       setItems(sortForUI(mapped));
       if (!mapped.length) openError("Không có sản phẩm nào tại vị trí/đơn hàng này.");
     } catch (e: any) {
@@ -862,14 +1054,12 @@ const getPickStrategyId = () => {
     }
   };
   useEffect(() => {
-    // đợi layout tính xong 1 nhịp rồi cuộn
     const t = setTimeout(scrollSelectedIntoView, 0);
     return () => clearTimeout(t);
   }, [selectedId, items.length, scrollSelectedIntoView]);
 
   useEffect(() => {
     fetchOrderPicking();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Code, SO]);
 
   const openRequireBinError = () =>
@@ -943,8 +1133,6 @@ const getPickStrategyId = () => {
     });
   };
 
-
-
   const mapColors = (v: DialogVariant) => {
     switch (v) {
       case "error":
@@ -952,11 +1140,6 @@ const getPickStrategyId = () => {
       default:
         return { useV2Style: true, titleBarColor: GREEN, okButtonColor: GREEN, cancelButtonColor: "#EDEFF2" };
     }
-  };
-
-  const handleToggleScanEach = (val: boolean) => {
-    setScanEach(val);
-    setQty(val ? "1" : String(current?.pick ?? 0));
   };
 
   const openScanBin = () => {
@@ -980,27 +1163,17 @@ const doScanBin = () => {
   if (!code) return openError("Vui lòng nhập/scan mã thùng.");
 
   setSessionBin(code);
-  saveSessionBin(code);             
+  saveSessionBin(code);
+  setPreferSessionBin(true);
 
-  if (selectedId) {
-    setItems(prev => prev.map(i => (i.id === selectedId ? { ...i, caseMask: code } : i)));
-  } else {
-    setPendingCaseMask(null);
-  }
-  setBinCode("");
+  setPendingCaseMask(code); 
+  setBinCode(""); 
   binCodeRef.current = "";
+
+  setRefreshing(true);
+  fetchOrderPicking(code).finally(() => setRefreshing(false));
 };
 
-
-
-useEffect(() => {
-  if (!selectedId || !sessionBin) return;
-  const sel = items.find(i => i.id === selectedId);
-  if (!sel) return;
-  if (!sel.caseMask || !sel.caseMask.trim()) {
-    setItems(prev => prev.map(i => (i.id === selectedId ? { ...i, caseMask: sessionBin } : i)));
-  }
-}, [selectedId, sessionBin, items]);
 
 
   useEffect(() => {
@@ -1015,52 +1188,55 @@ useEffect(() => {
 
   useEffect(() => {
     const sel = items.find(i => i.id === selectedId);
-    // Chỉ huỷ chọn khi đã hoàn tất VÀ tôi pick không còn gì
     if (sel && sel.done && Number(sel.myPick ?? 0) <= 0) {
       setSelectedId(null);
     }
   }, [items, selectedId]);
-  
+
   useEffect(() => {
-    // mỗi lần đổi item đang chọn → tắt ưu tiên session (trở lại quy tắc “item > session”)
     setPreferSessionBin(false);
   }, [selectedId]);
 
 
   useFocusEffect(
     React.useCallback(() => {
-      const t = setTimeout(() => setShouldFocusBarcode(true), 80); // đợi layout xong 1 nhịp
+      const t = setTimeout(() => setShouldFocusBarcode(true), 80); 
       return () => {
         clearTimeout(t);
-        setShouldFocusBarcode(false); // rời màn thì tắt
+        setShouldFocusBarcode(false); 
       };
     }, [])
   );
 useFocusEffect(
   React.useCallback(() => {
     const cached = loadSessionBin();
-    if (cached) setSessionBin(cached);
+    if (cached) {
+      setSessionBin(cached);
+      setRefreshing(true);
+      fetchOrderPicking(cached).finally(() => setRefreshing(false));
+    }
     return undefined;
   }, [loadSessionBin])
 );
-useEffect(() => {
-  return () => {
-    if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
-  };
-}, []);
-useFocusEffect(
-  React.useCallback(() => {
-    // Vào màn: focus để có caret nhưng không mở IME (Android)
-    setImeEnabled(false);
-    setTimeout(() => setShouldFocusBarcode(true), 80);
-    return () => setShouldFocusBarcode(false);
-  }, [])
-);
-  return (
 
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+    };
+  }, []);
+  useFocusEffect(
+    React.useCallback(() => {
+      setImeEnabled(false);
+      setTimeout(() => setShouldFocusBarcode(true), 80);
+      return () => setShouldFocusBarcode(false);
+    }, [])
+  );
+  const ts = () => new Date().toISOString().slice(11, 23);
+
+
+  return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["bottom"]}>
       <CLoading loading={overlayLoading} />
-
       <View style={[st.wrap, { paddingBottom: footerH }]}>
         {/* TOP */}
         <OrderInfoSection
@@ -1096,13 +1272,13 @@ useFocusEffect(
 
                 const handleSelect = () => {
                   if (!clickable) return;
+                  setUiMode("edit");
                   setSelectedId(it.id);
                   setBarcodeText(it.barcode ?? "");
-                  const initQty = it.done
-                    ? String(it.myPick ?? 0)
-                    : (scanEach ? "1" : String(it.pick ?? 0));
+                  const initQty = it.done ? String(it.myPick ?? 0) : (scanEach ? "1" : String(it.pick ?? 0));
                   setQty(initQty);
                 };
+
 
                 return (
                   <TouchableOpacity
@@ -1182,7 +1358,6 @@ useFocusEffect(
           </View>
 
           {/* PICKING block */}
-          {/* PICKING block — hiện khi có item được chọn HOẶC đã quét thùng (pendingCaseMask) */}
           {(current || pendingCaseMask) && (
             <View style={[st.section, { paddingBottom: 4 }]}>
               <View style={st.titleRow}>
@@ -1212,42 +1387,41 @@ useFocusEffect(
                         {current.name}
                       </Text>
                     </View>
-               <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-  <View style={st.currentRight}>
-    <View style={st.pickRowNow}>
-      <Text style={st.pickLabelNow}>PICK:</Text>
-      <Text style={st.pickNumberNow}>{current.pick ?? 0}</Text>
-    </View>
-    <View style={st.dateRowNow}>
-      <Text style={st.dateLabelNow}>Date:</Text>
-      <Text style={st.dateValueNow}>{current.date ?? "-"}</Text>
-    </View>
-  </View>
+                    <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+                      <View style={st.currentRight}>
+                        <View style={st.pickRowNow}>
+                          <Text style={st.pickLabelNow}>PICK:</Text>
+                          <Text style={st.pickNumberNow}>{current.pick ?? 0}</Text>
+                        </View>
+                        <View style={st.dateRowNow}>
+                          <Text style={st.dateLabelNow}>Date:</Text>
+                          <Text style={st.dateValueNow}>{current.date ?? "-"}</Text>
+                        </View>
+                      </View>
 
-  {current?.remarkWarehouse ? (
-    <TouchableOpacity
-      onPress={handleShowRemark}
-      activeOpacity={0.85}
-      style={infoStyles.infoBtn}
-      hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
-    >
-      <Text style={infoStyles.infoTxt}>!</Text>
-    </TouchableOpacity>
-  ) : null}
-</View>
+                      {current?.remarkWarehouse ? (
+                        <TouchableOpacity
+                          onPress={handleShowRemark}
+                          activeOpacity={0.85}
+                          style={infoStyles.infoBtn}
+                          hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+                        >
+                          <Text style={infoStyles.infoTxt}>!</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
 
                   </View>
                 ) : null}
 
-                {/* Luôn hiện banner khi có pendingCaseMask hoặc thùng của current */}
-                {showBinBanner ? (
+                            {showBinBanner ? (
                   <View style={st.binBanner}>
                     <Text style={st.binBannerText}>
-                      ĐANG ĐÓNG THÙNG :{" "}
-                      <Text style={st.binBannerCode}>{current?.caseMask ?? pendingCaseMask}</Text>
+                      ĐANG ĐÓNG THÙNG : <Text style={st.binBannerCode}>{sessionBin}</Text>
                     </Text>
                   </View>
                 ) : null}
+
               </View>
             </View>
           )}
@@ -1258,48 +1432,70 @@ useFocusEffect(
           style={st.footer}
           onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
         >
-          {/* HÀNG 1: INPUTS */}
           <View style={st.footerInputs}>
-            <View style={[st.inputBox, { flex: 1, marginRight: 8 }]}>
+           <View
+  style={[
+    st.inputBox,
+    { flex: 1, marginRight: 8 },
+    !canScanBarcode && st.inputDisabled, 
+  ]}
+>
+  <CCustomInput
+    showSoftInputOnFocus={imeEnabled && canScanBarcode}
+    editable={canScanBarcode}
+    selectTextOnFocus={canScanBarcode}
 
-              <CCustomInput
-                showSoftInputOnFocus={imeEnabled}       
-                selectTextOnFocus
-                requestFocus={shouldFocusBarcode}
-                isFocus={shouldFocusBarcode}
-                value={barcodeText}
-                onChangeValue={setBarcodeText}
-                height={isTinyW ? 50 : 52}
-                onBlurValue={setBarcodeText}
-                showScanButton
-                label=""
-                placeholder="Nhập hoặc quét mã sản phẩm"
-              />
-              {!imeEnabled && (
+    requestFocus={effectiveShouldFocusBarcode}
+    isFocus={effectiveShouldFocusBarcode}
+    value={barcodeText}
+    onChangeValue={(v) => {
+      if (!canScanBarcode) return;
+      setBarcodeText(v);
+      lastErrorBarcodeRef.current = null;
+      setUiMode("pick");
+    }}
+
+    height={isTinyW ? 50 : 52}
+    onBlurValue={handleBarcodeBlur}
+    showScanButton
+    label=""
+    placeholder="Nhập hoặc quét mã SP"
+  
+  />
+
+  {!canScanBarcode ? (
     <TouchableOpacity
-      activeOpacity={1}
-      onPress={() => {
-        setImeEnabled(true);                 // bật IME cho lần sau
-        // kích hoạt lại focus để mở bàn phím ngay sau tap đầu tiên
-        setShouldFocusBarcode(false);
-        setTimeout(() => setShouldFocusBarcode(true), 0);
-      }}
+      activeOpacity={0.9}
+      onPress={openScanBin}
       style={StyleSheet.absoluteFillObject}
     />
+  ) : (
+    !imeEnabled && (
+      <TouchableOpacity
+        activeOpacity={1}
+        onPress={() => {
+          setImeEnabled(true);
+          setShouldFocusBarcode(false);
+          setTimeout(() => setShouldFocusBarcode(true), 0);
+        }}
+        style={StyleSheet.absoluteFillObject}
+      />
+    )
   )}
-            </View>
+</View>
 
-            <View style={[st.inputBox, { width: 100 }, scanEach && st.inputDisabled]}>
+            <View style={[st.inputBox, { width: 100 }, (scanEach || !hasBarcode) && st.inputDisabled]}>
               <CCustomInput
                 label=""
                 placeholder="Số lượng"
                 value={qty}
                 onChangeValue={setQty}
                 keyboardType="number-pad"
-                editable={!scanEach && (!selectedId || hasScannedBin(current))}
+                editable={canEditQty}
                 height={isTinyW ? 50 : 52}
                 showScanButton={false}
-                colorText={"#36C8CF"}
+                selectTextOnFocus
+                colorText={Number(current?.myPick ?? 0) > 0 ? ORANGE : "#36C8CF"}
                 textAlign="center"
               />
             </View>
@@ -1322,11 +1518,19 @@ useFocusEffect(
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[st.btn, st.btnPrimary]}
+              style={[st.btn, st.btnPrimary, (dlg.show || overlayLoading || confirmingRef.current) && { opacity: 0.5 }]}
+              disabled={dlg.show || overlayLoading || confirmingRef.current}
               onPress={() => {
+                if (dlg.show || overlayLoading || confirmingRef.current) return;
+
                 if (selectedId) {
                   if (!hasScannedBin(current)) {
                     openRequireBinError();
+                    return;
+                  }
+              
+                  if (uiMode === "edit") {
+                    doConfirmEditQuantity();
                   } else {
                     doConfirm();
                   }
@@ -1339,6 +1543,7 @@ useFocusEffect(
                 {selectedId ? "XÁC NHẬN SL" : "HOÀN TẤT VỊ TRÍ "}
               </Text>
             </TouchableOpacity>
+
 
           </View>
         </View>
@@ -1373,8 +1578,8 @@ useFocusEffect(
         onPressOK={() => {
           if (dlg.onOK) {
             const next = dlg.onOK;
-            closeDialog();          // đóng dialog hiện tại
-            setTimeout(next, 0);    // mở dialog mới sau khi đã đóng xong
+            closeDialog();         
+            setTimeout(next, 0);   
           } else {
             closeDialog();
           }
@@ -1389,13 +1594,11 @@ useFocusEffect(
       >
         <StatusBar hidden />
         <View style={viewerStyles.backdrop}>
-          {/* Bấm nền hoặc nút X để đóng */}
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
             activeOpacity={1}
             onPress={() => setImageViewer({ visible: false, uri: null })}
           />
-          {/* iOS: pinch-to-zoom bằng ScrollView; Android: chỉ full-screen (không pinch) */}
           <ScrollView
             style={{ flex: 1, width: "100%" }}
             contentContainerStyle={viewerStyles.center}
@@ -1411,7 +1614,6 @@ useFocusEffect(
             />
           </ScrollView>
 
-          {/* Nút đóng */}
           <TouchableOpacity
             onPress={() => setImageViewer({ visible: false, uri: null })}
             style={viewerStyles.closeBtn}

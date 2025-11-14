@@ -141,41 +141,131 @@ export const useApiHook = <T>({
   );
 
   // Refresh Token
-  const refreshToken = useCallback(async (): Promise<string | null> => {
+  // const refreshToken = useCallback(async (): Promise<string | null> => {
+  //   try {
+  //     const currentRefreshToken = zustandMMKVStorage.getItem("refreshToken");
+  //     const response = await axiosInstance[API_METHOD_ENUM.POST](
+  //       apiList.RefreshToken,
+  //       {
+  //         param: currentRefreshToken?.toString(),
+  //       }
+  //     );
+
+  //     const newToken = response?.data.access_token;
+  //     const newRefreshToken = response?.data.refresh_token;
+
+  //     if (newToken) {
+  //       zustandMMKVStorage.setItem("refreshToken", newRefreshToken);
+  //       zustandMMKVStorage.setItem("token", newToken);
+  //       return newToken;
+  //     }
+  //     showToast("Failed to retrieve new access token", ENumToastType.ERROR);
+  //   } catch (error) {
+  //     if (axios.isAxiosError(error)) {
+  //       showToast(
+  //         error.response?.data?.message ||
+  //           error.response?.data?.Message ||
+  //           "Token refresh failed",
+  //         ENumToastType.ERROR
+  //       );
+  //     }
+  //     showToast(
+  //       "An unexpected error occurred while refreshing token",
+  //       ENumToastType.ERROR
+  //     );
+  //   }
+  //   return null;
+  // }, [showToast]);
+
+
+// dedupe các lần refresh
+const refreshPromiseRef: { current: Promise<string | null> | null } = { current: null };
+
+const refreshToken = useCallback(async (): Promise<string | null> => {
+  // nếu có Promise đang chạy, trả lại promise đó (dedupe)
+  if (refreshPromiseRef.current) return refreshPromiseRef.current;
+
+  const promise = (async () => {
     try {
-      const currentRefreshToken = zustandMMKVStorage.getItem("refreshToken");
-      const response = await axiosInstance[API_METHOD_ENUM.POST](
-        apiList.RefreshToken,
-        {
-          param: currentRefreshToken?.toString(),
+      // đọc refresh token (hỗ trợ cả sync/async getItem)
+      let rtRaw: any;
+      try {
+        const getFn = (zustandMMKVStorage as any).getItem;
+        if (typeof getFn === "function") {
+          // getItem có thể sync hoặc trả Promise
+          rtRaw = getFn("refreshToken");
+          if (rtRaw instanceof Promise) rtRaw = await rtRaw;
+        } else {
+          rtRaw = (zustandMMKVStorage as any)["refreshToken"];
         }
-      );
-
-      const newToken = response?.data.access_token;
-      const newRefreshToken = response?.data.refresh_token;
-
-      if (newToken) {
-        zustandMMKVStorage.setItem("refreshToken", newRefreshToken);
-        zustandMMKVStorage.setItem("token", newToken);
-        return newToken;
+      } catch (e) {
+        rtRaw = null;
       }
-      showToast("Failed to retrieve new access token", ENumToastType.ERROR);
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        showToast(
-          error.response?.data?.message ||
-            error.response?.data?.Message ||
-            "Token refresh failed",
-          ENumToastType.ERROR
-        );
+
+      const currentRefreshToken = rtRaw ? String(rtRaw) : "";
+      console.log("=== REFRESH TOKEN START ===", currentRefreshToken ? `${currentRefreshToken.slice(0,8)}...` : "<empty>");
+      if (!currentRefreshToken) {
+        console.warn("[refreshToken] no refresh token found in storage");
+        return null;
       }
-      showToast(
-        "An unexpected error occurred while refreshing token",
-        ENumToastType.ERROR
-      );
+
+      // body phải là JSON-quoted string: "thetoken..."
+      const body = JSON.stringify(currentRefreshToken);
+
+      // Gọi axios.post trực tiếp (tránh interceptor có thể thay đổi Content-Type)
+      const res = await axios.post(apiList.RefreshToken, body, {
+        headers: { "Content-Type": "application/json", "X-Request-ID": `rt-${Date.now()}` },
+        timeout: 10000,
+      });
+
+      const newToken = res?.data?.access_token ?? res?.data?.accessToken;
+      const newRefresh = res?.data?.refresh_token ?? res?.data?.refreshToken;
+
+      if (!newToken) {
+        console.warn("[refreshToken] no access_token returned", res?.data);
+        return null;
+      }
+
+      // lưu token mới (hỗ trợ sync/async setItem)
+      try {
+        const setFn = (zustandMMKVStorage as any).setItem;
+        if (typeof setFn === "function") {
+          const p1 = setFn("token", newToken);
+          if (p1 instanceof Promise) await p1;
+          if (newRefresh) {
+            const p2 = setFn("refreshToken", newRefresh);
+            if (p2 instanceof Promise) await p2;
+          }
+        } else {
+          (zustandMMKVStorage as any).token = newToken;
+          if (newRefresh) (zustandMMKVStorage as any).refreshToken = newRefresh;
+        }
+      } catch (e) {
+        console.warn("[refreshToken] failed to persist tokens", e);
+      }
+
+      console.log("[refreshToken] SUCCESS - saved new token");
+      return newToken;
+    } catch (err: any) {
+      console.error("[refreshToken] error", err?.response ?? err?.message ?? err);
+      // (tùy bạn) showToast ở đây nếu muốn thông báo cho user
+      return null;
+    } finally {
+      // không xóa refreshPromiseRef.current ở đây vì .finally() của outer promise sẽ
+      // được xử lý bên dưới (see promise.finally)
     }
-    return null;
-  }, [showToast]);
+  })();
+
+  // lưu để dedupe; khi promise kết thúc, reset về null
+  refreshPromiseRef.current = promise;
+  promise.finally(() => {
+    refreshPromiseRef.current = null;
+  });
+
+  return promise;
+}, [apiList.RefreshToken]);
+
+
 
   //makeRequest
   const makeRequest = useCallback(

@@ -11,10 +11,8 @@ export const RED = "#ff3b30";
 const st = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: "#fff" },
 
-  // vùng giữa tự co theo màn hình
   middle: { flex: 1 },
 
-  // list chiếm phần dư trong middle
   listWrap: { flex: 1, minHeight: 120, paddingTop:8 },
 
   appHeader: {
@@ -134,7 +132,7 @@ metaNumGreen: { color: GREEN, fontWeight: "700" },
   badgeDoneText: { color: "#26282E99", fontWeight: "600", fontSize: 14 },
 
   // Current (picking)
-  currentSlot: { minHeight: 90,  position: "relative", // 👈 cần để absolute con hoạt động
+  currentSlot: { minHeight: 90,  position: "relative",
  },
   currentCard: {
     flexDirection: "row",
@@ -221,7 +219,6 @@ footer: {
   right: 0,
   bottom: 0,
   backgroundColor: "#fff",
-  // đổi footer thành cột để có 2 hàng
   flexDirection: "column",
 },
   footerInputs: {
@@ -235,10 +232,10 @@ footerActions: {
   alignItems: "center",
 },
 btn: {
-  flex: 1,              // mỗi nút chiếm đều chiều ngang
+  flex: 1,             
   justifyContent: "center",
   alignItems: "center",
-    paddingVertical: 14,   // tăng độ dày nút
+  paddingVertical: 14,  
 
 },
   btnPrimary: { backgroundColor: GREEN,borderWidth: 1, },
@@ -251,15 +248,14 @@ btn: {
   // Bin UI
   binLink: { color: SKY, fontWeight: "700" },
  binBanner: {
-  // ❌ bỏ marginBottom: 8,
   position: "absolute",
   left: 0,
   right: 0,
-  bottom: 0,            // 👈 ghim đáy
-  height: 28,           // 👈 cố định cao để tính paddingBottom
+  bottom: 0,           
+  height: 28,          
   backgroundColor: "#FFB400",
   alignItems: "center",
-  justifyContent: "center", // căn giữa theo chiều dọc
+  justifyContent: "center", 
 },
   binBannerText: { color: "#000", fontWeight: "400" },
   binBannerCode: { letterSpacing: 1, fontWeight: "400" },

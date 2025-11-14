@@ -128,14 +128,24 @@ export const ord = StyleSheet.create({
     paddingVertical: vs(8),
     backgroundColor: "#FAFAFA",
   },
+  bannerRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+},
+bannerQtyText: {
+  color: "#26282e",
+  fontWeight: "700",
+},
+
   itemRowSep: { borderTopWidth: 1, borderTopColor: "#f1f1f1" },
 
   // ✅ tô màu khi chọn
   itemRowSelected: { backgroundColor: "#F0F3F5" },
 
   itemThumb: { width: 40, height: 40, borderRadius: 4, marginRight: 10, backgroundColor: "#eee" },
-  itemName: { color: "#26282E", fontWeight: "400", marginBottom: 2 },
-  itemBarcode: { color: "#26282E", fontWeight: "700", fontSize: font(12) },
+  itemName: { color: "#26282E", fontWeight: "400", marginBottom: 2, },
+  itemBarcode: { color: "#26282E", fontWeight: "700", fontSize: font(11) },
   itemQtyOk: { color: GREEN, fontWeight: "700" },
   itemQtyOkNum: { color: GREEN, fontWeight: "700" },
   itemQtyChia: { color: "#3b82f6", fontWeight: "700" },
@@ -143,4 +153,13 @@ export const ord = StyleSheet.create({
   itemQtyChiaNum: { color: "#1e90ff", fontWeight: "700" },
 
   selectedHeaderLeftText: { color: "#0B7A3B", fontWeight: "800" },
+
+
+});
+export const orderForUI = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", backgroundColor: "#f2f2f2",
+ },
+  headerLeft: { flex: 1, flexDirection: "row", alignItems: "center" },
+  codeInline: {  color: "#6B7280", fontWeight: "600", fontSize: font(12),   },
+  chevron: { marginRight: s(12) }
 });

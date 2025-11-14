@@ -415,6 +415,39 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({
     setShowDialog(false); // Đóng modal
   };
 
+// Trả về mảng mã vị trí dạng string, loại null/empty & bỏ trùng
+const extractLocationCodes = (src: any): string[] => {
+  if (!src) return [];
+  if (Array.isArray(src)) {
+    const codes = src
+      .map((x) => {
+        if (typeof x === "string") return x;
+        // hỗ trợ vài key tên phổ biến
+        return x?.LocationCode ?? x?.Code ?? x?.Location ?? x?.ZoneCode ?? null;
+      })
+      .filter(Boolean)
+      .map((s) => String(s).trim())
+      .filter((s) => s.length > 0);
+
+    // unique, giữ nguyên thứ tự
+    return Array.from(new Set(codes));
+  }
+
+  // Nếu API trả về 1 chuỗi "A01, A02"
+  if (typeof src === "string") {
+    return src
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }
+
+  return [];
+};
+const locationText = React.useMemo(() => {
+  const codes = extractLocationCodes(product?.ListLocation);
+  return codes.join(", ");
+}, [product?.ListLocation]);
+
   React.useEffect(() => {
     const fetch = async () => {
       if (functionCache) {
@@ -640,10 +673,24 @@ const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({
             </View>
           </View>
 
-          <View style={styles.area}>
-            <Text style={styles.title}>Xuất xứ</Text>
-            <Text style={styles.textInfo}>{product?.Origin}</Text>
-          </View>
+         {/* Hàng 2 cột: Xuất xứ (trái) + Barcode (phải) */}
+<View style={[styles.area, styles.areaRow]}>
+  <View style={styles.infoColLeft}>
+    <Text style={styles.title}>Xuất xứ</Text>
+    <Text style={styles.textInfo} numberOfLines={1}>
+      {product?.Origin }
+    </Text>
+  </View>
+
+  <View style={styles.infoColRight}>
+  <Text style={[styles.title, styles.titleRight]}>Vị trí</Text>
+  <Text style={[styles.textInfo, styles.textRight]} numberOfLines={1}>
+    {locationText}
+  </Text>
+</View>
+</View>
+
+
 
           <View style={styles.area}>
             <Text style={styles.title}>Giá bán</Text>

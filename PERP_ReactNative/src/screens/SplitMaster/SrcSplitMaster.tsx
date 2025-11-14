@@ -163,7 +163,6 @@ const handleBack = React.useCallback(() => {
   return true; // chặn mặc định
 }, [expandMine, expandWaiting, navigation]);
 
-// ✅ 2) Đăng ký BackHandler theo kiểu giống mẫu
 useEffect(() => {
   const sub = BackHandler.addEventListener("hardwareBackPress", handleBack);
   return () => sub.remove();

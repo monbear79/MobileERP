@@ -182,6 +182,27 @@ const styles = StyleSheet.create({
         flexDirection:'row',
         justifyContent:'center'
     },
+areaRow: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'flex-start',
+},
+
+infoColLeft: {
+  flex: 1,
+  paddingRight: 12,
+  minWidth: 0,
+},
+
+infoColRight: {
+  flex: 1,
+  alignItems: 'flex-end', // đẩy cả label & value sát phải
+  minWidth: 0,
+},
+
+titleRight: { textAlign: 'right' },
+textRight: { textAlign: 'right' },
+
 
     // checkbox:{
     //     true: palette.DarkGreen
