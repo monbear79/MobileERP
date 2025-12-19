@@ -957,15 +957,9 @@ const newLineQty = targetInput;
   };
 const goBackToMap = () => {
   zustandMMKVStorage.setItem("NEED_RELOAD_ORDER_MASTER", "1");
-  navigation.dispatch(
-    CommonActions.reset({
-      index: 0,
-      routes: [
-        { name: ENUM_SCREEN_NAME.PICKING_MAP_SCREEN, params: { orderCode: SO } },
-      ],
-    })
-  );
+  navigation.goBack();
 };
+
 
   const doCompletePosition = async () => {
     const remainQty = Math.max(0, totalRemainingSKU);

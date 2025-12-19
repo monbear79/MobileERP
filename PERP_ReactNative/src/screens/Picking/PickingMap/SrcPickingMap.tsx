@@ -477,7 +477,7 @@ const zoneNotStarted = zoneStatusId === 0;
   const [isFocusLocation] = useState(false);
   const [isFocusShelfPosition] = useState(false);
   const [locationCode, setLocationCode] = useState<string>("");
-  const manualLockRef = React.useRef(false);
+  const manualOverrideSelectionRef = React.useRef(false);
 
   const [rowW, setRowW] = useState<number>(width);
   const usable = Math.max(0, rowW - DD_GAP * 2);
@@ -519,32 +519,30 @@ const zoneNotStarted = zoneStatusId === 0;
     return stableId(hit);
   };
 
-const findNextItem = (
-  items: MPicking.PickStrategyDTO[],
-  cur?: MPicking.PickStrategyDTO | null
-): MPicking.PickStrategyDTO | null => {
-  if (!cur) return null;
+  const findNextItem = (
+    items: MPicking.PickStrategyDTO[],
+    cur: MPicking.PickStrategyDTO | undefined | null
+  ): MPicking.PickStrategyDTO | null => {
+    if (!cur) return null;
+    const sorted = [...items]
+      .filter(x => x.Code !== 0)
+      .sort((a, b) =>
+        // Auto: theo API/OrderBy, Manual: theo alphabet của LocationCode
+        modeAuto
+          ? ((a?.OrderBy ?? 0) - (b?.OrderBy ?? 0))
+          : alphaNumCompareDTO(a, b)
+      );
 
-  const useManual = manualLockRef.current;
+    const curIdx = sorted.findIndex(x => stableId(x) === stableId(cur));
 
-  const sorted = [...items]
-    .filter(x => x.Code !== 0)
-    .sort((a, b) =>
-      useManual
-        ? alphaNumCompareDTO(a, b)
-        : (a?.OrderBy ?? 0) - (b?.OrderBy ?? 0)
-    );
+    if (curIdx < 0) return null;
 
-  const curIdx = sorted.findIndex(x => stableId(x) === stableId(cur));
-  if (curIdx < 0) return null;
-
-  for (let i = curIdx + 1; i < sorted.length; i++) {
-    if (!isClosed23(sorted[i].StatusID)) return sorted[i];
-  }
-
-  return null;
-};
-
+    for (let i = curIdx + 1; i < sorted.length; i++) {
+      const it = sorted[i];
+      if (!isClosed23(it?.StatusID)) return it;
+    }
+    return null;
+  };
 
   const getSelectedZoneID = (): number | null => {
     const floor = Number(floorSel?.value);
@@ -632,6 +630,21 @@ const findNextItem = (
     });
   };
 
+const PICKING_LAST_CELL_KEY = `PICKING.LAST_CELL.${orderCodeParam}`;
+
+const persistSelectedCell = (cell: MPicking.Bin) => {
+  zustandMMKVStorage.setItem(
+    PICKING_LAST_CELL_KEY,
+    JSON.stringify({
+      id: cell.id,
+      Code: cell.code,
+      ZoneID: cell.ZoneID,
+      LocationID: cell.LocationID,
+      OrderBy: cell.OrderBy,
+      LocationCode: cell.LocationCode,
+    })
+  );
+};
 
   const mapMasterToBrief = (it: any) => {
     const staffNames: string[] = Array.isArray(it?.ListStaff)
@@ -684,6 +697,11 @@ const findNextItem = (
   }, [remarkWarehouse]);
 
 
+const getFirstCell = () => {
+  return [...gridItems]
+    .filter(it => it.Code !== 0)
+    .sort((a, b) => (a.OrderBy ?? 0) - (b.OrderBy ?? 0))[0] ?? null;
+};
 
   const refreshOrderMaster = React.useCallback(async () => {
     if (!Number.isFinite(orderId as any)) return;
@@ -773,16 +791,14 @@ const findNextItem = (
 
         if (list.length > 0) {
           const sample = list.find(x => Number(x?.Code) !== 0) || list[0];
-         const serverStrategy = readServerStrategy(sample);
-
-if (!manualLockRef.current && serverStrategy !== null) {
-  const desiredAuto = !serverStrategy;
-  if (!modeInitializedRef.current || !canChangeMode) {
-    if (modeAuto !== desiredAuto) setModeAuto(desiredAuto);
-    modeInitializedRef.current = true;
-  }
-}
-
+          const serverStrategy = readServerStrategy(sample);
+          if (serverStrategy !== null) {
+            const desiredAuto = !serverStrategy;
+            if (!modeInitializedRef.current || !canChangeMode) {
+              if (modeAuto !== desiredAuto) setModeAuto(desiredAuto);
+              modeInitializedRef.current = true;
+            }
+          }
         }
 
         const noPosItems = list.filter(x => Number(x?.Code) === 0);
@@ -827,8 +843,11 @@ if (!manualLockRef.current && serverStrategy !== null) {
           const savedId = selectedByZoneRef.current?.[zoneKeyOf(zid)];
           if (savedId) { const outId = sanitizeSelected(grid, savedId); setSelected(outId); return; }
 
-          const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
-          setSelected(firstOpen ? sanitizeSelected(grid, stableId(firstOpen)) : "");
+       if (!selected && !forceSelectFirstRef.current) {
+  const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
+  setSelected(firstOpen ? stableId(firstOpen) : "");
+}
+
         } else {
           setSelected("");
         }
@@ -1357,6 +1376,22 @@ const shouldUpdatePickOnClick =
     });
   }, [zoneSel, floorSel, freezeOrder]);
 
+useFocusEffect(
+  React.useCallback(() => {
+    const raw = zustandMMKVStorage.getItem(
+      `PICKING.LAST_CELL.${orderCodeParam}`
+    );
+
+    if (!raw) return;
+
+    try {
+      const last = JSON.parse(raw.toString());
+      if (last?.id) {
+        setSelected(last.id);
+      }
+    } catch {}
+  }, [orderCodeParam])
+);
 
   const footerIsAbsolute = !(isTinyW || isShortH);
   return (
@@ -1390,43 +1425,52 @@ const shouldUpdatePickOnClick =
             <Text style={[styles.sectionTitle, isTinyW && styles.sectionTitleTiny]}>2. SƠ ĐỒ QUẦY KỆ</Text>
             <View style={styles.modeSwitchRow}>
               <Radio
-  checked={modeAuto}
-  onPress={async () => {
-    if (!canChangeMode) return;
+                checked={modeAuto}
+                onPress={async () => {
+                  if (!canChangeMode) return;
+                  if (!modeAuto) {
+                    setModeAuto(true);
+                    if (shouldCallUpdatePS) await applyOrderStrategy(false);
+                  }
+                }}
+                label="Tự động"
+                disabled={!canChangeMode}
+              />
 
-    manualLockRef.current = false; 
-    setModeAuto(true);
-
-    if (shouldCallUpdatePS) await applyOrderStrategy(false);
-  }}
-  label="Tự động"
-  disabled={!canChangeMode}
-/>
-
-
-              <Radio
+             <Radio
   checked={!modeAuto}
   onPress={async () => {
     if (!canChangeMode) return;
 
     if (hasStatus23) {
       setShowDialog(true);
-      setMessageDialog("Không thể chuyển sang Bằng tay vì có vị trí đã HOÀN TẤT (2) hoặc PICK CHƯA ĐỦ (3).");
+      setMessageDialog(
+        "Không thể chuyển sang Bằng tay vì có vị trí đã HOÀN TẤT (2) hoặc PICK CHƯA ĐỦ (3)."
+      );
       return;
     }
 
-    manualLockRef.current = true;
+    if (modeAuto) {
+      manualOverrideRef.current = true;   // 🔒 UI là source of truth
+      setModeAuto(false);
+      setSelected(""); 
+      const firstCell = getFirstCell();
+      if (!firstCell) return;
 
-    setModeAuto(false);
+      if (firstCell.LocationCode) {
+        setLocationCode(firstCell.LocationCode);
+      }
 
-    const cur = gridItems.find(it => stableId(it) === selected);
-    if (cur?.LocationCode) setLocationCode(cur.LocationCode);
-
-    if (shouldCallUpdatePS) await applyOrderStrategy(true);
+      // 🔥🔥🔥 DÒNG QUYẾT ĐỊNH
+      const dto = buildPickDtoFromItem(firstCell, { strategy: true });
+      await callUpdatePickStrategy(dto);
+    }
   }}
   label="Bằng tay"
   disabled={!canChangeMode}
 />
+
+
 
             </View>
 
@@ -1572,6 +1616,7 @@ const disabledByDefault = !allowFreeClick && (
 
        if (rawStatus === 2 || rawStatus === 3) {
     setSelected(b.id);
+    
     navToLocationFromBin(b);
     return;
   }
@@ -1579,8 +1624,9 @@ const disabledByDefault = !allowFreeClick && (
   if (rawStatus === 4) return;
 
   if (!modeAuto) {
-    manualOverrideRef.current = false;
+    manualOverrideSelectionRef.current = true;
     setSelected(b.id);
+    persistSelectedCell(b);
     const zid = getSelectedZoneID();
     const key = zoneKeyOf(zid);
     setSelectedByZone(prev =>
