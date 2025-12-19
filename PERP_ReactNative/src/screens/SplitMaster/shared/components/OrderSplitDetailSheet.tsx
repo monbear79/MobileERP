@@ -14,6 +14,7 @@ import { s, vs, font } from "@/shared/utils/scale";
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import type { ImageSourcePropType } from "react-native";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
+import { Keyboard } from "react-native";
 
 type DetailData = {
   so: string;
@@ -57,7 +58,7 @@ const OrderSplitDetailSheet: React.FC<Props> = ({
   // nếu không có thì fallback sang remainQty (như trước).
   useEffect(() => {
     if (visible && data) {
-      const initial = Number.isFinite(Number(data.quantity)) ? Number(data.quantity) : Number(data.remainQty ?? 0);
+      const initial = Number(data.remainQty ?? 0);
       setQty(String(initial));
     }
   }, [visible, data?.barcode, data?.remainQty, data?.quantity]);

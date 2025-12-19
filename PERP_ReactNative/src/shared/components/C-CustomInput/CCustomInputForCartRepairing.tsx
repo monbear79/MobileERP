@@ -1,3 +1,4 @@
+// CCustomInputForCartRepairing.tsx  (đã chỉnh)
 import {
   Dimensions,
   Keyboard,
@@ -132,6 +133,9 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
       if (value) {
         setValueInput(value);
         setShowScanner(false);
+        // gọi onBlurValue để parent xử lý (giống trước)
+        // nếu bạn muốn auto-focus lại input sau scan, uncomment dòng focus bên dưới
+        // setTimeout(() => inputRef.current?.focus(), 50);
         requestAnimationFrame(() => {
           setIsFocusInput(false);
           onBlurValue?.(value);
@@ -159,8 +163,10 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
     }
   }, [preventBlur, onBlurValue, valueInput]);
 
+  // === thay đổi chính: không dismiss keyboard toàn cục trong handleButtonPress ===
   const handleButtonPress = useCallback((action: () => void) => {
-    Keyboard.dismiss();
+    // Trước đây có Keyboard.dismiss() -> gây blur ngay khi bấm button.
+    // Bỏ đi để không làm mất focus input khi chỉ muốn mở scanner hoặc toggle QR.
     action();
   }, []);
 
@@ -169,6 +175,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
       const result = onScanButtonPress();
       if (result.canProceed) {
         if (result.showScanner) {
+          // nếu muốn đóng keyboard trước khi mở scanner modal, có thể làm sau:
+          // Keyboard.dismiss();
           setShowScanner(true);
         }
         if (result.editable !== undefined) {
@@ -179,6 +187,7 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
         }
       }
     } else {
+      // mặc định: mở scanner mà không dismiss keyboard — tránh blur
       setShowScanner(true);
     }
   }, [onScanButtonPress]);
@@ -316,7 +325,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                   styles.iconButtonArea,
                   { height: height - 4, width: height - 4 },
                 ]}
-                onPressIn={() => handleButtonPress(handleScanButton)}
+                // đổi onPressIn -> onPress
+                onPress={() => handleButtonPress(handleScanButton)}
               >
                 <FontAwesomeIcon
                   icon={faCamera}
@@ -350,7 +360,8 @@ const CCustomInput: React.FC<CCustomInputProps> = ({
                 { height: height, width: height },
                 isQRButtonDisabled && styles.disabledButton,
               ]}
-              onPressIn={() =>
+              // đổi onPressIn -> onPress
+              onPress={() =>
                 !isQRButtonDisabled && handleButtonPress(handleQRToggle)
               }
               disabled={isQRButtonDisabled}

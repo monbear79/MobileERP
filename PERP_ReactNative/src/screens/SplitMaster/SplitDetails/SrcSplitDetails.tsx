@@ -10,13 +10,14 @@ import {
   Platform,
   Image,
   RefreshControl,
+  Keyboard,
 } from "react-native";
 import { s, vs, font } from "@/shared/utils/scale";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Toggle } from "@/shared/components/C-SwitchInput/C-SwitchInput";
 import { useNavigation, useFocusEffect, useRoute } from "@react-navigation/native";
 import ScanActionBox from "../shared/components/ScanActionBox";
-import { useToast } from "@/shared/contexts/toast.context"; // sửa path đúng chỗ bạn đặt
+import { useToast } from "@/shared/contexts/toast.context";
 import { ENumToastType } from "@/shared/enum/toast-type.enum";
 import { ENUM_FUNCTION_NAME } from "@/shared/enum/function-name.enum";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
@@ -25,6 +26,9 @@ import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import OrderSplitDetailSheet from "../shared/components/OrderSplitDetailSheet";
 import { styles, prod, ord,orderForUI } from "./SrcSplitDetailStyle";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
+import HelloBaoPopup from "../shared/components/ProductLookup";
+import ProductLookup from "../shared/components/ProductLookup";
+import ProductLookupSheet from "../shared/components/ProductLookupSheet";
 
 /* ================== Types ================== */
 type ApiOrder = {
@@ -123,6 +127,7 @@ function useSplitApiHooks(functionCache: any) {
   const GetOrderMasterSplit = api.GetOrderMasterSplit();
   const GetListOrderDetail = api.GetListOrderDetail();
   const UpdateOrderDetail = api.UpdateOrderDetail();
+  
   return {
     GetListOrderMasterSplit,
     GetOrderMasterBySO,
@@ -160,6 +165,8 @@ const SrcSplitDetail: React.FC = () => {
   const { showToast } = useToast();
   const [pageLoading, setPageLoading] = useState(true);
   const [orderInfoExpanded, setOrderInfoExpanded] = useState(true);
+  const [showLookup, setShowLookup] = useState(false);
+  const [lookupBarcode, setLookupBarcode] = useState("");
 
   // flow control
   const [scanMode, setScanMode] = useState<ScanMode>("split");
@@ -167,6 +174,7 @@ const SrcSplitDetail: React.FC = () => {
   const [rbTopTitle, setRbTopTitle] = useState("");  
   const [rbCurrentMask, setRbCurrentMask] = useState("");
   const loading = isSubmitting || refreshing || pageLoading;
+
 
   // ===== DATA (bind InfoRow) =====
   const [masterCode, setMasterCode] = useState<number | undefined>(undefined);
@@ -215,6 +223,8 @@ const SrcSplitDetail: React.FC = () => {
   const updateDetailRef = useRef(apis.UpdateOrderDetail);
   const scanIdleTimerRef = useRef<NodeJS.Timeout | null>(null);
   const suppressEchoRef = useRef(false);
+  const AUTO_MS = 10; 
+  const autoEnterEnabledRef = useRef(true);
 
   // --- Persist to MMKV: chỉ xóa khi bấm nút "xóa sản phẩm"
   const PERSIST_KEYS = {
@@ -223,6 +233,7 @@ const SrcSplitDetail: React.FC = () => {
     ORDER_DETAILS: "split.persist.orderDetails",  // Record<SO, OrderDetailRow[]>
     ORDER_CODES: "split.persist.orderCodeBySO",   // Record<SO, number>
     CASE_QTY_BY_SO: "split.persist.caseMaskQtyBySO", // Record<SO, number>
+    ALLOW_EXTRA: "split.persist.allowExtra",
   } as const;
 
   // alias cho instance đang dùng trong app
@@ -244,8 +255,6 @@ const getCurrentUsername = React.useCallback((): string => {
     if (v && String(v).trim().length > 0) return String(v).trim();
   }
 
-  // (Tuỳ chọn) nếu bạn có nơi khác lưu user, thêm ở đây
-  // Ví dụ đọc từ zustand store: try { return authStore.getState().username; } catch {}
 
   return "__guest__"; // fallback
 }, []);
@@ -274,7 +283,6 @@ const getCurrentUsername = React.useCallback((): string => {
   const jsonParse = <T,>(s: string | undefined, fallback: T): T => {
     try { return s ? JSON.parse(s) as T : fallback; } catch { return fallback; }
   };
-// ===== PERSIST *THEO ĐƠN* (scope theo master) =====
 // ===== PERSIST *THEO USER + THEO ĐƠN* =====
 const userKey = React.useMemo(() => {
   const u = getCurrentUsername();
@@ -454,6 +462,7 @@ useEffect(() => {
   const openDetailSheet = useCallback((order: OrderAcc, row: OrderDetailRow, rowIndex?: number) => {
     setDetailContext({ so: order.so, clientName: order.clientName });
     setDetailRow(row);
+    
     setSelectedOrderSO(order.so);
     setSelectedItemKey(`${order.so}:${row.barcode}`);
     if (typeof rowIndex === "number") {
@@ -488,7 +497,6 @@ useEffect(() => {
     setRbCurrentMask("");
   }, []);
 
-  // --- helpers giữ nguyên ---
   const typeOf = (v: any) =>
     Number(v?.TypeData ?? v?.Typedata ?? v?.TypeDataID ?? v?.TypeDataId ?? 0);
 
@@ -1294,19 +1302,18 @@ const goToNextInSheet = useCallback(() => {
     setSplitItems(next);
   }, [splitItems, getSplitSOFromMaster, detailRef, setSplitItems]);
 
-  const resetScanInput = useCallback((focus = true) => {
-    suppressEchoRef.current = true;
-    setLocationCode("");
-    lastFiredRef.current = "";
-    if (autoEnterTimerRef.current) {
-      clearTimeout(autoEnterTimerRef.current);
-      autoEnterTimerRef.current = null;
-    }
-    setIsFocusLocation(focus);
-    setScanKey(k => k + 1);
-    setTimeout(() => { suppressEchoRef.current = false; }, 80);
-  }, []);
-
+const resetScanInput = useCallback((focus = true) => {
+  suppressEchoRef.current = true;
+  setLocationCode("");
+  lastFiredRef.current = "";
+  if (autoEnterTimerRef.current) {
+    clearTimeout(autoEnterTimerRef.current);
+    autoEnterTimerRef.current = null;
+  }
+  setIsFocusLocation(focus);
+  setScanKey(k => k + 1);
+  setTimeout(() => { suppressEchoRef.current = false; }, 80);
+}, []);
 
 
   const handleAddOrderSplit = useCallback(async (codeArg?: string) => {
@@ -1819,6 +1826,11 @@ const itemsToRender = useMemo(() => {
     refreshOrderDetailsRef.current?.();
   }, [splitItems, allowExtra, orderAccs.length]);
 
+  useEffect(() => {
+  const raw = readS(PERSIST_KEYS.ALLOW_EXTRA);
+  if (raw === "true") setAllowExtra(true);
+  else if (raw === "false") setAllowExtra(false);
+}, [readS]);
 
   useEffect(() => {
     return () => {
@@ -1850,6 +1862,24 @@ const itemsToRender = useMemo(() => {
     useEffect(() => { writeS(PERSIST_KEYS.ORDER_DETAILS, JSON.stringify(orderDetails)); }, [orderDetails, writeS]);
     useEffect(() => { writeS(PERSIST_KEYS.ORDER_CODES, JSON.stringify(orderCodeBySO)); }, [orderCodeBySO, writeS]);
     useEffect(() => { writeS(PERSIST_KEYS.CASE_QTY_BY_SO, JSON.stringify(caseMaskQtyBySO)); }, [caseMaskQtyBySO, writeS]);
+  
+useEffect(() => {
+  writeS(PERSIST_KEYS.ALLOW_EXTRA, String(allowExtra));
+}, [allowExtra, writeS]);
+
+useEffect(() => {
+  const show = Keyboard.addListener("keyboardDidShow", () => {
+    autoEnterEnabledRef.current = false;
+  });
+  const hide = Keyboard.addListener("keyboardDidHide", () => {
+    autoEnterEnabledRef.current = true;
+  });
+
+  return () => {
+    show.remove();
+    hide.remove();
+  };
+}, []);
 
 
   /* ====== Derivations cho ScanActionBox theo variant ====== */
@@ -2025,9 +2055,6 @@ const itemsToRender = useMemo(() => {
                     {(o.mask !== "" || caseMaskQtyBySO[o.so] != null) && (
                       <View style={[ord.banner, ord.bannerRow]}>
                         <Text style={ord.bannerText}>THÙNG HÀNG : {o.mask}</Text>
-                        <Text style={ord.bannerQtyText}>
-                          SL: {caseMaskQtyBySO[o.so] ?? 1}
-                        </Text>
                       </View>
                     )}
 
@@ -2055,9 +2082,22 @@ const itemsToRender = useMemo(() => {
                             <Text style={[ord.itemName, extra && ord.extraText]} numberOfLines={1} ellipsizeMode="tail">
                               {it.productName}
                             </Text>
-                            <Text style={[ord.itemBarcode, extra && ord.extraText]} numberOfLines={1} ellipsizeMode="tail">
-                              {it.barcode}
-                            </Text>
+                          <View style={{ flexDirection: "row", alignItems: "center" }}>
+                              <Text style={[ord.itemBarcode, extra && ord.extraText]} numberOfLines={1}>
+                                  {it.barcode}
+                              </Text>
+                <TouchableOpacity
+  onPress={() => {
+    setLookupBarcode(it.barcode);
+    setShowLookup(true);
+  }}
+>
+  <Text style={{ color: "#1E88E5" }}>Xem chi tiết</Text>
+</TouchableOpacity>
+
+
+
+                              </View>
                           </View>
                           <View>
                             <Text style={ord.itemQtyOk}>
@@ -2100,11 +2140,34 @@ const itemsToRender = useMemo(() => {
                   placeholder={placeholderForScan}
                   value={locationCode}
                   onChangeValue={(raw) => {
-                    if (suppressEchoRef.current) return;
-                    const s = String(raw ?? "");
-                    lastScanRef.current = s;
-                    setLocationCode(s);
-                  }}
+                      if (suppressEchoRef.current) return;
+                      const s = String(raw ?? "");
+                      setLocationCode(s);
+
+                      const v = s.trim();
+
+                      // Nếu auto-enter đang tắt (do user mở keyboard)
+                      if (!autoEnterEnabledRef.current) return;
+
+                      // Nếu số ký tự quá ít → user nhập tay → không auto enter
+                      if (v.length < 4) return;
+
+                      if (autoEnterTimerRef.current) clearTimeout(autoEnterTimerRef.current);
+
+                      autoEnterTimerRef.current = setTimeout(() => {
+                        const value = v;
+                        if (!value) return;
+
+                        if (scanMode === "replaceBox") {
+                          if (!rbStep2) handleGetLocationCodeInfo(value);
+                        } else if (scanMode === "orderSplit") {
+                          handleAddOrderSplit(value);
+                        } else {
+                          handleScanBarcode(value);
+                        }
+                      }, AUTO_MS);
+                    }}
+
                   // onBlurValue={(v) => handleScanBlur(v, { dontEcho: true })}
                   onInputEnter={(text) => {
                     const v = String(text ?? locationCode).trim();
@@ -2215,6 +2278,12 @@ const itemsToRender = useMemo(() => {
             message={<Text style={{ textAlign: "center" }}>{errorMsg}</Text>}
           />
         </View>
+ <ProductLookupSheet
+  visible={showLookup}
+  barcode={lookupBarcode}
+  onClose={() => setShowLookup(false)}
+/>
+
         <OrderSplitDetailSheet
   key={
     detailVisible && detailRow
@@ -2242,9 +2311,12 @@ const itemsToRender = useMemo(() => {
   onNext={goToNextInSheet}
 />
 
-      </KeyboardAvoidingView>
+  </KeyboardAvoidingView>
 
-    </SafeAreaView>
+
+
+</SafeAreaView>
+    
   );
 };
 

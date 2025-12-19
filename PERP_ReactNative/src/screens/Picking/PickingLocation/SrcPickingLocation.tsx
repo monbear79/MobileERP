@@ -2,7 +2,7 @@
 import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
 import CheckBox from "@react-native-community/checkbox";
 import { useNavigation, CommonActions, useFocusEffect, } from "@react-navigation/native";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -16,9 +16,10 @@ import {
   StatusBar,
   StyleSheet,
   Keyboard,
-  Alert
+  Alert,
+  TextInput,
+  
 } from "react-native";
-import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import { zustandMMKVStorage } from "@/shared/utils/storage";
 import useApiFunction from "@/shared/services/hooks/useApiFunction";
 import st, { GREEN, SKY, RED } from "./SrcPickingLocationStyle";
@@ -29,6 +30,9 @@ import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
 import OrderInfoSection from "../shared/components/PickingOrderHeader";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
 import useSound from "@/shared/services/hooks/useSound";
+import CDialog from "@/shared/components/C-Dialog/C-Dialog";
+import BinBanner from "../shared/components/BinBanner";
+import { useToast } from "@/shared/contexts/toast.context";
 //#endregion Imports
 
 //#region Types
@@ -155,31 +159,34 @@ export default function SrcPickingLocation() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [scanEach, setScanEach] = useState(false);
   const [qty, setQty] = useState("");
+  const [boxQty, setBoxQty] = useState("");
   const [uiMode, setUiMode] = useState<UIMode>("pick");
   const [barcodeText, setBarcodeText] = useState("");
   const [footerH, setFooterH] = useState(0);
-  const [binCode, setBinCode] = useState("");
-  const [pendingCaseMask, setPendingCaseMask] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false); 
   const overlayLoading = busy || refreshing; 
+  const [focusBinInput, setFocusBinInput] = useState(false);
+  const [focusQtyInput, setFocusQtyInput] = useState(false);
 
   const current = useMemo(() => items.find((i) => i.id === selectedId), [items, selectedId]);
   const [imageViewer, setImageViewer] = useState<{ visible: boolean; uri: string | null }>({visible: false,uri: null});
   const [shouldFocusBarcode, setShouldFocusBarcode] = useState(false);
   const [imeEnabled, setImeEnabled] = React.useState(false); 
+  const { showToast } = useToast();
 
   const [sessionBin, setSessionBin] = useState<string | null>(null);
-  const [preferSessionBin, setPreferSessionBin] = useState(false);
-
   const scrollRef = React.useRef<ScrollView>(null);
   const itemYRef = React.useRef<Record<string, number>>({});
   const focusTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const binCodeRef = React.useRef("");
   const confirmingRef = React.useRef(false); 
   const lastErrorBarcodeRef = React.useRef<string | null>(null);
+  const caseMaskQtyRef = React.useRef<number>(0);
+  const ORANGE = "#FF9800";
+  const [qtyFocusKey, setQtyFocusKey] = useState(0);
+  const qtyInputRef = useRef<TextInput>(null);
 
-  const ORANGE = "#FF9800"; 
 //#endregion Local states & 
 
 //#region Route params & derived flags
@@ -197,6 +204,34 @@ export default function SrcPickingLocation() {
   const isNoPosition = !!(NoPosition || Number(SelectedStrategy?.Code) === 0 || Code === null);
   const canScanBarcode = React.useMemo(() => !!sessionBin, [sessionBin]);
   const effectiveShouldFocusBarcode = canScanBarcode && shouldFocusBarcode;
+const [binCode, setBinCode] = useState<string>("");
+// ===== LASER SCAN BIN =====
+const prevBinScanRef = React.useRef<string>("");
+
+// độ dài tối thiểu của mã thùng (tuỳ loại thùng)
+// ===== LASER BIN SCAN TRACKING =====
+const lastBinInputAtRef = React.useRef<number>(0);
+const lastBinLenRef = React.useRef<number>(0);
+// ===== SCAN CONFIG =====
+const MIN_BIN_CODE_LEN = 2;
+const SCAN_INTERVAL = 200; // ms – QUAN TRỌNG (scanner thực tế cần >= 150)
+
+// ===== SCAN TRACKING =====
+
+// ===== PREVENT DOUBLE FOCUS =====
+const blurLockRef = React.useRef<boolean>(false);
+
+
+// ===== PREVENT DOUBLE BLUR =====
+
+const [boxQtyDraft, setBoxQtyDraft] = useState<string>("1");
+
+const [pendingCaseMask, setPendingCaseMask] = useState<string | null>(null);
+
+const [preferSessionBin, setPreferSessionBin] = useState<boolean>(false);
+const [binDraft, setBinDraft] = useState("");
+const SESSION_BIN_CODE_KEY = `PICKING.SESSION_BIN.${SO}`;
+const SESSION_BIN_QTY_KEY  = `PICKING.SESSION_BIN_QTY.${SO}`;
 
   const canEditQty = React.useMemo(() => !!selectedId, [selectedId]);
 
@@ -208,6 +243,7 @@ export default function SrcPickingLocation() {
     () => (routeNextLocationCode?.toString().trim() ? routeNextLocationCode!.toString().trim() : ""),
     [routeNextLocationCode]
   );
+  
   const totalRemainingSKU = useMemo(
     () => items.filter(i => !i.done).reduce((sum, it) => sum + Math.max(0, it.pick ?? 0), 0),
     [items]
@@ -221,6 +257,7 @@ export default function SrcPickingLocation() {
   const endConfirm = () => { confirmingRef.current = false; setBusy(false); };
 
   const failAndStop = (msg: string) => { endConfirm(); openError(msg); };
+  const failAndStopS = (msg: string) => { endConfirm(); openError2(msg); };
 
   const bannerText = preferSessionBin
     ? (sessionBin ?? "")
@@ -331,20 +368,26 @@ const onRefresh = React.useCallback(async () => {
     });
   };
 
-  
-  const clearInputs = React.useCallback(() => {
-    setSelectedId(null);
-    setBarcodeText("");
-    setQty("");
-    setPendingCaseMask(null);
+  const scanBinRef = React.useRef<{
+  code: string;
+  qty: string;
+}>({
+  code: "",
+  qty: "",
+});
 
-    setImeEnabled(false);
-    Keyboard.dismiss();
-    setShouldFocusBarcode(false);
-    requestAnimationFrame(() => setShouldFocusBarcode(true));
+const clearInputs = React.useCallback(() => {
+  setSelectedId(null);
+  setBarcodeText("");
+  setQty("");
+  setPendingCaseMask(null);
 
-    console.log("[Picking] All items done → clear inputs");
-  }, []);
+  setImeEnabled(false);
+  Keyboard.dismiss();
+
+  setShouldFocusBarcode(false);
+}, []);
+
 
   // ===== Android HW Back =====
   const handleBack = React.useCallback(() => {
@@ -366,36 +409,41 @@ const onRefresh = React.useCallback(async () => {
     return () => sub.remove();
   }, [handleBack]);
 
-  const findNextItem = (
-    list: any[],
-    cur?: { Code?: number | null; ZoneID?: number; LocationID?: number; OrderBy?: number; LocationCode?: string } | null
-  ) => {
-    if (!cur) return null;
+const findNextItem = (
+  list: any[],
+  cur?: { Code?: number | null; LocationCode?: string }
+) => {
+  if (!cur?.LocationCode) return null;
 
-    const filtered = (list || []).filter((x: any) => x.Code !== 0);
+  // 1. Bỏ NoPosition
+  const filtered = (list || []).filter(
+    x => Number(x?.Code) !== 0 && x?.LocationCode
+  );
 
-    const sorted = isManualMode
-      ? [...filtered].sort(alphaNumCompareDTO)
-      : [...filtered].sort((a: any, b: any) => (a?.OrderBy ?? 0) - (b?.OrderBy ?? 0));
+  // 2. SORT THEO LOCATION CODE (ALPHA + NUMBER)
+  const sorted = [...filtered].sort(alphaNumCompareDTO);
 
-    const curIdx = sorted.findIndex((x: any) => {
-      const sameCode = Number(x?.Code ?? -1) === Number(cur?.Code ?? -999);
-      const sameZL = x.ZoneID === cur?.ZoneID && (x.LocationID ?? 0) === (cur?.LocationID ?? 0);
-      const sameOB = (x?.OrderBy ?? 0) === (cur?.OrderBy ?? 0);
-      return sameCode || (sameZL && sameOB);
-    });
-    if (curIdx < 0) return null;
+  // 3. Tìm index hiện tại
+  const curIdx = sorted.findIndex(
+    x => normalizeKey(x.LocationCode) === normalizeKey(cur.LocationCode)
+  );
 
-    for (let i = curIdx + 1; i < sorted.length; i++) {
-      const it = sorted[i];
-      if (Number(it?.StatusID) !== 2) return it;
-    }
-    for (let i = 0; i < curIdx; i++) {
-      const it = sorted[i];
-      if (Number(it?.StatusID) !== 2) return it;
-    }
-    return null;
-  };
+  if (curIdx < 0) return null;
+
+  // 4. ƯU TIÊN STATUS = 3 (đang pick)
+  for (let i = curIdx + 1; i < sorted.length; i++) {
+    if (Number(sorted[i]?.StatusID) === 3) return sorted[i];
+  }
+
+  // 5. FALLBACK STATUS = 0 (chưa pick)
+  for (let i = curIdx + 1; i < sorted.length; i++) {
+    if (Number(sorted[i]?.StatusID) === 0) return sorted[i];
+  }
+
+  return null;
+};
+
+
 
   const normalizeKey = (raw: string) =>
     (raw || "")
@@ -424,7 +472,20 @@ const getActiveCaseMask = (_?: ItemRow | null): string | null =>
 >({});
   const showBinBanner = !!normalizeCaseMask(sessionBin);
 
+  const caseMaskQtyDisplay = useMemo(() => {
+  const n = Number(boxQty || 0);
+  return n > 0 ? n : null;
+}, [boxQty]);
+
   const caseTotalsRef = React.useRef<Record<string, Record<string, number>>>({});
+  // helper: lấy giá trị đã pick cho item.id + case hiện tại (sessionBin)
+const getPerCasePrev = (itemId: string | null, caseMask?: string | null) => {
+  if (!itemId) return 0;
+  const perLine = caseTotalsRef.current[itemId] ?? {};
+  const cm = normalizeCaseMask(caseMask ?? sessionBin) ?? null;
+  return cm ? (perLine[cm] ?? 0) : 0;
+};
+
   useEffect(() => {
     const textRaw = normalizeBarcode(barcodeText);
     const text = textRaw.toUpperCase();
@@ -477,16 +538,20 @@ const getActiveCaseMask = (_?: ItemRow | null): string | null =>
     return val || null;
   }, [SESSION_BIN_KEY]);
 
-  useEffect(() => {
-    if (!current) return;
-    setQty(
-      scanEach
-        ? "1"
-        : current.done
-          ? String(current.myPick ?? 0)
-          : String(current.pick ?? 0)
-    );
-  }, [current, scanEach]);
+useEffect(() => {
+  if (!current) {
+    setQty("");
+    return;
+  }
+
+  if (scanEach) {
+    // nếu có selectedId/current và scanEach -> preview = perCasePrev + 1
+    const prev = getPerCasePrev(current.id, pendingCaseMask ?? sessionBin);
+    setQty(String(Math.max(1, prev + 1)));
+  } else {
+    setQty(current.done ? String(current.myPick ?? 0) : String(current.pick ?? 0));
+  }
+}, [current, scanEach, sessionBin, pendingCaseMask]);
 
 
   const [dlg, setDlg] = useState<UIDialog>({
@@ -500,7 +565,18 @@ const getActiveCaseMask = (_?: ItemRow | null): string | null =>
     onOK: undefined,
   });
 
-  const openDialog = (next: Partial<UIDialog>) => setDlg((prev) => ({ ...prev, show: true, ...next }));
+  const openDialog = (next: Partial<UIDialog>) =>
+  setDlg({
+    show: true,
+    variant: next.variant ?? "error",
+    title: next.title ?? "",
+    message: next.message ?? "",
+    okText: next.okText ?? "OK",
+    closeText: next.closeText ?? undefined,
+    enableKeyboardShortcut: next.enableKeyboardShortcut ?? false,
+    onOK: next.onOK,
+  });
+
   const openNotFoundError = React.useCallback((code: string) => {
   openDialog({
     variant: "error",
@@ -535,8 +611,40 @@ const getActiveCaseMask = (_?: ItemRow | null): string | null =>
     requestAnimationFrame(() => setShouldFocusBarcode(true));
   }, []);
 
+const validateBeforeConfirm = (): string | null => {
+  if (!selectedId) return "Chưa chọn sản phẩm.";
+
+  if (!sessionBin) return "Bạn chưa quét mã thùng.";
+
+  const qtyNum = Number(qty || 0);
+  if (qtyNum < 0) return "Số lượng sản phẩm phải ≥ 0.";
+
+  const boxQtyNum = caseMaskQtyRef.current;
+
+  if (!Number.isFinite(boxQtyNum) || boxQtyNum <= 0) {
+    return "Số lượng thùng phải lớn hơn 0.";
+  }
+
+  if (qtyNum > 0 && qtyNum < boxQtyNum) {
+    return "Số lượng sản phẩm nhỏ hơn số lượng thùng.";
+  }
+
+  return null;
+};
+
+
+const isDivisibleOrZero = (qty: number, box: number) =>
+  qty === 0 || qty % box === 0;
+
 const doConfirm = async () => {
   if (confirmingRef.current) return;
+  
+
+    const validationMsg = validateBeforeConfirm();
+  if (validationMsg) {
+    openError(validationMsg);
+    return;
+  }
   beginConfirm();
 
   if (!selectedId) { endConfirm(); return; }
@@ -544,10 +652,6 @@ const doConfirm = async () => {
   const sel = items.find(i => i.id === selectedId);
   if (!sel) { endConfirm(); return; }
 
-  const normalizeCaseMask = (s?: string | null): string | null => {
-    const t = (s ?? '').trim();
-    return t.length ? t : null;
-  };
 
   // Tổng cần pick của SKU (toàn đơn)
   const orderQty = Math.max(0, sel.orderQty ?? 0);
@@ -565,6 +669,25 @@ const doConfirm = async () => {
   const maxLineQty = Math.max(0, orderQty - pickedOtherLines);
 
   const qtyNumInput = Math.max(0, parseInt(qty || '0', 10) || 0);
+
+  // START: CHECK CASE MASK QUANTITY
+ const remainBeforeConfirm = Math.max(0, qtyNumInput);  
+const caseMaskQty = caseMaskQtyRef.current;
+if (caseMaskQty <= 0) {
+  return failAndStop("Chưa xác định số lượng thùng.");
+}
+if (caseMaskQty > 0 && remainBeforeConfirm > 0) {
+  const mod = remainBeforeConfirm % caseMaskQty;
+
+
+  if (!isDivisibleOrZero(remainBeforeConfirm, caseMaskQty)) {
+  return failAndStop(
+    `Số lượng (${remainBeforeConfirm}) không thể chia đều cho ${caseMaskQty} thùng.`
+  );
+}
+
+}
+//  END: CHECK CASE MASK QUANTITY
 
   // ===== Per-Case total =====
   const caseNow = getActiveCaseMask(sel);
@@ -616,11 +739,31 @@ const doConfirm = async () => {
     PickedQuantity: newTotalPickedAll,
     ConfirmedQuantity: orderQty,
     RemainQuantity: newRemainAll,
+    CaseMaskQuantity: caseMaskQtyRef.current,
   };
 
   try {
-    const res = await APIUpdateOrderPicking.fetchData(dto);
-    if (res?.StatusCode !== 0) { return failAndStop(res?.ErrorString ?? 'Xác nhận số lượng thất bại.'); }
+const res = await APIUpdateOrderPicking.fetchData(dto);
+
+//PHÒNG TRƯỜNG HỢP MẠNG LAG / RESPONSE KHÔNG HỢP LỆ
+if (!res || typeof res.StatusCode !== "number") {
+ return failAndStopS(
+    res.ErrorString || "Xác nhận số lượng thất bại. Vui lòng thử lại."
+  );
+}
+// SẢN PHẨM ĐÃ ĐÓNG Ở VỊ TRÍ KHÁC
+if (res.StatusCode === 1) {
+  endConfirm();
+  openCaseMaskPositionConflict();
+  return;
+}
+//CÁC LỖI KHÁC
+if (res.StatusCode !== 0) {
+  return failAndStop(
+    res.ErrorString || "Xác nhận số lượng thất bại. Vui lòng thử lại."
+  );
+}
+
     const wasDone = !!sel.done;
     const becameDone = newRemainAll <= 0 && !wasDone;
 
@@ -647,7 +790,10 @@ const doConfirm = async () => {
       }
       return next;
     });
-
+if (newRemainAll <= 0 && totalRemainingSKU - Math.max(0, sel.pick ?? 0) <= 0) {
+  setSelectedId(null);
+  setBarcodeText("");
+}
     if (becameDone) handleSound('success');
 
     // Lưu per-case total cho case hiện tại
@@ -745,6 +891,8 @@ const newLineQty = targetInput;
       PickedQuantity: newTotalPickedAll,
       ConfirmedQuantity: orderQty,
       RemainQuantity: newRemainAll,
+      CaseMaskQuantity: Number(boxQty || 0),
+
     };
 
     try {
@@ -794,42 +942,6 @@ const newLineQty = targetInput;
     return cand || null;
   };
 
-const handleBarcodeBlur = React.useCallback((raw: string) => {
-  const text = normalizeBarcode(raw);
-  setBarcodeText(text);
-
-  if (!canScanBarcode) return;
-  if (!text) {                     
-    setSelectedId(null);
-    setQty("");
-    lastErrorBarcodeRef.current = null;
-    return;
-  }
-
-  const byBarcode = items.find(i => normalizeKey(i.barcode) === normalizeKey(text));
-  let hit = byBarcode;
-
-  if (!hit) {
-    const normText = normalizeKey(text);
-    const candidates = items.filter(i => normalizeKey(i.posCode ?? "") === normText);
-    candidates.sort((a, b) => {
-      const ad = a.done ? 1 : 0;
-      const bd = b.done ? 1 : 0;
-      if (ad !== bd) return ad - bd;
-      return (a._pos ?? 0) - (b._pos ?? 0);
-    });
-    hit = candidates[0];
-  }
-
-  if (hit) return;
-
-  if (dlg.show || lastErrorBarcodeRef.current === text) return;
-
-  lastErrorBarcodeRef.current = text;
-  openNotFoundError(text);
-}, [items, canScanBarcode, dlg.show, openNotFoundError]);
-
-
   const handleShowRemark = React.useCallback(() => {
     if (!current?.remarkWarehouse) return;
     Alert.alert("GHI CHÚ KHO", current.remarkWarehouse, [{ text: "ĐÓNG" }]);
@@ -843,6 +955,17 @@ const handleBarcodeBlur = React.useCallback((raw: string) => {
       })
     );
   };
+const goBackToMap = () => {
+  zustandMMKVStorage.setItem("NEED_RELOAD_ORDER_MASTER", "1");
+  navigation.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [
+        { name: ENUM_SCREEN_NAME.PICKING_MAP_SCREEN, params: { orderCode: SO } },
+      ],
+    })
+  );
+};
 
   const doCompletePosition = async () => {
     const remainQty = Math.max(0, totalRemainingSKU);
@@ -904,22 +1027,26 @@ const handleBarcodeBlur = React.useCallback((raw: string) => {
         .filter((x: any) => Number(x?.Code) === 0)
         .reduce((s: number, it: any) => s + (Number(it?.SKU ?? 0) || 0), 0);
 
-      if (next) {
-        goToNextHard({
-          Code: next.Code ?? null,
-          SO,
-          LocationCode: (next.LocationCode ?? "").toString().trim() || null,
-          ZoneID: next.ZoneID ?? null,
-          LocationID: next.LocationID ?? null,
-          SelectedStrategy: next,
+if (!next || !next.Code || !next.LocationCode) {
+  goBackToMap();
+  return;
+}
 
-          NextLocationCode: nn?.LocationCode ?? null,
-          NextCode: nn?.Code ?? null,
-          NextZoneID: nn?.ZoneID ?? null,
-          NextLocationID: nn?.LocationID ?? null,
-        });
-        return;
-      }
+goToNextHard({
+  Code: next.Code,
+  SO,
+  LocationCode: next.LocationCode.toString().trim(),
+  ZoneID: next.ZoneID ?? null,
+  LocationID: next.LocationID ?? null,
+  SelectedStrategy: next,
+
+  NextLocationCode: nn?.LocationCode ?? null,
+  NextCode: nn?.Code ?? null,
+  NextZoneID: nn?.ZoneID ?? null,
+  NextLocationID: nn?.LocationID ?? null,
+});
+return;
+
 
       if (noPosLeft > 0) {
         goToNextHard({
@@ -980,8 +1107,16 @@ const handleBarcodeBlur = React.useCallback((raw: string) => {
 
 const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
   try {
-    const caseMask = normalizeCaseMask(caseMaskOverride ?? sessionBin);
-    const payload = compact({ Code, SO, CaseMask: caseMask });
+  const caseMask =
+      typeof caseMaskOverride === "string"
+        ? normalizeCaseMask(caseMaskOverride)
+        : normalizeCaseMask(sessionBin);
+
+    const payload = compact({
+      Code,
+      SO,
+      CaseMask: caseMask,
+    });;
 
     const res: any = await APIGetListOrderPicking.fetchData(payload);
 
@@ -1014,10 +1149,16 @@ const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
             ? it.CaseMask.trim()
             : undefined;
 
-        const caseMaskDisplay =
-          listCaseMask.length >= 2
-            ? `${listCaseMask.length} thùng`
-            : (caseMask ?? (listCaseMask[0] ?? undefined));
+        let caseMaskDisplay: string | undefined = undefined;
+
+      if (listCaseMask.length >= 2) {
+        caseMaskDisplay = `${listCaseMask.length} thùng`;
+      } else if (listCaseMask.length === 1) {
+        caseMaskDisplay = listCaseMask[0];
+      } else {
+        caseMaskDisplay = undefined;  
+      }
+
 
         const remarkWarehouse =
           typeof it?.RemarkWarehouse === "string" && it.RemarkWarehouse.trim() !== ""
@@ -1043,7 +1184,50 @@ const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
           posCode,
           remarkWarehouse,
         } as ItemRow;
+  
+
       });
+            console.log("FETCH ORDER PICKING", {
+  override: caseMaskOverride,
+  sessionBin,
+  final: caseMask,
+});
+// --- chèn ngay trước setItems(sortForUI(mapped));
+/**
+ * Sync per-case totals from server so scan-each will continue to increment
+ * the correct per-case value when user navigates away/comes back.
+ */
+try {
+  // đảm bảo object tồn tại
+  const newCaseTotals: Record<string, Record<string, number>> = {};
+
+  mapped.forEach((m) => {
+    const id = m.id;
+    const caseMask = m.caseMask ?? null;
+    const qty = Math.max(0, Number(m.myPick ?? 0)); // 'myPick' đang map từ server (số đã pick trên line)
+    // nếu server trả về caseMask cho dòng và số đã pick cho line > 0,
+    // chúng ta gán per-case total cho case hiện tại bằng giá trị server cung cấp.
+    if (caseMask) {
+      const perLine = newCaseTotals[id] ||= {};
+      // **LƯU Ý**: nếu server trả 'myPick' là tổng cho line (gộp nhiều case),
+      // việc gán toàn bộ vào case hiện tại vẫn tốt cho hành vi scan-each theo sessionBin:
+      // khi sessionBin đang dùng, ta muốn biết đã pick bao nhiêu trên case này.
+      perLine[caseMask] = qty;
+    }
+  });
+
+  // Merged vào caseTotalsRef hiện tại (không override các case khác)
+  Object.keys(newCaseTotals).forEach((id) => {
+    const perLine = caseTotalsRef.current[id] ||= {};
+    Object.assign(perLine, newCaseTotals[id]);
+    caseTotalsRef.current[id] = perLine;
+  });
+} catch (err) {
+  // không fatal — chỉ log để debug
+  console.warn("[fetchOrderPicking] sync caseTotals failed:", err);
+}
+
+// rồi tiếp tục setItems
 
 
       setItems(sortForUI(mapped));
@@ -1062,6 +1246,7 @@ const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
     fetchOrderPicking();
   }, [Code, SO]);
 
+  
   const openRequireBinError = () =>
     openDialog({
       variant: "error",
@@ -1079,15 +1264,55 @@ const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
           </Text>
         </View>
       ),
-      onOK: () => { openScanBin(); },
+  onOK: () => {
+  closeDialog();                 
+  setTimeout(() => {
+    openScanBin();              
+  }, 0);
+}
     });
+
+  const openCaseMaskPositionConflict = () =>
+    openDialog({
+      variant: "error",
+    title: "SAI VỊ TRÍ ĐÓNG THÙNG",
+    okText: "QUÉT THÙNG KHÁC",    
+    closeText: "ĐÓNG",
+    enableKeyboardShortcut: false,
+      message: (
+        <View>
+          <Text style={{ textAlign: "center", marginBottom: 8 }}>
+            Sản phẩm đã thuộc mã thùng:
+          </Text>
+
+          <Text style={{ textAlign: "center", fontWeight: "700", marginBottom: 8 }}>
+            {sessionBin}
+          </Text>
+
+          <Text style={{ textAlign: "center", marginBottom: 8 }}>
+            nhưng hiện đang được đóng ở <Text style={{ fontWeight: "700" }}>vị trí khác</Text>.
+          </Text>
+
+          <Text style={{ textAlign: "center" }}>
+            Vui lòng kiểm tra lại vị trí đóng hàng trước khi tiếp tục.
+          </Text>
+        </View>
+    ),
+  onOK: () => {
+  closeDialog();                 
+  setTimeout(() => {
+    openScanBin();              
+  }, 0);
+}
+
+  });
 
   const openError = (msg: string) =>
     openDialog({
       variant: "error",
       title: "LỖI ",
-      okText: "ĐÓNG",
-      closeText: undefined,
+      okText: "QUÉT LẠI",
+      closeText: "ĐÓNG",
       enableKeyboardShortcut: false,
       message: (
         <View>
@@ -1095,8 +1320,93 @@ const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
           <Text style={{ textAlign: "center" }}>Vui lòng kiểm tra lại</Text>
         </View>
       ),
-      onOK: () => { },
+  onOK: () => {
+  closeDialog();                 
+  setTimeout(() => {
+    openScanBin();              
+  }, 0);
+}
     });
+const openError2 = (msg: string) =>
+  openDialog({
+    variant: "error",
+    title: "LỖI ",
+    okText: "ĐÓNG",
+    closeText: undefined,   // <===== GIẢI QUYẾT LỖI
+    enableKeyboardShortcut: false,
+    message: (
+      <View>
+        <Text style={{ textAlign: "center", marginBottom: 10 }}>{msg}</Text>
+        <Text style={{ textAlign: "center" }}>Vui lòng kiểm tra lại</Text>
+      </View>
+    ),
+    onOK: () => {
+      closeDialog();
+    },
+  });
+  const lastInputAtRef = React.useRef(0);
+const binIdleTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+
+const lastMovedBinRef = React.useRef<string>("");
+
+const handleBinCodeChange = (raw: string) => {
+  const now = Date.now();
+  const delta = now - lastInputAtRef.current;
+  lastInputAtRef.current = now;
+
+  const newVal = normalizeBarcode(raw);
+
+  // luôn sync state + ref
+  setBinDraft(newVal);
+  scanBinRef.current.code = newVal;
+
+  // clear idle timer cũ
+  if (binIdleTimerRef.current) {
+    clearTimeout(binIdleTimerRef.current);
+    binIdleTimerRef.current = null;
+  }
+
+  const moveToQty = () => {
+  if (blurLockRef.current) return;
+  if (newVal.length < MIN_BIN_CODE_LEN) return;
+
+  blurLockRef.current = true;
+
+  setFocusQtyInput(false);
+
+  requestAnimationFrame(() => {
+    // force remount input qty
+    setQtyFocusKey(k => k + 1);
+
+    // ⏱ delay 1 frame nữa để đảm bảo bin đã blur hoàn toàn
+    setTimeout(() => {
+      setFocusQtyInput(true);
+
+      setTimeout(() => {
+        blurLockRef.current = false;
+      }, 100);
+    }, 30);
+  });
+};
+
+
+
+  // ===== CASE 1: Scanner có gửi Enter =====
+  if (/[\r\n]/.test(raw)) {
+    moveToQty();
+    return;
+  }
+
+  // ===== CASE 2: Scanner KHÔNG gửi Enter nhưng nhập rất nhanh =====
+  if (delta < SCAN_INTERVAL) {
+    binIdleTimerRef.current = setTimeout(moveToQty, 60);
+    return;
+  }
+
+  // ===== CASE 3: Người gõ tay → KHÔNG auto jump =====
+};
+
+
 
   const openConfirmComplete = () => {
     const remainItems = Math.max(0, remainingItemCount);
@@ -1141,40 +1451,65 @@ const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
         return { useV2Style: true, titleBarColor: GREEN, okButtonColor: GREEN, cancelButtonColor: "#EDEFF2" };
     }
   };
+const openScanBin = () => {
+  blurLockRef.current = false;
 
-  const openScanBin = () => {
-    openDialog({
-      variant: "scanBin",
-      title: "QUÉT MÃ THÙNG ĐÓNG HÀNG",
-      okText: "HOÀN TẤT",
-      closeText: "ĐÓNG",
-      enableKeyboardShortcut: false,
-      onOK: () => { doScanBin(); },
-    });
-  };
+  scanBinRef.current = { code: sessionBin ?? "", qty: "1" };
 
-  const handleBinChange = (v: string) => {
-    setBinCode(v);
-    binCodeRef.current = v;
-  };
+  setBinDraft(sessionBin ?? "");   
+  setBoxQtyDraft("1");
 
-const doScanBin = () => {
-  const code = binCodeRef.current.trim();
-  if (!code) return openError("Vui lòng nhập/scan mã thùng.");
+  setFocusQtyInput(false);
+  setFocusBinInput(false);
 
-  setSessionBin(code);
-  saveSessionBin(code);
-  setPreferSessionBin(true);
+  openDialog({ variant: "scanBin", title: "QUÉT MÃ THÙNG ĐÓNG HÀNG", okText: "HOÀN TẤT", closeText: "ĐÓNG", message: null, onOK: commitScanBin });
 
-  setPendingCaseMask(code); 
-  setBinCode(""); 
-  binCodeRef.current = "";
+  requestAnimationFrame(() => setFocusBinInput(true));
+};
 
-  setRefreshing(true);
-  fetchOrderPicking(code).finally(() => setRefreshing(false));
+const moveToQtyAfterScan = () => {
+  const code = scanBinRef.current.code?.trim();
+  if (!code || code.length < 2) return;
+
+  // reset focus qty
+  setFocusQtyInput(false);
+
+  requestAnimationFrame(() => {
+    setQtyFocusKey(k => k + 1);
+
+    setTimeout(() => {
+      setFocusQtyInput(true);
+    }, 50);
+  });
 };
 
 
+const commitScanBin = async () => {
+  const codeRaw = scanBinRef.current.code?.trim();
+  const qtyNum = parseInt(scanBinRef.current.qty ?? "1", 10);
+
+  caseMaskQtyRef.current = qtyNum;
+
+  setSessionBin(codeRaw);
+  setBoxQty(String(qtyNum));
+
+  zustandMMKVStorage.setItem(SESSION_BIN_KEY, codeRaw);
+  zustandMMKVStorage.setItem(SESSION_BIN_QTY_KEY, String(qtyNum));
+
+  closeDialog();
+
+  setRefreshing(true);
+  await fetchOrderPicking(codeRaw);
+  setRefreshing(false);
+};
+
+
+
+useEffect(() => {
+  return () => {
+    if (binIdleTimerRef.current) clearTimeout(binIdleTimerRef.current);
+  };
+}, []);
 
   useEffect(() => {
     if (totalRemainingSKU <= 0) {
@@ -1209,15 +1544,24 @@ const doScanBin = () => {
   );
 useFocusEffect(
   React.useCallback(() => {
-    const cached = loadSessionBin();
-    if (cached) {
-      setSessionBin(cached);
+    const cachedBin = loadSessionBin();
+    const rawQty = zustandMMKVStorage.getItem(SESSION_BIN_QTY_KEY);
+    const qty = Number(rawQty || 0);
+
+    if (cachedBin) {
+      setSessionBin(cachedBin);
+
+      if (qty > 0) {
+        caseMaskQtyRef.current = qty;
+        setBoxQty(String(qty));
+      }
+
       setRefreshing(true);
-      fetchOrderPicking(cached).finally(() => setRefreshing(false));
+      fetchOrderPicking(cachedBin).finally(() => setRefreshing(false));
     }
-    return undefined;
   }, [loadSessionBin])
 );
+
 
   useEffect(() => {
     return () => {
@@ -1233,6 +1577,13 @@ useFocusEffect(
   );
   const ts = () => new Date().toISOString().slice(11, 23);
 
+useEffect(() => {
+  return () => {
+    if (binIdleTimerRef.current) {
+      clearTimeout(binIdleTimerRef.current);
+    }
+  };
+}, []);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["bottom"]}>
@@ -1259,7 +1610,8 @@ useFocusEffect(
           </View>
 
           <View style={st.listWrap}>
-            <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 10 }} keyboardShouldPersistTaps="handled" refreshControl={                      // 👈 thêm block này
+            <ScrollView ref={scrollRef}   style={{ flex: showBinBanner ? 2 : 1 }}  
+ contentContainerStyle={{ paddingHorizontal: 10 }} keyboardShouldPersistTaps="handled" refreshControl={                      // 👈 thêm block này
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={onRefresh}
@@ -1268,16 +1620,25 @@ useFocusEffect(
               {items.map((it, idx) => {
                 const isSelected = it.id === selectedId;
 
-                const clickable = Number(it.myPick ?? 0) > 0;
+      const clickable = scanEach ? true : Number(it.myPick ?? 0) > 0;
 
-                const handleSelect = () => {
-                  if (!clickable) return;
-                  setUiMode("edit");
-                  setSelectedId(it.id);
-                  setBarcodeText(it.barcode ?? "");
-                  const initQty = it.done ? String(it.myPick ?? 0) : (scanEach ? "1" : String(it.pick ?? 0));
-                  setQty(initQty);
-                };
+const handleSelect = () => {
+  if (!scanEach && !clickable) return;
+
+  // nếu scanEach thì giữ uiMode="pick" để dùng doConfirm (INC)
+  setUiMode(scanEach ? "pick" : "edit");
+  setSelectedId(it.id);
+  setBarcodeText(it.barcode ?? "");
+
+  // nếu scanEach: hiển thị preview = perCasePrev + 1 (nếu có case hiện tại)
+  if (scanEach) {
+    const prev = getPerCasePrev(it.id, pendingCaseMask ?? sessionBin);
+    setQty(String(Math.max(1, prev + 1))); // đảm bảo ít nhất 1 để rõ hành vi
+  } else {
+    const initQty = it.done ? String(it.myPick ?? 0) : String(it.pick ?? 0);
+    setQty(initQty);
+  }
+};
 
 
                 return (
@@ -1295,8 +1656,23 @@ useFocusEffect(
                   >
                     <View style={{ flexDirection: "row", flex: 1 }}>
 
-                      <TouchableOpacity onPress={() => setImageViewer({ visible: true, uri: it.img })} activeOpacity={0.9}>
-                        <Image source={{ uri: it.img }} style={st.itemImg} />
+                      <TouchableOpacity
+  disabled={!it.img}
+  activeOpacity={it.img ? 0.9 : 1}
+  onPress={() => {
+    if (!it.img) return;
+    setImageViewer({ visible: true, uri: it.img });
+  }}
+>
+
+                        {it.img ? (
+  <Image source={{ uri: it.img }} style={st.itemImg} />
+) : (
+  <View style={[st.itemImg, { backgroundColor: "#EEE", justifyContent: "center", alignItems: "center" }]}>
+    <Text style={{ fontSize: 10, color: "#999" }}>NO IMAGE</Text>
+  </View>
+)}
+
                       </TouchableOpacity>
                       <View style={{ flex: 1 }}>
                         <Text style={st.itemName} numberOfLines={1} ellipsizeMode="tail">
@@ -1414,17 +1790,25 @@ useFocusEffect(
                   </View>
                 ) : null}
 
-                            {showBinBanner ? (
-                  <View style={st.binBanner}>
-                    <Text style={st.binBannerText}>
-                      ĐANG ĐÓNG THÙNG : <Text style={st.binBannerCode}>{sessionBin}</Text>
-                    </Text>
-                  </View>
-                ) : null}
+ 
 
               </View>
+            
+
             </View>
+            
           )}
+            {showBinBanner && (
+  <View style={[st.section, { paddingTop: 4 }]}>
+    <BinBanner
+      sessionBin={sessionBin}
+      boxQty={Number(boxQty || 0)}
+      style={st.binBanner}
+      textStyle={st.binBannerText}
+      codeStyle={st.binBannerCode}
+    />
+  </View>
+)}
         </View>
 
         {/* FOOTER */}
@@ -1432,74 +1816,66 @@ useFocusEffect(
           style={st.footer}
           onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
         >
-          <View style={st.footerInputs}>
-           <View
-  style={[
-    st.inputBox,
-    { flex: 1, marginRight: 8 },
-    !canScanBarcode && st.inputDisabled, 
-  ]}
->
-  <CCustomInput
-    showSoftInputOnFocus={imeEnabled && canScanBarcode}
-    editable={canScanBarcode}
-    selectTextOnFocus={canScanBarcode}
+        <View style={st.footerInputs}>
 
-    requestFocus={effectiveShouldFocusBarcode}
-    isFocus={effectiveShouldFocusBarcode}
-    value={barcodeText}
-    onChangeValue={(v) => {
-      if (!canScanBarcode) return;
-      setBarcodeText(v);
-      lastErrorBarcodeRef.current = null;
-      setUiMode("pick");
-    }}
-
-    height={isTinyW ? 50 : 52}
-    onBlurValue={handleBarcodeBlur}
-    showScanButton
-    label=""
-    placeholder="Nhập hoặc quét mã SP"
-  
-  />
-
-  {!canScanBarcode ? (
+  {/* Input barcode */}
+  <View
+    style={[
+      st.inputBox,
+      { flex: 1, marginRight: 8 },
+      !canScanBarcode && st.inputDisabled,
+    ]}
+  >
+    <CCustomInput
+                showSoftInputOnFocus={imeEnabled}       
+                selectTextOnFocus
+                requestFocus={shouldFocusBarcode}
+                isFocus={shouldFocusBarcode}
+                value={barcodeText}
+                onChangeValue={setBarcodeText}
+                height={isTinyW ? 50 : 52}
+                onBlurValue={setBarcodeText}
+                showScanButton
+                label=""
+                editable={canScanBarcode} 
+                 placeholder={
+    canScanBarcode
+      ? "Nhập hoặc quét mã sản phẩm"
+      : "Vui lòng quét mã thùng trước"
+  }
+              />
+              {!imeEnabled && canScanBarcode && (
     <TouchableOpacity
-      activeOpacity={0.9}
-      onPress={openScanBin}
+      activeOpacity={1}
+      onPress={() => {
+        setImeEnabled(true);                 // bật IME cho lần sau
+        // kích hoạt lại focus để mở bàn phím ngay sau tap đầu tiên
+        setShouldFocusBarcode(false);
+        setTimeout(() => setShouldFocusBarcode(true), 0);
+      }}
       style={StyleSheet.absoluteFillObject}
     />
-  ) : (
-    !imeEnabled && (
-      <TouchableOpacity
-        activeOpacity={1}
-        onPress={() => {
-          setImeEnabled(true);
-          setShouldFocusBarcode(false);
-          setTimeout(() => setShouldFocusBarcode(true), 0);
-        }}
-        style={StyleSheet.absoluteFillObject}
-      />
-    )
   )}
+  </View>
+
+  {/* Input số lượng */}
+  <View style={[st.inputBox, { width: 60 }, (scanEach || !hasBarcode) && st.inputDisabled]}>
+    <CCustomInput
+      label=""
+      placeholder="SL"
+      value={qty}
+      onChangeValue={setQty}
+      keyboardType="number-pad"
+      editable={!scanEach && canEditQty}
+      height={isTinyW ? 30 : 52}
+      showScanButton={false}
+      selectTextOnFocus={!scanEach}
+      colorText={Number(current?.myPick ?? 0) > 0 ? ORANGE : "#36C8CF"}
+      textAlign="center"
+    />
+  </View>
 </View>
 
-            <View style={[st.inputBox, { width: 100 }, (scanEach || !hasBarcode) && st.inputDisabled]}>
-              <CCustomInput
-                label=""
-                placeholder="Số lượng"
-                value={qty}
-                onChangeValue={setQty}
-                keyboardType="number-pad"
-                editable={canEditQty}
-                height={isTinyW ? 50 : 52}
-                showScanButton={false}
-                selectTextOnFocus
-                colorText={Number(current?.myPick ?? 0) > 0 ? ORANGE : "#36C8CF"}
-                textAlign="center"
-              />
-            </View>
-          </View>
 
           {/* HÀNG 2: BUTTONS */}
           <View style={st.footerActions}>
@@ -1548,44 +1924,8 @@ useFocusEffect(
           </View>
         </View>
       </View>
-      <CDialog
-        visible={dlg.show}
-        onClose={closeDialog}
-        title={dlg.title}
-        okText={dlg.okText}
-        closeText={dlg.closeText}
-        showButtonClose={dlg.closeText !== undefined}
-        enableKeyboardShortcut={!!dlg.enableKeyboardShortcut}
-        {...mapColors(dlg.variant)}
-        message={
-          dlg.variant === "scanBin" ? (
-            <CCustomInput
-              label=""
-              placeholder="Quét/nhập mã thùng đóng hàng"
-              value={binCode}
-              onChangeValue={handleBinChange}
-              keyboardType="default"
-              showSoftInputOnFocus
-              requestFocus
-              isFocus
-              height={isTinyW ? 50 : 52}
-              showScanButton={true}
-            />
-          ) : (
-            dlg.message
-          )
-        }
-        onPressOK={() => {
-          if (dlg.onOK) {
-            const next = dlg.onOK;
-            closeDialog();         
-            setTimeout(next, 0);   
-          } else {
-            closeDialog();
-          }
-        }}
+  
 
-      />
       <Modal
         visible={imageViewer.visible}
         transparent
@@ -1607,11 +1947,14 @@ useFocusEffect(
             showsHorizontalScrollIndicator={false}
             showsVerticalScrollIndicator={false}
           >
-            <Image
-              source={{ uri: imageViewer.uri ?? "" }}
-              resizeMode="contain"
-              style={viewerStyles.image}
-            />
+          {imageViewer.uri ? (
+  <Image
+    source={{ uri: imageViewer.uri }}
+    resizeMode="contain"
+    style={viewerStyles.image}
+  />
+) : null}
+
           </ScrollView>
 
           <TouchableOpacity
@@ -1623,6 +1966,83 @@ useFocusEffect(
           </TouchableOpacity>
         </View>
       </Modal>
+<CDialog
+  visible={dlg.show}
+  title={dlg.title}
+  okText={dlg.okText}
+  closeText={dlg.closeText}
+  onPressOK={() => {
+    if (dlg.variant === "scanBin") {
+      commitScanBin();
+      return;
+    }
+    if (dlg.variant === "confirmComplete") {
+      doCompletePosition();
+      return;
+    }
+    dlg.onOK?.();
+  }}
+  onClose={closeDialog}
+  enableKeyboardShortcut={dlg.enableKeyboardShortcut}
+  useV2Style={true}
+  titleBarColor={mapColors(dlg.variant).titleBarColor}
+  okButtonColor={mapColors(dlg.variant).okButtonColor}
+  cancelButtonColor={mapColors(dlg.variant).cancelButtonColor}
+  message={
+    dlg.variant === "scanBin" ? (
+      <>
+        {/* MÃ THÙNG */}
+
+<CCustomInput
+  label="Mã thùng"
+  value={binDraft}
+  selectTextOnFocus
+  requestFocus={focusBinInput}
+  showScanButton
+  placeholder="Nhập hoặc quét mã thùng"
+
+  onChangeValue={(v) => {
+    const val = normalizeBarcode(v);
+    setBinDraft(val);
+    scanBinRef.current.code = val;
+  }}
+
+  onBlurValue={(v) => {
+    const val = normalizeBarcode(v ?? binDraft);
+
+    setBinDraft(val);
+    scanBinRef.current.code = val;
+
+    moveToQtyAfterScan();
+  }}
+/>
+
+
+        <View style={{ marginTop: 12 }}>
+          {/* SỐ LƯỢNG THÙNG */}
+         <CCustomInput
+          key={`qty-${qtyFocusKey}`}
+          label="Số lượng thùng"
+          value={boxQtyDraft}
+          selectTextOnFocus
+          keyboardType="number-pad"
+          textAlign="center"
+          placeholder="SLT"
+          isFocus={focusQtyInput}
+          requestFocus={focusQtyInput}
+          onChangeValue={(v) => {
+          setBoxQtyDraft(v);
+          scanBinRef.current.qty = v;
+          }}
+        />
+        </View>
+      </>
+    ) : (
+      dlg.message
+    )
+  }
+/>
+
 
     </SafeAreaView>
   );

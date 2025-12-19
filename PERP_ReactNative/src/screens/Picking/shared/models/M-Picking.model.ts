@@ -2,7 +2,9 @@
 
 export namespace MPicking {
   // Option dùng chung cho Dropdown
-  export type Option = { label: string; value: string };
+  export type Option = {
+    StatusID: number; label: string; value: string 
+};
 
   // Thông tin đơn hàng demo
   export type OrderBrief = {
@@ -20,7 +22,8 @@ export namespace MPicking {
   export type Bin = {
     id: string;       // duy nhất
     label: string;    // text hiển thị
-    code: number;     // từ pick strategy
+    code: number;  
+    Code: number;   // từ pick strategy
     so: number;       // SO từ pick strategy
     arrow?: "left" | "right" | "up";
     disabled?: boolean;
@@ -100,6 +103,8 @@ export type ItemRow = {
 };
   // Zone cha & con (tầng) – dùng chung shape từ API GetListZone
   export type Zone = {
+    StatusID(StatusID: any): unknown;
+    IsFirst: boolean;
     Code: number;
     ZoneCode: string | null;
     ZoneName: string | null;

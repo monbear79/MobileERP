@@ -49,7 +49,7 @@ class CCustomInputProps {
   colorText?: string;
   colorLabel?: string;
   keyboardType?: KeyboardTypeOptions;
-  preventBlur?: boolean; // Thêm prop để ngăn blur từ bên ngoài
+  preventBlur?: boolean; // Thêm prop để ngăn blur từ bên ngoai
   onScanButtonPress?: () => {
     canProceed: boolean;
     showScanner?: boolean;

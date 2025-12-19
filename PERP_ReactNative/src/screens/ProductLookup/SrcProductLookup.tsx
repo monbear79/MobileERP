@@ -10,13 +10,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import * as React from "react";
+import * as React  from "react";
 import styles from "./SrcProductLookupStyle";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import CheckBox from "@react-native-community/checkbox";
 import { palette } from "@/theme/themes";
-import CCustomInput from "@/shared/components/C-CustomInput/CCustomInput";
+import CCustomInput from "@/shared/components/C-CustomInput/CCustomInputForCartRepairing";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { MWareHouseModel } from "./shared/models/M-WareHouse.model";
 import { MProductInfoModel } from "./shared/models/M-ProductInfo.model";
@@ -39,9 +39,8 @@ import { MRequestGetStockModel } from "./shared/models/M-RequestGetStock.model";
 import useSound from "@/shared/services/hooks/useSound";
 // import { error } from "console";
 
-const SrcProductLookup: React.FC<{ navigation: any; route: any }> = ({
-  route,
-}) => {
+const SrcProductLookup: React.FC<{ route?: any }> = ({ route }) => {
+
   //#region Variable
   const navigation: NavigationProp<{ [key: string]: any }> = useNavigation();
   const { showToast } = useToast();
@@ -631,7 +630,7 @@ const locationText = React.useMemo(() => {
         title={"Lỗi Server"}
         message={messageDialog}
       />
-      <ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled">
         <View style={styles.container}>
           {/* Barcode */}
           <View style={[styles.area, styles.area1]}>
@@ -645,7 +644,7 @@ const locationText = React.useMemo(() => {
                 onBlurValue={handleGetBarcode}
                 value={barcode}
                 label="Barcode"
-                showScanButton={true}
+                showCameraIcon={true}
               />
               <View style={styles.area}>
                 <Text

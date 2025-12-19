@@ -190,7 +190,6 @@ const ScanActionBox: React.FC<Props> = ({
           {!hideTitle && <Text style={st.title}>{effectiveTitle}</Text>}
 
           <View style={[st.inputRow, isReplace && { flexDirection: "row", columnGap: 8 }]}>
-            {/* LEFT */}
             <View style={st.leftWrap}>
               <CCustomInput
                 key={`left-${imeEnabledLeft ? "ime" : "noime"}`}
@@ -220,55 +219,6 @@ const ScanActionBox: React.FC<Props> = ({
                 />
               )}
             </View>
-
-            {isReplace && typeof rightValue === "string" && (
-              <View style={st.rightWrap}>
-                <CCustomInput
-                  key={`right-${imeEnabledRight ? "ime" : "noime"}`}
-                  showSoftInputOnFocus={imeEnabledRight}
-                  requestFocus={rightShouldFocus}
-                  isFocus={!!rightShouldFocus}
-                  selectTextOnFocus
-                  keyboardType="numeric"
-                  value={normalizePosInt(rightValue)}
-                  onChangeValue={(v) => {
-                    const onlyDigits = (v || "").replace(/[^\d]/g, "");
-                    onChangeRightValue?.(onlyDigits);
-                  }}
-                  onBlurValue={(v) => {
-                    const fixed = normalizePosInt(v);
-                    onChangeRightValue?.(fixed);
-                    onBlurRightValue?.(fixed);
-                  }}
-                  height={rightInputHeight ?? (tiny ? 56 : 62)}
-                  label=""
-                  placeholder={rightPlaceholder ?? "SL thùng"}
-                  returnKeyType="done"
-                  blurOnSubmit
-                  onSubmitEditing={(e) => {
-                    const fixed = normalizePosInt(e?.nativeEvent?.text ?? rightValue);
-                    onChangeRightValue?.(fixed);
-                    onRightInputEnter?.(fixed);
-                  }}
-                  onKeyPress={(e) => {
-                    if (e?.nativeEvent?.key === "Enter") {
-                      const fixed = normalizePosInt(rightValue);
-                      onChangeRightValue?.(fixed);
-                      onRightInputEnter?.(fixed);
-                    }
-                  }}
-                />
-
-                {deferKeyboard && !imeEnabledRight && (
-                  <Pressable
-                    onPress={enableRightIME}                         
-                    style={RNStyleSheet.absoluteFillObject}
-                  />
-                )}
-              </View>
-            )}
-
-
           </View>
 
           <View style={st.btnRow}>
