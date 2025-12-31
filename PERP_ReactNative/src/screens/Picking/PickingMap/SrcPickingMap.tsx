@@ -3,8 +3,9 @@ import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { useToast } from '@/shared/contexts/toast.context';
 import { ENumToastType } from '@/shared/enum/toast-type.enum';
 import { ActivityIndicator } from 'react-native';
+import { unstable_batchedUpdates } from "react-native";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions, BackHandler, RefreshControl, Alert } from "react-native";
 import { Dropdown } from "react-native-element-dropdown";
 import { ENUM_SCREEN_NAME } from "@/shared/enum/screen-name.enum";
@@ -20,6 +21,7 @@ import { MPicking } from "../shared/models/M-Picking.model";
 import styles, { GREEN, SKY, EDGE_COLOR } from "./SrcPickingMapStyles";
 import OrderInfoSection from "../shared/components/PickingOrderHeader";
 import CLoading from "@/shared/components/C-Loading/C-Loading";
+import GridCell from "../shared/components/GridCell";
 
 // ========================= Constants =========================
 const COLS = 4;
@@ -40,6 +42,16 @@ type PersistedPickMap = {
   locationCode?: string;
   selectedByZone?: Record<string, string>;
 };
+type ReturnFromLocationAction = "CANCEL" | "DONE";
+// ===== NAV STATE (freeclick back logic) =====
+
+type PickingNavState = {
+  beforeNav?: string; // stableId trước khi navigate
+  afterDone?: string; // stableId sau khi hoàn tất → auto next
+};
+
+
+
 // ========================= Storage helpers =========================
 const STATE_KEY = (code?: any) => `PM_STATE_${Number(code) || "default"}`;
 
@@ -308,12 +320,14 @@ const SrcPickingMap: React.FC = () => {
   const shouldCallUpdatePS = (isFirstFalse && isNotStarted) || (isCaseC);
   const canChangeMode = !isPreparing;
   const freezeOrder = isPreparing && isFirstFalse;
+  const updatePSCountRef = React.useRef(0);
 
   const restoredRef = React.useRef(false);
   const stateKey = STATE_KEY(orderCodeParam);
 
   const [modeAuto, setModeAuto] = useState(true);
   const [selected, setSelected] = useState<string>("");
+    const [updatingPick, setUpdatingPick] = useState(false);
 
   const [gridItems, setGridItems] = useState<MPicking.PickStrategyDTO[]>([]);
   const [loadingGrid, setLoadingGrid] = useState<boolean>(false);
@@ -329,13 +343,15 @@ const SrcPickingMap: React.FC = () => {
   const [loadingZone, setLoadingZone] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState(false);
   const [order, setOrder] = useState<MPicking.OrderBrief | null>(orderParam || null);
-  const onChangeWH = React.useCallback((item: MPicking.Option) => setWh(item), []);
+  
   const [noPosStatus, setNoPosStatus] = useState<number>(0);
   const noPosIsDone = isDone2(noPosStatus);
   const noPosIsPartial = isPartial3(noPosStatus);
   const { showToast } = useToast();
-  const prevBarcodeRef = React.useRef<string>("");
-  const MIN_BARCODE_LEN = 6;
+  const ROWS_PER_BATCH = 4;
+  const [visibleRows, setVisibleRows] = useState(ROWS_PER_BATCH);
+  const userChangedDropdownRef = React.useRef(false);
+
   const isDone = (s?: number | null) => {
     const v = Number(s ?? 0);
     return v === 2 || v === 4;
@@ -348,27 +364,27 @@ const forceSelectFirstRef = React.useRef<string | null>(null);
     return v === 2 || v === 3 || v === 4;
   };
 
-  const onChangeZone = React.useCallback((item: MPicking.Option) => {
-    setZoneSel(item);
-      setGridItems([]);
-      setSelected("");
-      setNoPosCount(0);
-    const zid = Number(item?.value);
-    const key = zoneKeyOf(Number.isFinite(zid) ? zid : null);
-    const saved = selectedByZoneRef.current?.[key];
-    if (saved) setSelected(saved);
-  }, []);
+ const onChangeWH = React.useCallback((item: MPicking.Option) => {
+  userChangedDropdownRef.current = true;
+  setWh(item);
+}, []);
 
-  const onChangeFloor = React.useCallback((item: MPicking.Option) => {
-    setFloorSel(item);
-      setGridItems([]);
-      setSelected("");
-      setNoPosCount(0);
-    const fid = Number(item?.value);
-    const key = zoneKeyOf(Number.isFinite(fid) ? fid : null);
-    const saved = selectedByZoneRef.current?.[key];
-    if (saved) setSelected(saved);
-  }, []);
+const onChangeZone = React.useCallback((item: MPicking.Option) => {
+  userChangedDropdownRef.current = true;
+  setZoneSel(item);
+  setGridItems([]);
+  setSelected("");
+  setNoPosCount(0);
+}, []);
+
+const onChangeFloor = React.useCallback((item: MPicking.Option) => {
+  userChangedDropdownRef.current = true;
+  setFloorSel(item);
+  setGridItems([]);
+  setSelected("");
+  setNoPosCount(0);
+}, []);
+
 
   const [freezePivotByZone, setFreezePivotByZone] = useState<Record<string, number | null>>({});
   const freezePivotRef = React.useRef(freezePivotByZone);
@@ -381,21 +397,10 @@ const forceSelectFirstRef = React.useRef<string | null>(null);
     return freezePivotRef.current?.[key] ?? null;
   };
 
-  const setFreezePivot = (ob: number | null) => {
-    const zid = getSelectedZoneID();
-    const key = zoneKeyOf(zid);
-    setFreezePivotByZone(prev => {
-      const cur = prev?.[key] ?? null;
-      if (cur === ob) return prev;
-      return { ...prev, [key]: ob };
-    });
-  };
-
+ 
   const [gridW, setGridW] = useState(0);
   const contentW = Math.max(0, gridW - GRID_PADDING * 2);
   const cellW = contentW > 0 ? (contentW - GAP * (COLS + 1)) / COLS : 0;
-
-
 
   const apiBins: MPicking.Bin[] = useMemo(() => {
     return gridItems.map((it, idx) => ({
@@ -432,6 +437,7 @@ const zoneStatusId = useMemo(() => {
   return Number(z?.StatusID ?? 0);
 }, [zoneSel, zoneAll]);
 const zoneBlocked = zoneStatusId === 2 || zoneStatusId === 3;
+const PICKING_NAV_STATE_KEY = `PICKING.NAV_STATE.${orderCodeParam}`;
 
 // Zone chưa soạn gì
 const zoneNotStarted = zoneStatusId === 0;
@@ -455,9 +461,6 @@ const zoneNotStarted = zoneStatusId === 0;
     return displayBins;
   }, [displayBins]);
 
-
-
-
   const rows = useMemo(() => {
     const src = orderedBins;
     const chunks: MPicking.Bin[][] = [];
@@ -471,14 +474,18 @@ const zoneNotStarted = zoneStatusId === 0;
   const [floorOptions, setFloorOptions] = useState<MPicking.Option[]>([]);
   const [floorSel, setFloorSel] = useState<MPicking.Option | null>(null);
   const [loadingFloor, setLoadingFloor] = useState<boolean>(false);
-
+  const restoringRef = React.useRef(false);
+  const skipAutoAdvanceOnceRef = useRef<boolean>(false);
+  
   const [showDialog, setShowDialog] = useState(false);
   const [messageDialog, setMessageDialog] = useState("");
   const [isFocusLocation] = useState(false);
   const [isFocusShelfPosition] = useState(false);
   const [locationCode, setLocationCode] = useState<string>("");
   const manualOverrideSelectionRef = React.useRef(false);
-
+  const lockSelectedRef = React.useRef<string | null>(null);
+  const lastStableSelectedRef = React.useRef<string | null>(null);
+  
   const [rowW, setRowW] = useState<number>(width);
   const usable = Math.max(0, rowW - DD_GAP * 2);
   const hasWH = whOptions.length > 0;
@@ -493,31 +500,33 @@ const zoneNotStarted = zoneStatusId === 0;
 
   const getSelectedCell = () => gridItems.find(it => stableId(it) === selected);
 
-  const sanitizeSelected = (
-    grid: MPicking.PickStrategyDTO[],
-    candidateId?: string | null): string => {
-    const pickOrder = modeAuto ? grid : [...grid].sort(alphaNumCompareDTO);
+const sanitizeSelected = (
+  grid: MPicking.PickStrategyDTO[],
+  candidateId?: string | null
+): string => {
+  if (!modeAuto && candidateId) return candidateId; 
 
-    if (!candidateId) {
-      const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
-      return firstOpen ? stableId(firstOpen) : "";
-    }
+  const pickOrder = modeAuto ? grid : [...grid].sort(alphaNumCompareDTO);
 
-    const hit = grid.find(it => stableId(it) === candidateId);
-    if (!hit) {
-      const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
-      return firstOpen ? stableId(firstOpen) : "";
-    }
+  if (!candidateId) {
+    const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
+    return firstOpen ? stableId(firstOpen) : "";
+  }
 
-    if (isClosed23(hit.StatusID)) {
-      const next = findNextItem(grid, hit);
-      if (next) return stableId(next);
-      const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
-      return firstOpen ? stableId(firstOpen) : "";
-    }
+  const hit = grid.find(it => stableId(it) === candidateId);
+  if (!hit) {
+    const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
+    return firstOpen ? stableId(firstOpen) : "";
+  }
 
-    return stableId(hit);
-  };
+  if (isClosed23(hit.StatusID)) {
+    const next = findNextItem(grid, hit);
+    if (next) return stableId(next);
+  }
+
+  return stableId(hit);
+};
+
 
   const findNextItem = (
     items: MPicking.PickStrategyDTO[],
@@ -606,7 +615,40 @@ const zoneNotStarted = zoneStatusId === 0;
       SelectedStrategy: cell,
     });
   };
+  const normalizeKey = (raw: string) =>
+    (raw || "")
+      .replace(/[\u200B-\u200D\u2060]/g, "") 
+      .replace(/\s+/g, "")                  
+      .trim()
+      .toUpperCase();
+const findNextItemManual = (list: any[], cur?: { LocationCode?: string }) => {
+  if (!cur?.LocationCode) return null;
 
+  const sorted = [...list]
+    .filter(x => Number(x?.Code) !== 0 && x?.LocationCode)
+    .sort(alphaNumCompareDTO);
+
+  const curIdx = sorted.findIndex(
+    x => normalizeKey(x.LocationCode) === normalizeKey(cur.LocationCode)
+  );
+
+  if (curIdx < 0) return null;
+
+  return sorted[curIdx + 1] ?? null;
+};
+
+const findNextItemAuto = (list: any[], cur?: any) => {
+  if (!cur?.LocationCode) return null;
+
+  const sorted = [...list]
+    .filter(x => Number(x?.Code) !== 0)
+    .sort((a, b) => (a?.OrderBy ?? 0) - (b?.OrderBy ?? 0));
+
+  const curIdx = sorted.findIndex(x => x.Code === cur.Code);
+  if (curIdx < 0) return null;
+
+  return sorted[curIdx + 1] ?? null;
+};
 
   const navToLocationFromBin = (cell: MPicking.Bin) => {
     const curLocCode = (cell.LocationCode ?? "").toString().trim() || null;
@@ -615,7 +657,10 @@ const zoneNotStarted = zoneStatusId === 0;
       (it.LocationID ?? 0) === (cell.LocationID ?? 0) &&
       (it.OrderBy ?? 0) === (cell.OrderBy ?? 0)
     );
-    const nextItem = findNextItem(gridItems, curItem);
+    const nextItem = modeAuto
+  ? findNextItemAuto(gridItems, curItem)
+  : findNextItemManual(gridItems, curItem);
+
     navigation.navigate(ENUM_SCREEN_NAME.PICKING_LOCATION_SCREEN, {
       Code: cell.code ?? null,
       SO: cell.so,
@@ -629,6 +674,19 @@ const zoneNotStarted = zoneStatusId === 0;
       SelectedStrategy: curItem ?? undefined,
     });
   };
+const saveBeforeNav = React.useCallback(() => {
+  const cur = getSelectedCell();
+  if (!cur) return;
+
+  const payload: PickingNavState = {
+    beforeNav: stableId(cur),
+  };
+
+  zustandMMKVStorage.setItem(
+    PICKING_NAV_STATE_KEY,
+    JSON.stringify(payload)
+  );
+}, [selected, gridItems]);
 
 const PICKING_LAST_CELL_KEY = `PICKING.LAST_CELL.${orderCodeParam}`;
 
@@ -743,37 +801,118 @@ const getFirstCell = () => {
       setSelected(hit.id);
     }
   }, [modeAuto, locationCode, apiBins]);
-  useEffect(() => {
-    const sel = getSelectedCell();
-    if (sel && isClosed23(sel.StatusID)) {
-      const order = modeAuto ? gridItems : [...gridItems].sort(alphaNumCompareDTO);
-      const next = findNextItem(gridItems, sel) ?? order.find(x => !isClosed23(x.StatusID)) ?? null;
-      setSelected(next ? stableId(next) : "");
-    }
-  }, [gridItems, selected, modeAuto]);
 
-  const callUpdatePickStrategy = async (dto: any) => {
-    try {
-      setLoadingGrid(true);
-      const res: any = await APIUpdatePickStrategy.fetchData(dto);
-      if (res?.StatusCode === 0) {
-        await fetchPickStrategy({ keepSelected: false });
-      } else {
-        setShowDialog(true);
-        setMessageDialog(res?.ErrorString || "Cập nhật chiến lược pick thất bại.");
+useEffect(() => {
+  if (loadingGrid) return;
+  if (!modeAuto) return;
+
+  if (skipAutoAdvanceOnceRef.current) {
+    skipAutoAdvanceOnceRef.current = false;
+    return;
+  }
+
+  const sel = getSelectedCell();
+  if (sel && isClosed23(sel.StatusID)) {
+    const next = findNextItem(gridItems, sel);
+    setSelected(next ? stableId(next) : "");
+  }
+}, [gridItems, selected, modeAuto]);
+
+
+
+const applyOptimisticUpdate = (dto: any) => {
+  setGridItems(prev =>
+    prev.map(it => {
+      if (
+        it.Code === dto.Code &&
+        it.ZoneID === dto.ZoneID &&
+        it.LocationID === dto.LocationID
+      ) {
+        return {
+          ...it,
+          OrderStrategy: dto.OrderStrategy,
+          Strategy: dto.OrderStrategy,
+          Stratery: dto.OrderStrategy,
+        };
       }
-    } catch (e: any) {
-      setShowDialog(true);
-      setMessageDialog(e?.message || "Không thể cập nhật chiến lược pick.");
-    } finally {
-      setLoadingGrid(false);
+      return it;
+    })
+  );
+};
+const fetchPickStrategyBackground = () => {
+  setTimeout(() => {
+    fetchPickStrategy({ keepSelected: true });
+  }, 0);
+};
+const applyPickStrategyResponse = (list: MPicking.PickStrategyDTO[]) => {
+  const grid = list
+    .filter(x => x.Code !== 0)
+    .sort((a, b) => (a.OrderBy ?? 0) - (b.OrderBy ?? 0));
+
+  setGridItems(grid);
+
+  if (!grid.length) {
+    setSelected("");
+    return;
+  }
+
+  const prevSelected = selected;
+  const prevItem = prevSelected
+    ? grid.find(it => stableId(it) === prevSelected)
+    : null;
+
+  if (lockSelectedRef.current) {
+    const keep = grid.find(it => stableId(it) === lockSelectedRef.current);
+    if (keep) {
+      setSelected(stableId(keep));
+      lockSelectedRef.current = null;
+      return;
     }
-  };
+    lockSelectedRef.current = null;
+  }
+
+  if (updatePSCountRef.current === 1) {
+    const first = grid.find(x => !isClosed23(x.StatusID));
+    setSelected(first ? stableId(first) : "");
+    return;
+  }
+
+  
+  if (prevItem) {
+    const next = findNextItem(grid, prevItem);
+    if (next) {
+      setSelected(stableId(next));
+      return;
+    }
+  }
+
+
+};
+
+
+const callUpdatePickStrategy = async (dto: any) => {
+  try {
+    setUpdatingPick(true);
+    updatePSCountRef.current += 1;
+
+    const res: any = await APIUpdatePickStrategy.fetchData(dto);
+
+    if (res?.StatusCode === 0 && Array.isArray(res?.ObjectReturn)) {
+      applyPickStrategyResponse(res.ObjectReturn);
+    }
+  } finally {
+    setUpdatingPick(false);
+  }
+};
+
+
+
   // ===== API: Sơ đồ pick strategy =====
   const fetchPickStrategy = async (opts?: { keepSelected?: boolean }) => {
     const reqId = ++fetchPSReqId.current;
     try {
-      setLoadingGrid(true);
+      if (!gridItems.length) setLoadingGrid(true);
+
 
       const zoneID = getSelectedZoneID();
       if (!Number.isFinite(zoneID)) { setGridItems([]); setNoPosCount(0); return; }
@@ -843,10 +982,7 @@ const getFirstCell = () => {
           const savedId = selectedByZoneRef.current?.[zoneKeyOf(zid)];
           if (savedId) { const outId = sanitizeSelected(grid, savedId); setSelected(outId); return; }
 
-       if (!selected && !forceSelectFirstRef.current) {
-  const firstOpen = pickOrder.find(x => !isClosed23(x.StatusID));
-  setSelected(firstOpen ? stableId(firstOpen) : "");
-}
+   
 
         } else {
           setSelected("");
@@ -1062,170 +1198,153 @@ const forceUpdatePickStrategy = useMemo(() => {
   }, [zoneSel, wh, restoring]);
 
 
-  useEffect(() => {
-    (async () => {
-      const soNum = Number(orderCodeParam);
-      try {
-        setLoadingWH(true);
+useEffect(() => {
+  (async () => {
+    try {
+      setLoadingWH(true);
 
-        const whRes: any = await APIGetListOrderWarehouse.fetchData(buildFilterPayload(""));
-        let list: MPicking.Warehouse[] = [];
-        if (Array.isArray(whRes)) list = whRes;
-        else if (Array.isArray(whRes?.ObjectReturn)) list = whRes.ObjectReturn;
-        else if (Array.isArray(whRes?.Data)) list = whRes.Data;
-        else if (Array.isArray(whRes?.data)) list = whRes.data;
-        if (
-          whRes?.StatusCode === 0 &&
-          Array.isArray(whRes?.ObjectReturn) &&
-          whRes.ObjectReturn.length === 0
-        ) {
-          showToast("Không tìm thấy kho hàng cho đơn này.", ENumToastType.ERROR);
-          handleBack();
-          return;
-        }
-        const whOpts: MPicking.Option[] = (list || [])
-          .filter(w => w.Code !== -1)
-          .map((w: any) => {
-            const name = (w?.WHName ?? "").toString().trim();
-            const code = w?.Code;
-            return name && code != null ? { label: name, value: String(code) } : null;
-          })
-          .filter(Boolean) as MPicking.Option[];
+      const whRes: any = await APIGetListOrderWarehouse.fetchData(
+        buildFilterPayload("")
+      );
 
-        setWhOptions(whOpts);
-        cacheSet("CACHE.WH_OPTS", whOpts);
+      const whOpts = (whRes?.ObjectReturn ?? [])
+        .filter(w => w.Code !== -1)
+        .map(w => ({
+          label: w.WHName,
+          value: String(w.Code),
+        }));
 
-        const pickedWH =
-          (restoring && persistedSnapRef.current?.wh &&
-            whOpts.some(o => o.value === persistedSnapRef.current!.wh!.value)
-            ? persistedSnapRef.current!.wh
-            : (wh && whOpts.some(o => o.value === wh.value) ? wh : whOpts[0] ?? null));
+      setWhOptions(whOpts);
 
-        setWh(pickedWH ?? null);
+      // ✅ CHỈ SET WH
+      const picked =
+        (restoring && persistedSnapRef.current?.wh &&
+          whOpts.some(o => o.value === persistedSnapRef.current!.wh!.value))
+          ? persistedSnapRef.current!.wh
+          : whOpts[0] ?? null;
 
-        if (pickedWH?.value) {
-          setLoadingZone(true);
+      setWh(picked);
 
-          const whCode = Number(pickedWH.value);
-          const cacheKey = `CACHE.ZONES_PARENT.WH.${whCode}`;
-          const cachedZones = cacheGet<MPicking.Zone[]>(cacheKey);
-          if (cachedZones?.length) setZoneAll(cachedZones);
-
-          const filter = `COWarehouse~eq~${whCode}~and~ParentID~eq~null~and~TypeData~eq~1`;
-          const zoneRes: any = await APIGetListOrderZone.fetchData(buildFilterPayload(filter));
-
-          let raw: MPicking.Zone[] = [];
-          if (Array.isArray(zoneRes)) raw = zoneRes;
-          else if (Array.isArray(zoneRes?.ObjectReturn?.Data)) raw = zoneRes.ObjectReturn.Data;
-          else if (Array.isArray(zoneRes?.Data)) raw = zoneRes.Data;
-          else if (Array.isArray(zoneRes?.data)) raw = zoneRes.data;
-
-          setZoneAll(raw || []);
-          cacheSet(cacheKey, raw || []);
-
-          const zoneOpts: MPicking.Option[] = (raw || [])
-            .map((z: any) => {
-              const name = (z?.ZoneName ?? z?.ZoneCode ?? "").toString().trim();
-              return name && z?.Code != null ?{
-        label: name,
-        value: String(z.Code),
-        IsFirst: Boolean(z?.IsFirst),       
-        StatusID: Number(z?.StatusID ?? 0),  
-      } : null;
-            })
-            .filter(Boolean) as MPicking.Option[];
-
-          setZoneOptions(zoneOpts);
-          setZoneSel(prev => {
-            const snap = persistedSnapRef.current?.zoneSel;
-            if (restoring && snap && zoneOpts.some(o => o.value === snap.value)) return snap;
-            if (prev && zoneOpts.some(o => o.value === prev.value)) return prev;
-            return zoneOpts[0] ?? null;
-          });
-        }
-
-      } finally {
-        setLoadingWH(false);
-        setLoadingZone(false);
-      }
-    })();
-  }, []);
-
-
-
-  useEffect(() => {
-    const whCode = Number(wh?.value);
-    if (!Number.isFinite(whCode)) {
-      setZoneOptions([]); setZoneSel(null);
-      return;
+    } finally {
+      setLoadingWH(false);
     }
+  })();
+}, []);
 
-    (async () => {
-      try {
-        setLoadingZone(true);
-        const cacheKey = `CACHE.ZONES_PARENT.WH.${whCode}`;
-        const cachedZones = cacheGet<MPicking.Zone[]>(cacheKey);
-        if (cachedZones?.length) {
-          setZoneAll(cachedZones);
-          const opts = cachedZones
-         .map((z: any) => {
-  const name = (z?.ZoneName ?? z?.ZoneCode ?? "").toString().trim();
-  return name && z?.Code != null
-    ? {
-        label: name,
+useEffect(() => {
+  if (!wh?.value) return;
+
+  (async () => {
+    try {
+      setLoadingZone(true);
+
+      const whCode = Number(wh.value);
+      const filter =
+        `COWarehouse~eq~${whCode}~and~ParentID~eq~null~and~TypeData~eq~1`;
+
+      const res: any = await APIGetListOrderZone.fetchData(
+        buildFilterPayload(filter)
+      );
+
+      const raw = res?.ObjectReturn?.Data ?? res?.Data ?? [];
+
+      setZoneAll(raw);
+
+      const opts = raw.map(z => ({
+        label: z.ZoneName ?? z.ZoneCode,
         value: String(z.Code),
-        IsFirst: Boolean(z?.IsFirst),        
-        StatusID: Number(z?.StatusID ?? 0),  
-      }
-    : null;
-})
+        IsFirst: Boolean(z.IsFirst),
+        StatusID: Number(z.StatusID ?? 0),
+      }));
 
-            .filter(Boolean) as MPicking.Option[];
-          setZoneOptions(opts);
-          setZoneSel(prev => {
-            const snap = persistedSnapRef.current?.zoneSel;
-            if (restoring && snap && opts.some(o => o.value === snap.value)) return snap;
-            if (prev && opts.some(o => o.value === prev.value)) return prev;
-            return opts[0] ?? null;
-          });
-        }
+      setZoneOptions(opts);
 
-        const filter = `COWarehouse~eq~${whCode}~and~ParentID~eq~null~and~TypeData~eq~1`;
-        const zoneRes: any = await APIGetListOrderZone.fetchData(buildFilterPayload(filter));
+      setZoneSel(prev =>
+        prev && opts.some(o => o.value === prev.value)
+          ? prev
+          : opts[0] ?? null
+      );
+    } finally {
+      setLoadingZone(false);
+    }
+  })();
+}, [wh?.value]);
 
-        let raw: MPicking.Zone[] = [];
-        if (Array.isArray(zoneRes)) raw = zoneRes;
-        else if (Array.isArray(zoneRes?.ObjectReturn?.Data)) raw = zoneRes.ObjectReturn.Data;
-        else if (Array.isArray(zoneRes?.Data)) raw = zoneRes.Data;
-        else if (Array.isArray(zoneRes?.data)) raw = zoneRes.data;
 
-        setZoneAll(raw || []);
-        cacheSet(cacheKey, raw || []);
 
-        const opts: MPicking.Option[] = (raw || [])
-          .map((z: any) => {
-            const name = (z?.ZoneName ?? z?.ZoneCode ?? "").toString().trim();
-            return name && z?.Code != null ? {
-        label: name,
-        value: String(z.Code),
-        IsFirst: Boolean(z?.IsFirst),        
-        StatusID: Number(z?.StatusID ?? 0), 
-      } : null;
-          })
-          .filter(Boolean) as MPicking.Option[];
+//   useEffect(() => {
+//     const whCode = Number(wh?.value);
+//     if (!Number.isFinite(whCode)) {
+//       setZoneOptions([]); setZoneSel(null);
+//       return;
+//     }
 
-        setZoneOptions(opts);
-        setZoneSel(prev => {
-          const snap = persistedSnapRef.current?.zoneSel;
-          if (restoring && snap && opts.some(o => o.value === snap.value)) return snap;
-          if (prev && opts.some(o => o.value === prev.value)) return prev;
-          return opts[0] ?? null;
-        });
-      } finally {
-        setLoadingZone(false);
-      }
-    })();
-  }, [wh, restoring]);
+//     (async () => {
+//       try {
+//         setLoadingZone(true);
+//         const cacheKey = `CACHE.ZONES_PARENT.WH.${whCode}`;
+//         const cachedZones = cacheGet<MPicking.Zone[]>(cacheKey);
+//         if (cachedZones?.length) {
+//           setZoneAll(cachedZones);
+//           const opts = cachedZones
+//          .map((z: any) => {
+//   const name = (z?.ZoneName ?? z?.ZoneCode ?? "").toString().trim();
+//   return name && z?.Code != null
+//     ? {
+//         label: name,
+//         value: String(z.Code),
+//         IsFirst: Boolean(z?.IsFirst),        
+//         StatusID: Number(z?.StatusID ?? 0),  
+//       }
+//     : null;
+// })
+
+//             .filter(Boolean) as MPicking.Option[];
+//           setZoneOptions(opts);
+//           setZoneSel(prev => {
+//             const snap = persistedSnapRef.current?.zoneSel;
+//             if (restoring && snap && opts.some(o => o.value === snap.value)) return snap;
+//             if (prev && opts.some(o => o.value === prev.value)) return prev;
+//             return opts[0] ?? null;
+//           });
+//         }
+
+//         const filter = `COWarehouse~eq~${whCode}~and~ParentID~eq~null~and~TypeData~eq~1`;
+//         const zoneRes: any = await APIGetListOrderZone.fetchData(buildFilterPayload(filter));
+
+//         let raw: MPicking.Zone[] = [];
+//         if (Array.isArray(zoneRes)) raw = zoneRes;
+//         else if (Array.isArray(zoneRes?.ObjectReturn?.Data)) raw = zoneRes.ObjectReturn.Data;
+//         else if (Array.isArray(zoneRes?.Data)) raw = zoneRes.Data;
+//         else if (Array.isArray(zoneRes?.data)) raw = zoneRes.data;
+
+//         setZoneAll(raw || []);
+//         cacheSet(cacheKey, raw || []);
+
+//         const opts: MPicking.Option[] = (raw || [])
+//           .map((z: any) => {
+//             const name = (z?.ZoneName ?? z?.ZoneCode ?? "").toString().trim();
+//             return name && z?.Code != null ? {
+//         label: name,
+//         value: String(z.Code),
+//         IsFirst: Boolean(z?.IsFirst),        
+//         StatusID: Number(z?.StatusID ?? 0), 
+//       } : null;
+//           })
+//           .filter(Boolean) as MPicking.Option[];
+
+//         setZoneOptions(opts);
+//         setZoneSel(prev => {
+//           const snap = persistedSnapRef.current?.zoneSel;
+//           if (restoring && snap && opts.some(o => o.value === snap.value)) return snap;
+//           if (prev && opts.some(o => o.value === prev.value)) return prev;
+//           return opts[0] ?? null;
+//         });
+//       } finally {
+//         setLoadingZone(false);
+//       }
+//     })();
+//   }, [wh, restoring]);
 
 
 const zoneIsFirst = useMemo(() => {
@@ -1273,13 +1392,25 @@ const shouldUpdatePickOnClick =
       fetchPickStrategy({ keepSelected: true });
     }, 80);
   }, [readyToFetch, restoring, orderCodeParam, zoneSel, floorSel]);
+useEffect(() => {
+  if (!readyToFetch) return;
 
-  useEffect(() => {
-    // Khi đổi kho / zone / tầng → clear grid ngay
-    setGridItems([]);
-    setSelected("");
-    setNoPosCount(0);
-  }, [wh, zoneSel, floorSel]);
+  if (restoringRef.current) return;
+
+  if (!userChangedDropdownRef.current) return;
+
+  userChangedDropdownRef.current = false;
+
+  fetchPickStrategy({ keepSelected: false });
+}, [readyToFetch, orderCodeParam, zoneSel, floorSel]);
+
+useEffect(() => {
+  setGridItems([]);
+  setSelected("");
+  setNoPosCount(0);
+  setVisibleRows(ROWS_PER_BATCH); 
+}, [wh, zoneSel, floorSel]);
+
 
   useEffect(() => {
     if (restoring) return;
@@ -1307,6 +1438,7 @@ const shouldUpdatePickOnClick =
 
   useFocusEffect(
     React.useCallback(() => {
+      restoringRef.current = true;
       persistedSnapRef.current = loadState(stateKey);
       setRestoring(true);
       return () => { };
@@ -1334,6 +1466,7 @@ const shouldUpdatePickOnClick =
     }
     if (typeof snap?.locationCode === "string") setLocationCode(snap.locationCode || "");
     setRestoring(false);
+     restoringRef.current = false;
   }, [restoring, whOptions.length, zoneOptions.length, floorOptions.length, hasFloor]);
 
 
@@ -1352,54 +1485,159 @@ const shouldUpdatePickOnClick =
     };
   }, [orderMaster?.code, route?.params?.order?.code, cachedOrder?.code]);
 
-  useEffect(() => {
+useEffect(() => {
+  if (loadingGrid) return;
+  if (!selected) return;
+
+  const zid = getSelectedZoneID();
+  if (!Number.isFinite(zid)) return;
+
+  const item = gridItems.find(it => stableId(it) === selected);
+  if (!item || isClosed23(item.StatusID)) return;
+
+  const key = zoneKeyOf(zid);
+
+  setSelectedByZone(prev => {
+    if (prev[key] === selected) return prev; 
+    return { ...prev, [key]: selected };
+  });
+}, [selected, zoneSel, floorSel, loadingGrid]);
+
+
+useEffect(() => {
+  if (!freezeOrder) {
     const zid = getSelectedZoneID();
-    if (!Number.isFinite(zid as any)) return;
-    if (!selected) return;
-
-    const item = gridItems.find(it => stableId(it) === selected);
-    if (!item || isClosed23(item.StatusID)) return;
-
     const key = zoneKeyOf(zid);
-    setSelectedByZone(prev => (prev[key] === selected ? prev : { ...prev, [key]: selected }));
-  }, [selected, zoneSel, floorSel, gridItems]);
 
-  useEffect(() => {
-    const zid = getSelectedZoneID();
-    const key = zoneKeyOf(zid);
     setFreezePivotByZone(prev => {
-      if (!freezeOrder) {
-        if (prev[key] == null) return prev;
-        const copy = { ...prev }; copy[key] = null; return copy;
-      }
-      return prev;
+      if (prev[key] == null) return prev; 
+      const next = { ...prev };
+      next[key] = null;
+      return next;
     });
-  }, [zoneSel, floorSel, freezeOrder]);
+  }
+}, [zoneSel, floorSel, freezeOrder]);
+
 
 useFocusEffect(
   React.useCallback(() => {
-    const raw = zustandMMKVStorage.getItem(
-      `PICKING.LAST_CELL.${orderCodeParam}`
-    );
+    if (!gridItems.length) return;
 
+    const raw = zustandMMKVStorage.getItem(
+      `PICKING.NAV_STATE.${orderCodeParam}`
+    );
     if (!raw) return;
 
     try {
-      const last = JSON.parse(raw.toString());
-      if (last?.id) {
-        setSelected(last.id);
-      }
+      const navState = JSON.parse(raw.toString());
+
+      const targetId = navState.afterDone || navState.beforeNav;
+      if (!targetId) return;
+
+ const hit = gridItems.find(it => stableId(it) === targetId);
+
+if (hit) {
+  const id = stableId(hit);
+  setSelected(id);
+
+  skipAutoAdvanceOnceRef.current = true;
+  lockSelectedRef.current = id; 
+}
+      zustandMMKVStorage.removeItem(
+        `PICKING.NAV_STATE.${orderCodeParam}`
+      );
     } catch {}
-  }, [orderCodeParam])
+  }, [gridItems, orderCodeParam])
+);
+
+
+
+
+const handleCellPress = React.useCallback(
+  (b: MPicking.Bin, rawStatus: number) => {
+    lockSelectedRef.current = b.id;
+if (rawStatus === 2 || rawStatus === 3) {
+  saveBeforeNav();         
+  navToLocationFromBin(b); 
+  return;
+}
+
+
+  if (rawStatus === 4) return;
+if (!modeAuto) {
+  setSelected(b.id);
+  lastStableSelectedRef.current = b.id;
+
+  persistSelectedCell(b);
+
+  const zid = getSelectedZoneID();
+  const key = zoneKeyOf(zid);
+  setSelectedByZone(prev =>
+    prev[key] === b.id ? prev : { ...prev, [key]: b.id }
+  );
+
+  return; 
+}
+
+
+    // rawStatus === 0
+    setSelected(b.id);
+    lastStableSelectedRef.current = b.id;
+
+
+    const zid = getSelectedZoneID();
+    const key = zoneKeyOf(zid);
+    setSelectedByZone(prev =>
+      prev[key] === b.id ? prev : { ...prev, [key]: b.id }
+    );
+
+    if (zoneIsFirst && zoneStatusId === 0) {
+    forceSelectFirstRef.current = b.id;
+
+    requestAnimationFrame(() => {
+      const dto = makePickDtoFromBin(b, { strategy: !modeAuto });
+      callUpdatePickStrategy(dto); 
+    });
+  }  },
+  [
+    modeAuto,
+    zoneIsFirst,
+    zoneStatusId,
+    selected,
+    gridItems,
+    // chỉ thêm dependency thật sự cần
+  ]
 );
 
   const footerIsAbsolute = !(isTinyW || isShortH);
   return (
     <View style={[styles.wrap, footerIsAbsolute ? { paddingBottom: 60 } : { paddingBottom: 10 }]}>
-      <CLoading loading={loadingWH || loadingZone || loadingFloor || restoring} />
+      <CLoading
+  loading={
+    updatingPick ||
+    loadingWH ||
+    loadingZone ||
+    loadingFloor ||
+    refreshing ||
+    restoring
+  }
+/>
+
       <ScrollView contentContainerStyle={{ paddingBottom: footerIsAbsolute ? 0 : 12 }} keyboardShouldPersistTaps="handled" refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }>
+      }
+       onScroll={({ nativeEvent }) => {
+    const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+    const nearBottom =
+      layoutMeasurement.height + contentOffset.y >= contentSize.height - 80;
+
+    if (nearBottom) {
+      setVisibleRows(v =>
+        Math.min(v + ROWS_PER_BATCH, rows.length)
+      );
+    }
+  }}
+  scrollEventThrottle={16}>
         <OrderInfoSection
           orderBrief={orderBrief}
           isTinyW={isTinyW}
@@ -1424,18 +1662,29 @@ useFocusEffect(
 
             <Text style={[styles.sectionTitle, isTinyW && styles.sectionTitleTiny]}>2. SƠ ĐỒ QUẦY KỆ</Text>
             <View style={styles.modeSwitchRow}>
-              <Radio
-                checked={modeAuto}
-                onPress={async () => {
-                  if (!canChangeMode) return;
-                  if (!modeAuto) {
-                    setModeAuto(true);
-                    if (shouldCallUpdatePS) await applyOrderStrategy(false);
-                  }
-                }}
-                label="Tự động"
-                disabled={!canChangeMode}
-              />
+             <Radio
+  checked={modeAuto}
+  onPress={async () => {
+    if (!canChangeMode) return;
+    if (modeAuto) return;
+
+    setModeAuto(true);
+
+    const firstCell = getFirstCell();
+    if (!firstCell) return;
+
+    forceSelectFirstRef.current = stableId(firstCell);
+    setSelected(stableId(firstCell));
+
+    requestAnimationFrame(() => {
+      const dto = buildPickDtoFromItem(firstCell, { strategy: false });
+      callUpdatePickStrategy(dto);
+    });
+  }}
+  label="Tự động"
+  disabled={!canChangeMode}
+/>
+
 
              <Radio
   checked={!modeAuto}
@@ -1451,7 +1700,7 @@ useFocusEffect(
     }
 
     if (modeAuto) {
-      manualOverrideRef.current = true;   // 🔒 UI là source of truth
+      manualOverrideRef.current = true;   
       setModeAuto(false);
       setSelected(""); 
       const firstCell = getFirstCell();
@@ -1461,7 +1710,6 @@ useFocusEffect(
         setLocationCode(firstCell.LocationCode);
       }
 
-      // 🔥🔥🔥 DÒNG QUYẾT ĐỊNH
       const dto = buildPickDtoFromItem(firstCell, { strategy: true });
       await callUpdatePickStrategy(dto);
     }
@@ -1520,7 +1768,7 @@ useFocusEffect(
               loadingGrid ? (
     <GridSkeleton cols={COLS} />
   ) : (
-            rows.map((row, rIdx) => {
+            rows.slice(0, visibleRows).map((row, rIdx) => {
               const targetIdx = Math.min(COLS, row.length) - 1;
               const targetCell = row[targetIdx];
               const visibleRow = rIdx % 2 === 0 ? row : [...row].reverse();
@@ -1592,12 +1840,11 @@ const disabledByDefault = !allowFreeClick && (
 
                 const shouldForceNav = allowFreeClick || isStatus234 || (modeAuto && isTarget) || isAbsoluteLast;
 
-                const cellDisabledByZone =
+             const cellDisabledByZone =
   modeAuto &&
   zoneIsFirst &&
   zoneStatusId !== 0 &&
   rawStatus === 0;
-
 
 
 
@@ -1608,80 +1855,36 @@ const disabledByDefault = !allowFreeClick && (
                 if (isEdge) iconColor = EDGE_COLOR;
 
                 return (
-                 <TouchableOpacity
-  key={`${b.id}-${rIdx}-${cIdx}`}
-  disabled={cellDisabledByZone}            
-  activeOpacity={cellDisabledByZone ? 1 : 0.8}
-  onPress={async () => {
-
-       if (rawStatus === 2 || rawStatus === 3) {
-    setSelected(b.id);
-    
-    navToLocationFromBin(b);
-    return;
-  }
-
-  if (rawStatus === 4) return;
-
-  if (!modeAuto) {
-    manualOverrideSelectionRef.current = true;
-    setSelected(b.id);
-    persistSelectedCell(b);
-    const zid = getSelectedZoneID();
-    const key = zoneKeyOf(zid);
-    setSelectedByZone(prev =>
-      prev[key] === b.id ? prev : { ...prev, [key]: b.id }
-    );
-    return;
-  }
-
-    // rawStatus === 0
-    setSelected(b.id);
-
-    const zid = getSelectedZoneID();
-    const key = zoneKeyOf(zid);
-    setSelectedByZone(prev =>
-      prev[key] === b.id ? prev : { ...prev, [key]: b.id }
-    );
-
-    if (zoneIsFirst && zoneStatusId === 0) {
-      forceSelectFirstRef.current = b.id;
-      const dto = makePickDtoFromBin(b, { strategy: !modeAuto });
-      await callUpdatePickStrategy(dto);
-    }
-  }}
+               <GridCell
+  key={b.id}
+  id={b.id}
+  label={b.label}
+  disabled={modeAuto && cellDisabledByZone}
   style={[
     styles.cellBase,
     boxStyle,
     isStatus4 && { backgroundColor: STATUS4_BG },
-    { width: cellW, height: Math.max(56, cellW * 0.9), marginLeft: GAP, marginBottom: GAP },
+    {
+      width: cellW,
+      height: Math.max(56, cellW * 0.9),
+      marginLeft: GAP,
+      marginBottom: GAP,
+    },
     isEdge && { borderWidth: 1, borderColor: EDGE_COLOR },
-     
   ]}
->
+  labelStyle={labelStyle}
+  showIcon={modeAuto}
+  iconType={
+    isTarget
+      ? "down"
+      : rIdx % 2 === 0
+      ? "right"
+      : "left"
+  }
+  iconColor={iconColor}
+  onPress={() => handleCellPress(b, rawStatus)}
+/>
 
-
-                    <Text style={labelStyle as any} numberOfLines={2}>{b.label}</Text>
-
-                    {modeAuto && (() => {
-                      const isTarget = targetCell && b.id === targetCell.id;
-                      const isEvenRow = rIdx % 2 === 0;
-                      const icon = isTarget ? faChevronDown : (isEvenRow ? faChevronRight : faChevronLeft);
-
-                      const iconColor =
-                        isSelected ? "#fff"
-                          : isEdge ? EDGE_COLOR
-                            : closedBg ? "#9aa9b1"
-                              : isTarget ? SKY
-                                : "#1d7a44";
-
-                      return (
-                        <View style={{ marginTop: 6 }}>
-                          <FontAwesomeIcon icon={icon} size={18} color={iconColor} />
-                        </View>
-                      );
-                    })()}
-                  </TouchableOpacity>
                 );
               });
               })

@@ -7,6 +7,7 @@ import {
   View,
   Text,
   ScrollView,
+   FlatList,
   TouchableOpacity,
   Image,
   useWindowDimensions,
@@ -33,6 +34,7 @@ import useSound from "@/shared/services/hooks/useSound";
 import CDialog from "@/shared/components/C-Dialog/C-Dialog";
 import BinBanner from "../shared/components/BinBanner";
 import { useToast } from "@/shared/contexts/toast.context";
+import { MPicking } from "../shared/models/M-Picking.model";
 //#endregion Imports
 
 //#region Types
@@ -186,7 +188,16 @@ export default function SrcPickingLocation() {
   const ORANGE = "#FF9800";
   const [qtyFocusKey, setQtyFocusKey] = useState(0);
   const qtyInputRef = useRef<TextInput>(null);
-
+  const binScanTimerRef = useRef<NodeJS.Timeout | null>(null);
+const stableId = (
+  it: Partial<MPicking.PickStrategyDTO> | Partial<MPicking.Bin>
+) => {
+  const code = (it as any)?.Code;
+  if (typeof code === "number" && code !== 0) return `C:${code}`;
+  const z = Number((it as any)?.ZoneID ?? 0);
+  const l = Number((it as any)?.LocationID ?? 0);
+  return `ZL:${z}-${l}`;
+};
 //#endregion Local states & 
 
 //#region Route params & derived flags
@@ -271,6 +282,7 @@ const hasScannedBin = React.useCallback(
 
  
   const SCROLL_PAD = 72; 
+  const BIN_BANNER_HEIGHT = 26;
 
   const rememberItemY = (id: string, y: number) => {
     itemYRef.current[id] = y;
@@ -443,7 +455,34 @@ const findNextItem = (
   return null;
 };
 
+const findNextItemManual = (list: any[], cur?: { LocationCode?: string }) => {
+  if (!cur?.LocationCode) return null;
 
+  const sorted = [...list]
+    .filter(x => Number(x?.Code) !== 0 && x?.LocationCode)
+    .sort(alphaNumCompareDTO);
+
+  const curIdx = sorted.findIndex(
+    x => normalizeKey(x.LocationCode) === normalizeKey(cur.LocationCode)
+  );
+
+  if (curIdx < 0) return null;
+
+  return sorted[curIdx + 1] ?? null;
+};
+
+const findNextItemAuto = (list: any[], cur?: any) => {
+  if (!cur?.LocationCode) return null;
+
+  const sorted = [...list]
+    .filter(x => Number(x?.Code) !== 0)
+    .sort((a, b) => (a?.OrderBy ?? 0) - (b?.OrderBy ?? 0));
+
+  const curIdx = sorted.findIndex(x => x.Code === cur.Code);
+  if (curIdx < 0) return null;
+
+  return sorted[curIdx + 1] ?? null;
+};
 
   const normalizeKey = (raw: string) =>
     (raw || "")
@@ -955,10 +994,38 @@ const newLineQty = targetInput;
       })
     );
   };
+const PICKING_LAST_CELL_KEY = `PICKING.LAST_CELL.${SO}`;
+
 const goBackToMap = () => {
+  if (SelectedStrategy) {
+    zustandMMKVStorage.setItem(
+      PICKING_LAST_CELL_KEY,
+      JSON.stringify({
+        Code: SelectedStrategy.Code,
+        ZoneID: SelectedStrategy.ZoneID,
+        LocationID: SelectedStrategy.LocationID,
+        OrderBy: SelectedStrategy.OrderBy,
+        LocationCode: SelectedStrategy.LocationCode,
+      })
+    );
+  }
+
   zustandMMKVStorage.setItem("NEED_RELOAD_ORDER_MASTER", "1");
-  navigation.goBack();
+
+  navigation.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [
+        {
+          name: ENUM_SCREEN_NAME.PICKING_MAP_SCREEN,
+          params: { orderCode: SO },
+        },
+      ],
+    })
+  );
 };
+
+
 
 
   const doCompletePosition = async () => {
@@ -1014,8 +1081,16 @@ const goBackToMap = () => {
       const cur = (SelectedStrategy && typeof SelectedStrategy === "object")
         ? SelectedStrategy
         : { ZoneID, LocationID, OrderBy: SelectedStrategy?.OrderBy, LocationCode: SelectedStrategy?.LocationCode };
-      const next = findNextItem(list, cur);
-      const nn = next ? findNextItem(list, next) : null;
+      const next = isManualMode
+  ? findNextItemManual(list, cur)
+  : findNextItemAuto(list, cur);
+
+const nn = next
+  ? (isManualMode
+      ? findNextItemManual(list, next)
+      : findNextItemAuto(list, next))
+  : null;
+
 
       const noPosLeft = (list || [])
         .filter((x: any) => Number(x?.Code) === 0)
@@ -1026,6 +1101,25 @@ if (!next || !next.Code || !next.LocationCode) {
   return;
 }
 
+// ===== NAV STATE RULE (FINAL) =====
+const curStatus = Number(cur?.StatusID ?? 0);
+const nextStatus = Number(next?.StatusID ?? 0);
+
+// ===== NAV STATE RULE (FINAL – KEEP ORIGINAL 0 CELL) =====
+if (curStatus === 3 && nextStatus === 0) {
+  zustandMMKVStorage.setItem(
+    `PICKING.NAV_STATE.${SO}`,
+    JSON.stringify({
+      afterDone: stableId(next), // select cell status 0 mới
+    })
+  );
+}
+
+// → beforeNav (cell 0 ban đầu) vẫn còn nguyên
+
+
+
+// ===== NAVIGATE TO NEXT LOCATION =====
 goToNextHard({
   Code: next.Code,
   SO,
@@ -1040,6 +1134,7 @@ goToNextHard({
   NextLocationID: nn?.LocationID ?? null,
 });
 return;
+
 
 
       if (noPosLeft > 0) {
@@ -1186,13 +1281,8 @@ const fetchOrderPicking = async (caseMaskOverride?: string | null) => {
   sessionBin,
   final: caseMask,
 });
-// --- chèn ngay trước setItems(sortForUI(mapped));
-/**
- * Sync per-case totals from server so scan-each will continue to increment
- * the correct per-case value when user navigates away/comes back.
- */
+
 try {
-  // đảm bảo object tồn tại
   const newCaseTotals: Record<string, Record<string, number>> = {};
 
   mapped.forEach((m) => {
@@ -1341,64 +1431,6 @@ const openError2 = (msg: string) =>
   const lastInputAtRef = React.useRef(0);
 const binIdleTimerRef = React.useRef<NodeJS.Timeout | null>(null);
 
-const lastMovedBinRef = React.useRef<string>("");
-
-const handleBinCodeChange = (raw: string) => {
-  const now = Date.now();
-  const delta = now - lastInputAtRef.current;
-  lastInputAtRef.current = now;
-
-  const newVal = normalizeBarcode(raw);
-
-  // luôn sync state + ref
-  setBinDraft(newVal);
-  scanBinRef.current.code = newVal;
-
-  // clear idle timer cũ
-  if (binIdleTimerRef.current) {
-    clearTimeout(binIdleTimerRef.current);
-    binIdleTimerRef.current = null;
-  }
-
-  const moveToQty = () => {
-  if (blurLockRef.current) return;
-  if (newVal.length < MIN_BIN_CODE_LEN) return;
-
-  blurLockRef.current = true;
-
-  setFocusQtyInput(false);
-
-  requestAnimationFrame(() => {
-    // force remount input qty
-    setQtyFocusKey(k => k + 1);
-
-    // ⏱ delay 1 frame nữa để đảm bảo bin đã blur hoàn toàn
-    setTimeout(() => {
-      setFocusQtyInput(true);
-
-      setTimeout(() => {
-        blurLockRef.current = false;
-      }, 100);
-    }, 30);
-  });
-};
-
-
-
-  // ===== CASE 1: Scanner có gửi Enter =====
-  if (/[\r\n]/.test(raw)) {
-    moveToQty();
-    return;
-  }
-
-  // ===== CASE 2: Scanner KHÔNG gửi Enter nhưng nhập rất nhanh =====
-  if (delta < SCAN_INTERVAL) {
-    binIdleTimerRef.current = setTimeout(moveToQty, 60);
-    return;
-  }
-
-  // ===== CASE 3: Người gõ tay → KHÔNG auto jump =====
-};
 
 
 
@@ -1464,7 +1496,7 @@ const openScanBin = () => {
 const moveToQtyAfterScan = () => {
   const code = scanBinRef.current.code?.trim();
   if (!code || code.length < 2) return;
-
+setFocusBinInput(false);
   // reset focus qty
   setFocusQtyInput(false);
 
@@ -1499,11 +1531,11 @@ const commitScanBin = async () => {
 
 
 
-useEffect(() => {
-  return () => {
-    if (binIdleTimerRef.current) clearTimeout(binIdleTimerRef.current);
-  };
-}, []);
+  useEffect(() => {
+    return () => {
+      if (binIdleTimerRef.current) clearTimeout(binIdleTimerRef.current);
+      };
+    }, []);
 
   useEffect(() => {
     if (totalRemainingSKU <= 0) {
@@ -1604,13 +1636,24 @@ useEffect(() => {
           </View>
 
           <View style={st.listWrap}>
-            <ScrollView ref={scrollRef}   style={{ flex: showBinBanner ? 2 : 1 }}  
- contentContainerStyle={{ paddingHorizontal: 10 }} keyboardShouldPersistTaps="handled" refreshControl={                      // 👈 thêm block này
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-              />
-            }>
+           <ScrollView
+  ref={scrollRef}
+  style={{ flex: 1 }}
+  contentContainerStyle={{
+    paddingHorizontal: 10,
+    paddingBottom: showBinBanner
+      ? BIN_BANNER_HEIGHT + 8
+      : 8,
+  }}
+  keyboardShouldPersistTaps="handled"
+  refreshControl={
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+    />
+  }
+>
+
               {items.map((it, idx) => {
                 const isSelected = it.id === selectedId;
 
@@ -2001,15 +2044,24 @@ const handleSelect = () => {
     scanBinRef.current.code = val;
   }}
 
+onSubmitEditing={() => {
+  console.log(" SUBMIT FROM SCANNER");
+
+  setFocusBinInput(false); // blur BIN
+
+  setTimeout(() => {
+    moveToQtyAfterScan();
+  }, 120); 
+}}
+
+
   onBlurValue={(v) => {
     const val = normalizeBarcode(v ?? binDraft);
-
     setBinDraft(val);
     scanBinRef.current.code = val;
-
-    moveToQtyAfterScan();
   }}
 />
+
 
 
         <View style={{ marginTop: 12 }}>
@@ -2022,7 +2074,7 @@ const handleSelect = () => {
           keyboardType="number-pad"
           textAlign="center"
           placeholder="SLT"
-          isFocus={focusQtyInput}
+          // isFocus={focusQtyInput}
           requestFocus={focusQtyInput}
           onChangeValue={(v) => {
           setBoxQtyDraft(v);
